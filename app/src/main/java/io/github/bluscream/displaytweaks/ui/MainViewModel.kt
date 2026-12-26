@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.bluscream.displaytweaks.automation.AutomationSettings
 import io.github.bluscream.displaytweaks.automation.AutomationStore
+import io.github.bluscream.displaytweaks.automation.CommandReceiver
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.display.CONFIRM_SECONDS
@@ -89,6 +90,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         Shizuku.addBinderReceivedListenerSticky(shizukuStarted)
         Shizuku.addBinderDeadListener(shizukuStopped)
         Shizuku.addRequestPermissionResultListener(shizukuAnswered)
+        viewModelScope.launch { CommandReceiver.finished.collect { refresh() } }
         // The app was closed while a change waited: the timer may have run, but only a revert is certain.
         if (controller.hasPendingChange) {
             run {

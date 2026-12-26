@@ -36,7 +36,14 @@ class ColorEngine(context: Context) {
     private val prefs = context.getSharedPreferences("color_engine", Context.MODE_PRIVATE)
 
     /** Returns an error, or null on success. Blocks. The screen has to be on, or the dump is out of date. */
-    fun apply(adjustment: ColorAdjustment): String? = synchronized(LOCK) {
+    fun apply(adjustment: ColorAdjustment): String? {
+        if (applyOnce(adjustment) == null) return null
+        // Night light and Extra Dim fade in, and each step of the fade overwrites the matrix.
+        Thread.sleep(FADE_MILLIS)
+        return applyOnce(adjustment)
+    }
+
+    private fun applyOnce(adjustment: ColorAdjustment): String? = synchronized(LOCK) {
         val current = current() ?: return "The colour matrix can't be read."
         val ours = listOf(LAST, BEFORE_LAST).mapNotNull(::load)
         val system = if (ours.any(current::isCloseTo)) load(SYSTEM) ?: IDENTITY else current
@@ -70,6 +77,7 @@ class ColorEngine(context: Context) {
         const val SYSTEM = "system"
         const val LAST = "last"
         const val BEFORE_LAST = "before_last"
+        const val FADE_MILLIS = 3500L
         const val READ_BACK_TRIES = 8
         const val READ_BACK_MILLIS = 150L
     }

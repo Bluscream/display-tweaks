@@ -133,11 +133,12 @@ class EffectsService : AccessibilityService() {
 
     /** Android rewrites the colour matrix when its own colour settings change, and fades some of them in. */
     private fun reapplyColors() {
-        if (store.effects.value.color == ColorAdjustment()) return
         reapply?.cancel()
         reapply = scope.launch(Dispatchers.IO) {
             for (wait in REAPPLY_AFTER_MILLIS) {
                 delay(wait)
+                // Asked after waiting: the colours may have been changed during Android's fade.
+                if (store.effects.value.color == ColorAdjustment()) continue
                 if (!getSystemService(PowerManager::class.java).isInteractive || !Privileges.hasRoot()) return@launch
                 ColorEngine(this@EffectsService).apply(store.effects.value.color)?.let { Log.w(TAG, it) }
             }

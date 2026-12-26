@@ -50,9 +50,11 @@ private fun Tweaks(tweaks: List<Tweak>, state: UiState, model: MainViewModel) = 
             model.changeTweak(tweak, if (it) tweak.on else tweak.off)
         }
         is Choice -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            tweak.options.forEach { (text, option) ->
+            val known = tweak.options.any { it.second.toFloat() == value.toFloatOrNull() }
+            // A value set elsewhere is shown as it is stored.
+            (if (known) tweak.options else tweak.options + (value to value)).forEach { (text, option) ->
                 FilterChip(
-                    selected = value.toFloatOrNull() == option.toFloat(),
+                    selected = value.toFloatOrNull() == option.toFloatOrNull(),
                     onClick = { model.changeTweak(tweak, option) },
                     enabled = enabled,
                     label = { Text(text) },

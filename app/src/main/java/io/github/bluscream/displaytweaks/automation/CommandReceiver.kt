@@ -6,6 +6,8 @@ import android.content.Intent
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -29,6 +31,7 @@ class CommandReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             val errors = CommandRunner(context.applicationContext).run(command, extra)
             errors.forEach { Log.w(TAG, "$command: $it") }
+            mutableFinished.tryEmit(command)
             if (ordered) {
                 pending.setResult(if (errors.isEmpty()) RESULT_OK else RESULT_FAILED, errors.ifOk(), null)
             }
@@ -38,10 +41,14 @@ class CommandReceiver : BroadcastReceiver() {
 
     private fun List<String>.ifOk() = if (isEmpty()) "ok" else joinToString(" ")
 
-    private companion object {
-        const val TAG = "CommandReceiver"
-        const val RESULT_OK = 1
-        const val RESULT_FAILED = 2
-        const val RESULT_REFUSED = 3
+    companion object {
+        private const val TAG = "CommandReceiver"
+        private const val RESULT_OK = 1
+        private const val RESULT_FAILED = 2
+        private const val RESULT_REFUSED = 3
+        private val mutableFinished = MutableSharedFlow<Command>(extraBufferCapacity = 8)
+
+        /** Commands that have just run, so that an open app can show their effect. */
+        val finished = mutableFinished.asSharedFlow()
     }
 }
