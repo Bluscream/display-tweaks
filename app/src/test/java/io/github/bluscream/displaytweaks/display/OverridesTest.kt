@@ -38,7 +38,7 @@ class OverridesTest {
             writeText("#!/bin/sh\necho \"\$@\" >> ${log.path}\n")
             setExecutable(true)
         }
-        val script = revertScript(Overrides(phone, null), marker.path, "abc", 1)
+        val script = revertScript(restoreCommand(Overrides(phone, null)), marker.path, "abc", 1)
         val process = ProcessBuilder("sh", "-c", script)
             .apply { environment()["PATH"] = folder.root.path + ":" + System.getenv("PATH") }
             .start()

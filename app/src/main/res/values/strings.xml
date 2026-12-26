@@ -143,4 +143,19 @@
     <string name="token_hide">Hide token</string>
     <string name="token_copy">Copy</string>
     <string name="token_new">New token</string>
+
+    <string name="underscan">Shrink the picture (underscan)</string>
+    <string name="underscan_text">Leaves black borders, for example around a cracked or covered edge. The notch no longer counts, so leave a top border if something is hidden behind it.</string>
+    <string name="needs_root">Needs root.</string>
+    <string name="all_sides">Same border on every side</string>
+    <string name="border_all">Borders: %1$d px</string>
+    <string name="border_left">Left: %1$d px</string>
+    <string name="border_right">Right: %1$d px</string>
+    <string name="border_top">Top: %1$d px</string>
+    <string name="border_bottom">Bottom: %1$d px</string>
+    <string name="overscan">Enlarge the picture (overscan)</string>
+    <string name="overscan_text">Zooms past the edges of the screen, so the outermost part is cut off.</string>
+    <string name="zoom">Zoom: %1$d%%</string>
+    <string name="shift_x">Left to right: %1$d%%</string>
+    <string name="shift_y">Up to down: %1$d%%</string>
 </resources>

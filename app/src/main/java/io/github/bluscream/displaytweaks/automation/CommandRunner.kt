@@ -4,6 +4,7 @@ import android.content.Context
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.display.DisplayController
+import io.github.bluscream.displaytweaks.display.UnderscanController
 import io.github.bluscream.displaytweaks.light.LightController
 import io.github.bluscream.displaytweaks.light.LightKeys
 import io.github.bluscream.displaytweaks.light.brightnessSetting
@@ -52,13 +53,14 @@ class CommandRunner(private val context: Context) {
 
     /** The overlays and the lock go first: they need no privileges, so they work even without Shizuku or root. */
     private fun panic(): List<String> {
-        store.update { it.copy(darkPercent = 0, whitePercent = 0, color = ColorAdjustment()) }
+        store.update { it.copy(darkPercent = 0, whitePercent = 0, color = ColorAdjustment(), zoomPercent = 0) }
         EffectsService.unlockTouches()
         if (Privileges.active() == null) return listOf("Only the overlays and the touch lock were ended: no access.")
         DisplayController(context).run {
             revert()
             resetToPanel()
         }
+        if (Privileges.hasRoot()) UnderscanController().reset()
         return NightMode.of(context).set(false) + listOfNotNull(
             light.set(LightKeys.EXTRA_DIM, false),
             light.set(LightKeys.INVERSION, false),

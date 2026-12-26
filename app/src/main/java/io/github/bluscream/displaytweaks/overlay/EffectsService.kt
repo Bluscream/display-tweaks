@@ -48,6 +48,7 @@ class EffectsService : AccessibilityService() {
     private val torch by lazy {
         TorchGuard(this) { night.state.value.run { active && NightPart.TORCH_OFF in parts } }
     }
+    private val zoom by lazy { Zoom(this) }
     private var tint: View? = null
     private var connected = false
     private var reapply: Job? = null
@@ -72,6 +73,7 @@ class EffectsService : AccessibilityService() {
             IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) },
         )
         scope.launch { store.effects.collect(::showTint) }
+        scope.launch { store.effects.collect(zoom::set) }
         scope.launch { lockRequests.collect { if (it) startLock() else lock.end() } }
         torch.start()
         scope.launch { night.state.collect { torch.check() } }
@@ -85,6 +87,7 @@ class EffectsService : AccessibilityService() {
             contentResolver.unregisterContentObserver(settingsObserver)
             unregisterReceiver(screenReceiver)
             torch.stop()
+            zoom.stop()
         }
         lock.end()
         tint?.let(windows::removeView)

@@ -8,10 +8,14 @@ import io.github.bluscream.displaytweaks.automation.AutomationStore
 import io.github.bluscream.displaytweaks.automation.CommandReceiver
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
+import io.github.bluscream.displaytweaks.display.Borders
 import io.github.bluscream.displaytweaks.display.CONFIRM_SECONDS
 import io.github.bluscream.displaytweaks.display.DisplayController
 import io.github.bluscream.displaytweaks.display.DisplayState
 import io.github.bluscream.displaytweaks.display.Overrides
+import io.github.bluscream.displaytweaks.display.ScreenSize
+import io.github.bluscream.displaytweaks.display.Trial
+import io.github.bluscream.displaytweaks.display.UnderscanController
 import io.github.bluscream.displaytweaks.light.LightController
 import io.github.bluscream.displaytweaks.light.LightState
 import io.github.bluscream.displaytweaks.night.NightMode
@@ -56,6 +60,7 @@ data class AccessState(
 data class UiState(
     val access: AccessState = AccessState(),
     val display: DisplayState? = null,
+    val borders: Borders = Borders(),
     val light: LightState? = null,
     val privacy: PrivacyState = PrivacyState(),
     val tweaks: Map<SettingKey, String> = emptyMap(),
@@ -66,6 +71,8 @@ data class UiState(
 
 class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private val controller = DisplayController(app)
+    private val underscan = UnderscanController()
+    private var trial: Trial = controller
     private val settings = SystemSettings(app)
     private val light = LightController(settings)
     private val privacy = PrivacyController()
@@ -122,17 +129,22 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun tryOut(wanted: Overrides) = run {
         val error = controller.tryOut(wanted)
-        if (error != null) show(error) else startCountdown()
+        if (error != null) show(error) else startCountdown(controller)
+    }
+
+    fun tryBorders(wanted: Borders, panel: ScreenSize) = run {
+        val error = underscan.tryOut(wanted, panel)
+        if (error != null) show(error) else startCountdown(underscan)
     }
 
     fun confirm() {
         stopCountdown()
-        run { if (!controller.confirm()) show("Too late: the change was already undone.") }
+        run { if (!trial.confirm()) show("Too late: the change was already undone.") }
     }
 
     fun undo() {
         stopCountdown()
-        run { controller.revert() }
+        run { trial.revert() }
     }
 
     fun enableService() = run { ServiceAccess.enable(app)?.let(::show) }
@@ -151,11 +163,12 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** Undoes everything that would outlast the app, for before it is uninstalled. */
     fun restoreEverything() = run {
-        store.update { it.copy(darkPercent = 0, whitePercent = 0, color = ColorAdjustment()) }
+        store.update { it.copy(darkPercent = 0, whitePercent = 0, color = ColorAdjustment(), zoomPercent = 0) }
         val errors = nightMode.set(false) +
             listOfNotNull(if (Privileges.hasRoot()) ColorEngine(app).apply(ColorAdjustment()) else null) +
             settings.restoreAll()
         controller.resetToPanel()
+        if (Privileges.hasRoot()) underscan.reset()
         if (errors.isEmpty()) show("Everything is back to how it was.") else showAll(errors)
     }
 
@@ -178,7 +191,8 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         if (errors.isNotEmpty()) show(errors.joinToString("\n"))
     }
 
-    private fun startCountdown() {
+    private fun startCountdown(waiting: Trial) {
+        trial = waiting
         countdown = viewModelScope.launch {
             for (second in CONFIRM_SECONDS downTo 1) {
                 mutableState.update { it.copy(secondsLeft = second) }
@@ -186,7 +200,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
             }
             mutableState.update { it.copy(secondsLeft = null) }
             // Same result as the shell's timer, and it also clears the pending record.
-            run { controller.revert() }
+            run { waiting.revert() }
         }
     }
 
@@ -209,11 +223,15 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
                 )
                 val display = if (access.canRunCommands) controller.read() else null
                 val light = if (access.canRunCommands) light.read() else null
+                val borders = if (access.hasRoot) underscan.read() else Borders()
                 val privacy = if (access.canRunCommands) privacy.read() else PrivacyState()
                 val tweaks =
                     if (access.canRunCommands) settings.read((PRIVACY_TWEAKS + TWEAKS).flatMap { it.keys }) else emptyMap()
                 mutableState.update {
-                    it.copy(access = access, display = display, light = light, privacy = privacy, tweaks = tweaks)
+                    it.copy(
+                        access = access, display = display, borders = borders,
+                        light = light, privacy = privacy, tweaks = tweaks,
+                    )
                 }
             }
         }

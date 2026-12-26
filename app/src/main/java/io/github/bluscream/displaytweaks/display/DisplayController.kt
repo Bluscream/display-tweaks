@@ -11,7 +11,7 @@ data class DisplayState(val size: Overridable<ScreenSize>, val density: Overrida
 }
 
 /** Reads and changes size and density. Every call blocks on a shell command. Errors are user-facing text. */
-class DisplayController(private val context: Context) {
+class DisplayController(private val context: Context) : Trial {
     private val pending = PendingChange(context)
 
     val hasPendingChange: Boolean get() = pending.previous != null
@@ -33,7 +33,7 @@ class DisplayController(private val context: Context) {
             if (!granted.ok) return "The safety permission can't be granted: ${granted.output}"
         }
         pending.record(current.overrides)
-        val timer = Privileges.exec("sh", "-c", revertScript(current.overrides, MARKER, token(), CONFIRM_SECONDS))
+        val timer = Privileges.exec("sh", "-c", revertScript(restoreCommand(current.overrides), MARKER, token(), CONFIRM_SECONDS))
         if (!timer.ok) {
             pending.clear()
             return "The revert timer can't be started: ${timer.output}"
@@ -44,15 +44,14 @@ class DisplayController(private val context: Context) {
         return "Android didn't accept the change."
     }
 
-    /** Keeps the change. Returns false when the timer has already undone it. */
-    fun confirm(): Boolean {
+    override fun confirm(): Boolean {
         // rm without -f fails when the timer has taken the marker.
         val kept = Privileges.exec("rm", MARKER).ok
         pending.clear()
         return kept
     }
 
-    fun revert() {
+    override fun revert() {
         pending.previous?.let(::write)
         Privileges.exec("rm", "-f", MARKER)
         pending.clear()

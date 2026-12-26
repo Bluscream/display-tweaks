@@ -13,11 +13,17 @@ data class Effects(
     val darkPercent: Int = 0,
     val whitePercent: Int = 0,
     val color: ColorAdjustment = ColorAdjustment(),
+    val zoomPercent: Int = 0,
+    /** Which part a zoomed picture shows, from -1 (left, top) to 1 (right, bottom). */
+    val shiftX: Float = 0f,
+    val shiftY: Float = 0f,
     /** Key code that ends the touch lock when held, or 0 for none. */
     val unlockKey: Int = 0,
     val floatingButton: Boolean = true,
     val atTimeout: AtTimeout = AtTimeout.DIM,
 ) {
+    val scale get() = 1 + zoomPercent / 100f
+
     /** Without a key the button is the only way out, so it can't be turned off. */
     val showsButton get() = floatingButton || unlockKey == 0
 }
@@ -43,6 +49,9 @@ class EffectsStore private constructor(context: Context) {
             putFloat(RED, next.color.red)
             putFloat(GREEN, next.color.green)
             putFloat(BLUE, next.color.blue)
+            putInt(ZOOM, next.zoomPercent)
+            putFloat(SHIFT_X, next.shiftX)
+            putFloat(SHIFT_Y, next.shiftY)
             putInt(UNLOCK_KEY, next.unlockKey)
             putBoolean(BUTTON, next.floatingButton)
             putString(AT_TIMEOUT, next.atTimeout.name)
@@ -61,6 +70,9 @@ class EffectsStore private constructor(context: Context) {
             green = prefs.getFloat(GREEN, 1f),
             blue = prefs.getFloat(BLUE, 1f),
         ),
+        zoomPercent = prefs.getInt(ZOOM, 0).coerceIn(0, MAX_ZOOM_PERCENT),
+        shiftX = prefs.getFloat(SHIFT_X, 0f).coerceIn(-1f, 1f),
+        shiftY = prefs.getFloat(SHIFT_Y, 0f).coerceIn(-1f, 1f),
         unlockKey = prefs.getInt(UNLOCK_KEY, 0),
         floatingButton = prefs.getBoolean(BUTTON, true),
         atTimeout = AtTimeout.entries.firstOrNull { it.name == prefs.getString(AT_TIMEOUT, null) } ?: AtTimeout.DIM,
@@ -75,6 +87,9 @@ class EffectsStore private constructor(context: Context) {
         private const val RED = "red"
         private const val GREEN = "green"
         private const val BLUE = "blue"
+        private const val ZOOM = "zoom"
+        private const val SHIFT_X = "shift_x"
+        private const val SHIFT_Y = "shift_y"
         private const val UNLOCK_KEY = "unlock_key"
         private const val BUTTON = "button"
         private const val AT_TIMEOUT = "at_timeout"

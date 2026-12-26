@@ -105,7 +105,7 @@ private fun AppRoot(model: MainViewModel) {
                 ) {
                     Text(stringResource(page.title), style = MaterialTheme.typography.headlineMedium)
                     when (page) {
-                        Page.DISPLAY -> DisplayPage(state, model, onOpenAccess = { page = Page.SETTINGS })
+                        Page.DISPLAY -> DisplayPage(state, effects, service.running, model) { page = Page.SETTINGS }
                         Page.LIGHT -> LightPage(state, effects, service.running, model)
                         Page.MODES -> {
                             NightSection(night, state.access, service.running, model)

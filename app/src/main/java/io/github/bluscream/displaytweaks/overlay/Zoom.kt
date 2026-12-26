@@ -1,0 +1,64 @@
+package io.github.bluscream.displaytweaks.overlay
+
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityService.MagnificationController
+import android.accessibilityservice.MagnificationConfig
+import android.graphics.Region
+import android.os.Build
+import android.view.WindowManager
+
+const val MAX_ZOOM_PERCENT = 25
+
+/** The point to keep in the middle, along one axis, for a [shift] from -1 (start) to 1 (end). */
+fun zoomCenter(length: Int, scale: Float, shift: Float): Float = length / 2f + shift * (length - length / scale) / 2f
+
+/**
+ * Overscan: enlarges the picture past the edges of the screen with Android's magnifier, which keeps touches
+ * matching. Android zooms out again when another app opens, so this zooms back in.
+ */
+class Zoom(private val service: AccessibilityService) {
+    private val magnifier = service.magnificationController
+    private val listener = MagnificationController.OnMagnificationChangedListener { _, _: Region, scale, _, _ ->
+        // A larger scale is the user's own magnification gesture.
+        if (scale < wanted.scale - TOLERANCE) apply(wanted)
+    }
+    private var wanted = Effects()
+
+    fun set(effects: Effects) {
+        val was = wanted
+        wanted = effects
+        if (was.scale == effects.scale && was.shiftX == effects.shiftX && was.shiftY == effects.shiftY) return
+        magnifier.removeListener(listener)
+        if (effects.zoomPercent == 0) {
+            magnifier.reset(false)
+        } else {
+            apply(effects)
+            magnifier.addListener(listener)
+        }
+    }
+
+    fun stop() {
+        magnifier.removeListener(listener)
+        if (wanted.zoomPercent > 0) magnifier.reset(false)
+    }
+
+    private fun apply(effects: Effects) {
+        val bounds = service.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
+        val x = zoomCenter(bounds.width(), effects.scale, effects.shiftX)
+        val y = zoomCenter(bounds.height(), effects.scale, effects.shiftY)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val config = MagnificationConfig.Builder().setMode(MagnificationConfig.MAGNIFICATION_MODE_FULLSCREEN)
+                .setScale(effects.scale).setCenterX(x).setCenterY(y).build()
+            magnifier.setMagnificationConfig(config, false)
+        } else {
+            @Suppress("DEPRECATION")
+            magnifier.setScale(effects.scale, false)
+            @Suppress("DEPRECATION")
+            magnifier.setCenter(x, y, false)
+        }
+    }
+
+    private companion object {
+        const val TOLERANCE = 0.005f
+    }
+}
