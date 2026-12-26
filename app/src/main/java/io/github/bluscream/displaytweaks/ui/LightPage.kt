@@ -12,12 +12,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.bluscream.displaytweaks.R
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
+import io.github.bluscream.displaytweaks.light.BRIGHTNESS_PRESETS
 import io.github.bluscream.displaytweaks.light.COOLEST_KELVIN
 import io.github.bluscream.displaytweaks.light.ColorCorrection
 import io.github.bluscream.displaytweaks.light.LightKeys
 import io.github.bluscream.displaytweaks.light.LightState
 import io.github.bluscream.displaytweaks.light.WARMEST_KELVIN
 import io.github.bluscream.displaytweaks.light.brightnessSetting
+import io.github.bluscream.displaytweaks.light.currentPreset
 import io.github.bluscream.displaytweaks.overlay.Effects
 import io.github.bluscream.displaytweaks.overlay.MAX_DARK_PERCENT
 import io.github.bluscream.displaytweaks.overlay.MAX_WHITE_PERCENT
@@ -26,7 +28,7 @@ import kotlin.math.roundToInt
 @Composable
 fun LightPage(state: UiState, effects: Effects, serviceRunning: Boolean, model: MainViewModel) {
     val light = state.light
-    if (light == null) Text(stringResource(R.string.light_needs_access)) else Brightness(light, model)
+    if (light == null) Text(stringResource(R.string.light_needs_access)) else Brightness(light, effects, state.access.hasRoot || serviceRunning, model)
     Darker(light, effects, serviceRunning, model)
     Brighter(effects, state.access.hasRoot, serviceRunning, model)
     Colors(effects.color, state.access.hasRoot, model)
@@ -38,7 +40,12 @@ private fun percentLabel(@StringRes text: Int): @Composable (Float) -> String =
     { stringResource(text, it.roundToInt()) }
 
 @Composable
-private fun Brightness(light: LightState, model: MainViewModel) = Section(stringResource(R.string.brightness)) {
+private fun Brightness(
+    light: LightState,
+    effects: Effects,
+    canBoost: Boolean,
+    model: MainViewModel,
+) = Section(stringResource(R.string.brightness)) {
     SwitchRow(stringResource(R.string.brightness_auto), light.auto) {
         model.changeLight { set(LightKeys.AUTO_BRIGHTNESS, it) }
     }
@@ -48,6 +55,18 @@ private fun Brightness(light: LightState, model: MainViewModel) = Section(string
         range = 0f..1f,
         onDone = { model.changeLight { set(LightKeys.BRIGHTNESS, brightnessSetting(it)) } },
     )
+    val current = currentPreset(light, effects)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BRIGHTNESS_PRESETS.forEach { preset ->
+            FilterChip(
+                selected = preset == current,
+                onClick = { model.setBrightnessPreset(preset) },
+                enabled = preset <= 100 || canBoost,
+                label = { Text(stringResource(R.string.percent, preset)) },
+            )
+        }
+    }
+    Text(stringResource(R.string.presets_hint), style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable

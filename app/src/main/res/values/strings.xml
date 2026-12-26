@@ -49,6 +49,7 @@
     <string name="light_needs_access">These settings need Shizuku or root.</string>
     <string name="brightness">Brightness</string>
     <string name="brightness_auto">Automatic</string>
+    <string name="presets_hint">The lowest step adds Extra Dim, the highest boosts the picture. A button also turns off automatic brightness and the overlays.</string>
     <string name="darker">Darker than minimum</string>
     <string name="extra_dim">Extra Dim</string>
     <string name="intensity">Intensity: %1$d%%</string>

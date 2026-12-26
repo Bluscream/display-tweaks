@@ -18,6 +18,8 @@ import io.github.bluscream.displaytweaks.display.Trial
 import io.github.bluscream.displaytweaks.display.UnderscanController
 import io.github.bluscream.displaytweaks.light.LightController
 import io.github.bluscream.displaytweaks.light.LightState
+import io.github.bluscream.displaytweaks.light.setPreset
+import io.github.bluscream.displaytweaks.light.withPreset
 import io.github.bluscream.displaytweaks.night.NightMode
 import io.github.bluscream.displaytweaks.night.NightPart
 import io.github.bluscream.displaytweaks.overlay.Effects
@@ -161,6 +163,15 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     fun enableService() = run { ServiceAccess.enable(app)?.let(::show) }
 
     fun changeLight(change: LightController.() -> String?) = run { light.change()?.let(::show) }
+
+    fun setBrightnessPreset(preset: Int) = run {
+        val now = light.read() ?: return@run show("The brightness can't be read.")
+        light.setPreset(preset, now)?.let { return@run show(it) }
+        val before = store.effects.value.color
+        store.update { it.withPreset(preset, Privileges.hasRoot()) }
+        val color = store.effects.value.color
+        if (color != before) ColorEngine(app).apply(color)?.let(::show)
+    }
 
     fun changePrivacy(change: PrivacyController.() -> String?) = run { privacy.change()?.let(::show) }
 
