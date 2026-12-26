@@ -7,13 +7,26 @@ import android.content.Intent
 import android.os.IBinder
 import android.util.Log
 import android.view.Display
+import io.github.bluscream.displaytweaks.panic.BootGuard
+import io.github.bluscream.displaytweaks.panic.Panic
 
 /** Undoes a size or density nobody confirmed: Android keeps both across a reboot, the revert timer doesn't. */
 class RevertOnBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val guard = BootGuard(context)
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) guard.finishPanic()
         if (intent.action != Intent.ACTION_LOCKED_BOOT_COMPLETED) return
+        if (guard.countBoot(System.currentTimeMillis())) {
+            Log.w(TAG, "Restarted too often, turning everything off")
+            Panic.resetWithoutShell(context)
+            undo(context, Overrides(null, null))
+            return
+        }
+        PendingChange(context).previous?.let { undo(context, it) }
+    }
+
+    private fun undo(context: Context, previous: Overrides) {
         val pending = PendingChange(context)
-        val previous = pending.previous ?: return
         try {
             WindowOverrides.apply(previous)
             pending.clear()

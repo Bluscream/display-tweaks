@@ -7,6 +7,7 @@ import android.os.PersistableBundle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -29,6 +30,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsPage(access: AccessState, serviceRunning: Boolean, automation: AutomationSettings, model: MainViewModel) {
     AccessRows(access, serviceRunning, model)
+    PanicSection(automation, serviceRunning, model)
     Automation(automation, model)
     Section(stringResource(R.string.restore)) {
         Text(stringResource(R.string.restore_text))
@@ -37,6 +39,18 @@ fun SettingsPage(access: AccessState, serviceRunning: Boolean, automation: Autom
         }
     }
 }
+
+@Composable
+private fun PanicSection(automation: AutomationSettings, serviceRunning: Boolean, model: MainViewModel) =
+    Section(stringResource(R.string.panic)) {
+        Text(stringResource(R.string.panic_text))
+        ServiceHint(serviceRunning)
+        SwitchRow(stringResource(R.string.panic_privacy), automation.panicLiftsPrivacy) {
+            model.changeAutomation { copy(panicLiftsPrivacy = it) }
+        }
+        Text(stringResource(R.string.panic_privacy_hint), style = MaterialTheme.typography.bodySmall)
+        Button(onClick = model::panic) { Text(stringResource(R.string.panic_now)) }
+    }
 
 @Composable
 private fun Automation(automation: AutomationSettings, model: MainViewModel) =

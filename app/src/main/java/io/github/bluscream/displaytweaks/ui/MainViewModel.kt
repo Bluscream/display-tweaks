@@ -24,6 +24,7 @@ import io.github.bluscream.displaytweaks.overlay.Effects
 import io.github.bluscream.displaytweaks.overlay.EffectsStore
 import io.github.bluscream.displaytweaks.overlay.ServiceAccess
 import io.github.bluscream.displaytweaks.overlay.ZoomFrame
+import io.github.bluscream.displaytweaks.panic.Panic
 import io.github.bluscream.displaytweaks.privacy.Policy
 import io.github.bluscream.displaytweaks.privacy.PolicyController
 import io.github.bluscream.displaytweaks.privacy.PrivacyController
@@ -84,7 +85,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private val settings = SystemSettings(app)
     private val zoomFrame = ZoomFrame(settings)
     private val light = LightController(settings)
-    private val privacy = PrivacyController()
+    private val privacy = PrivacyController(app)
     private val policies = PolicyController(app)
     private val nightMode = NightMode.of(app)
     val night = nightMode.state
@@ -175,20 +176,11 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** Undoes everything that would outlast the app, for before it is uninstalled. */
     fun restoreEverything() = run {
-        store.update {
-            it.copy(
-                darkPercent = 0, whitePercent = 0, color = ColorAdjustment(),
-                zoomPercent = 0, shiftX = 0f, shiftY = 0f,
-            )
-        }
-        zoomFrame.restore()
-        val errors = nightMode.set(false) +
-            listOfNotNull(if (Privileges.hasRoot()) ColorEngine(app).apply(ColorAdjustment()) else null) +
-            settings.restoreAll() + policies.liftOwn()
-        controller.resetToPanel()
-        if (Privileges.hasRoot()) underscan.reset()
+        val errors = Panic(app).restore(liftPrivacy = true)
         if (errors.isEmpty()) show("Everything is back to how it was.") else showAll(errors)
     }
+
+    fun panic() = run { showAll(Panic(app).run(liftPrivacy = true)) }
 
     fun changeEffects(change: Effects.() -> Effects) = store.update(change)
 

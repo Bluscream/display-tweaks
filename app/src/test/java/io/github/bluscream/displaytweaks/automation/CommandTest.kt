@@ -29,6 +29,28 @@ class CommandTest {
     }
 
     @Test
+    fun `a panic without the token leaves privacy blocks alone`() {
+        val settings = AutomationSettings(enabled = true, token = "secret")
+        assertEquals(false, mayLiftPrivacy(settings, null))
+        assertEquals(false, mayLiftPrivacy(settings, "wrong"))
+        assertEquals(false, mayLiftPrivacy(settings.copy(token = ""), ""))
+        assertEquals(true, mayLiftPrivacy(settings, "secret"))
+        assertEquals(true, mayLiftPrivacy(settings.copy(panicLiftsPrivacy = true), null))
+    }
+
+    @Test
+    fun `only complete and valid values can be saved`() {
+        val variable = { text: String -> text.startsWith("%") }
+        assertEquals(true, Command.BRIGHTNESS.accepts(mapOf("percent" to "50"), variable))
+        assertEquals(true, Command.BRIGHTNESS.accepts(mapOf("percent" to "%level"), variable))
+        assertEquals(false, Command.BRIGHTNESS.accepts(mapOf("percent" to "101"), variable))
+        assertEquals(false, Command.BRIGHTNESS.accepts(emptyMap(), variable))
+        assertEquals(false, Command.BLOCK.accepts(mapOf("what" to "camera"), variable))
+        assertEquals(true, Command.NIGHT_MODE.accepts(emptyMap(), variable))
+        assertEquals(false, Command.COLORS.accepts(emptyMap(), variable))
+    }
+
+    @Test
     fun `actions are recognised by their full name only`() {
         assertEquals(Command.PANIC, Command.of("io.github.bluscream.displaytweaks.action.PANIC"))
         assertNull(Command.of("PANIC"))

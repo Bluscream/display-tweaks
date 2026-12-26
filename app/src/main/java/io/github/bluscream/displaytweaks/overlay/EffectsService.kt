@@ -10,28 +10,39 @@ import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import io.github.bluscream.displaytweaks.automation.Command
+import io.github.bluscream.displaytweaks.automation.CommandReceiver
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.light.LightKeys
 import io.github.bluscream.displaytweaks.night.NightMode
 import io.github.bluscream.displaytweaks.night.NightPart
 import io.github.bluscream.displaytweaks.night.TorchGuard
+import io.github.bluscream.displaytweaks.panic.BootGuard
+import io.github.bluscream.displaytweaks.panic.KeyChord
+import io.github.bluscream.displaytweaks.panic.Panic
 import io.github.bluscream.displaytweaks.privilege.Privileges
+import io.github.bluscream.displaytweaks.tasker.QueryReceiver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -52,6 +63,8 @@ class EffectsService : AccessibilityService() {
     private var tint: View? = null
     private var connected = false
     private var reapply: Job? = null
+    private var chordHeld: Job? = null
+    private val chord by lazy { KeyChord(store.effects.value.seenKeys) }
 
     private val settingsObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) = reapplyColors()
@@ -64,6 +77,7 @@ class EffectsService : AccessibilityService() {
 
     override fun onServiceConnected() {
         connected = true
+        BootGuard(this).finishPanic()
         mutableStatus.value = Status(running = true)
         LightKeys.COLOR_TRANSFORMS.forEach {
             contentResolver.registerContentObserver(Settings.Secure.getUriFor(it.name), false, settingsObserver)
@@ -78,6 +92,12 @@ class EffectsService : AccessibilityService() {
         torch.start()
         scope.launch { night.state.collect { torch.check() } }
         scope.launch(Dispatchers.IO) { night.reapply()?.let { Log.w(TAG, it) } }
+        scope.launch {
+            // Automation apps only look again when they are told that something changed.
+            combine(night.state, status, store.effects) { night, status, effects ->
+                Triple(night.active, status.locked, effects.darkPercent > 0 || effects.whitePercent > 0)
+            }.distinctUntilChanged().collect { QueryReceiver.changed(this@EffectsService) }
+        }
         reapplyColors()
     }
 
@@ -107,7 +127,27 @@ class EffectsService : AccessibilityService() {
             }
             return true
         }
+        // Bluetooth keyboards and headsets are external.
+        if (event.device?.isExternal == false) checkChord(event)
         return lock.onKey(event)
+    }
+
+    private fun checkChord(event: KeyEvent) {
+        val before = chord.keys
+        val complete = chord.onKey(event.keyCode, event.action == KeyEvent.ACTION_DOWN)
+        if (chord.keys != before) store.update { it.copy(seenKeys = chord.keys) }
+        if (!complete) {
+            chordHeld?.cancel()
+            chordHeld = null
+        } else if (chordHeld == null) {
+            chordHeld = scope.launch {
+                delay(CHORD_MILLIS)
+                getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createOneShot(CHORD_BUZZ_MILLIS, 255))
+                val panic = scope.async(Dispatchers.IO) { Panic(this@EffectsService).run(liftPrivacy = true) }
+                panic.await().forEach { Log.w(TAG, it) }
+                CommandReceiver.announce(Command.PANIC)
+            }
+        }
     }
 
     private fun startLock() {
@@ -158,6 +198,10 @@ class EffectsService : AccessibilityService() {
 
     companion object {
         private const val TAG = "EffectsService"
+
+        /** Long enough not to happen by accident, and shorter than Android's own 3 second shortcut. */
+        private const val CHORD_MILLIS = 1000L
+        private const val CHORD_BUZZ_MILLIS = 300L
         private val REAPPLY_AFTER_MILLIS = longArrayOf(700, 3500)
         private val lockRequests = MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
         private val mutableStatus = MutableStateFlow(Status())

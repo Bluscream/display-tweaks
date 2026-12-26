@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 
 /** A quick setting that is lit while something is blocked. */
 abstract class BlockTile : TileService() {
-    protected val privacy = PrivacyController()
+    protected val privacy by lazy { PrivacyController(this) }
 
     protected abstract fun blocked(): Boolean?
 

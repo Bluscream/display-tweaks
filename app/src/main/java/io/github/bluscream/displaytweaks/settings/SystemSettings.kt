@@ -33,8 +33,10 @@ class SystemSettings(context: Context) {
         return put(key, value)
     }
 
-    /** Puts back every value this app changed. Returns the errors. */
-    fun restoreAll(): List<String> = journal.all.mapNotNull { (id, original) ->
+    /** Puts back every value this app changed, apart from [kept]. Returns the errors. */
+    fun restoreAll(kept: Set<SettingKey> = emptySet()): List<String> = journal.all.filterKeys { id ->
+        kept.none { it.toString() == id }
+    }.mapNotNull { (id, original) ->
         val key = SettingKey(id.substringBefore('/'), id.substringAfter('/'))
         val error = put(key, (original as String).takeIf { it != UNSET })
         if (error == null) journal.edit(commit = true) { remove(id) }

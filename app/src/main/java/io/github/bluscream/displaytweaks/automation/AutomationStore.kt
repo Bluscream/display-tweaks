@@ -14,6 +14,7 @@ class AutomationStore private constructor(context: Context) {
         AutomationSettings(
             enabled = prefs.getBoolean(ENABLED, false),
             requireToken = prefs.getBoolean(REQUIRE_TOKEN, true),
+            panicLiftsPrivacy = prefs.getBoolean(PANIC_LIFTS_PRIVACY, false),
             token = prefs.getString(TOKEN, null).orEmpty(),
         ),
     )
@@ -28,6 +29,7 @@ class AutomationStore private constructor(context: Context) {
         prefs.edit(commit = true) {
             putBoolean(ENABLED, next.enabled)
             putBoolean(REQUIRE_TOKEN, next.requireToken)
+            putBoolean(PANIC_LIFTS_PRIVACY, next.panicLiftsPrivacy)
             putString(TOKEN, next.token)
         }
         mutable.value = next
@@ -41,6 +43,7 @@ class AutomationStore private constructor(context: Context) {
     companion object {
         private const val ENABLED = "enabled"
         private const val REQUIRE_TOKEN = "require_token"
+        private const val PANIC_LIFTS_PRIVACY = "panic_lifts_privacy"
         private const val TOKEN = "token"
 
         @Volatile

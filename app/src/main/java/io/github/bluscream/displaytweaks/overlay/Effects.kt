@@ -19,6 +19,8 @@ data class Effects(
     val shiftY: Float = 0f,
     /** Key code that ends the touch lock when held, or 0 for none. */
     val unlockKey: Int = 0,
+    /** Hardware keys that were pressed at least once. */
+    val seenKeys: Set<Int> = emptySet(),
     val floatingButton: Boolean = true,
     val atTimeout: AtTimeout = AtTimeout.DIM,
 ) {
@@ -53,6 +55,7 @@ class EffectsStore private constructor(context: Context) {
             putFloat(SHIFT_X, next.shiftX)
             putFloat(SHIFT_Y, next.shiftY)
             putInt(UNLOCK_KEY, next.unlockKey)
+            putStringSet(SEEN_KEYS, next.seenKeys.map { it.toString() }.toSet())
             putBoolean(BUTTON, next.floatingButton)
             putString(AT_TIMEOUT, next.atTimeout.name)
         }
@@ -74,6 +77,7 @@ class EffectsStore private constructor(context: Context) {
         shiftX = prefs.getFloat(SHIFT_X, 0f).coerceIn(-1f, 1f),
         shiftY = prefs.getFloat(SHIFT_Y, 0f).coerceIn(-1f, 1f),
         unlockKey = prefs.getInt(UNLOCK_KEY, 0),
+        seenKeys = prefs.getStringSet(SEEN_KEYS, null).orEmpty().mapNotNull { it.toIntOrNull() }.toSet(),
         floatingButton = prefs.getBoolean(BUTTON, true),
         atTimeout = AtTimeout.entries.firstOrNull { it.name == prefs.getString(AT_TIMEOUT, null) } ?: AtTimeout.DIM,
     )
@@ -91,6 +95,7 @@ class EffectsStore private constructor(context: Context) {
         private const val SHIFT_X = "shift_x"
         private const val SHIFT_Y = "shift_y"
         private const val UNLOCK_KEY = "unlock_key"
+        private const val SEEN_KEYS = "seen_keys"
         private const val BUTTON = "button"
         private const val AT_TIMEOUT = "at_timeout"
 

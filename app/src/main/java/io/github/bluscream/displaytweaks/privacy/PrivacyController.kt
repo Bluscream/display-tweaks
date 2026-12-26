@@ -1,8 +1,10 @@
 package io.github.bluscream.displaytweaks.privacy
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.os.IBinder
 import android.util.Log
+import androidx.core.content.edit
 import io.github.bluscream.displaytweaks.privilege.BackendState
 import io.github.bluscream.displaytweaks.privilege.Privileges
 import io.github.bluscream.displaytweaks.privilege.ShizukuBackend
@@ -17,7 +19,10 @@ data class PrivacyState(
 )
 
 /** Android's own sensor, camera, microphone and location switches. */
-class PrivacyController {
+class PrivacyController(context: Context) {
+    /** What was blocked here, so that [liftOwn] leaves blocks from elsewhere alone. */
+    private val prefs = context.getSharedPreferences("blocks", Context.MODE_PRIVATE)
+
     fun read() = PrivacyState(
         sensors = SensorPrivacy.sensorsOff(),
         camera = SensorPrivacy.isBlocked(SensorPrivacy.CAMERA),
@@ -26,7 +31,7 @@ class PrivacyController {
     )
 
     fun setSensors(blocked: Boolean) =
-        check(SensorPrivacy.setSensorsOff(blocked) && SensorPrivacy.sensorsOff() == blocked)
+        finish("sensors", blocked, SensorPrivacy.setSensorsOff(blocked) && SensorPrivacy.sensorsOff() == blocked)
 
     fun setCamera(blocked: Boolean) = setToggle("camera", SensorPrivacy.CAMERA, blocked)
 
@@ -34,16 +39,29 @@ class PrivacyController {
 
     fun setLocation(blocked: Boolean): String? {
         Privileges.exec("cmd", "location", "set-location-enabled", (!blocked).toString())
-        return check(read().location == blocked)
+        return finish("location", blocked, read().location == blocked)
     }
 
     private fun setToggle(name: String, sensor: Int, blocked: Boolean): String? {
         Privileges.exec("cmd", "sensor_privacy", if (blocked) "enable" else "disable", "0", name)
         // Android ignores this without an error while the lock screen is up.
-        return check(SensorPrivacy.isBlocked(sensor) == blocked)
+        return finish(name, blocked, SensorPrivacy.isBlocked(sensor) == blocked)
     }
 
-    private fun check(worked: Boolean) = if (worked) null else "Android didn't accept it. Is the device unlocked?"
+    fun liftOwn(): List<String> = prefs.all.keys.toList().mapNotNull {
+        when (it) {
+            "sensors" -> setSensors(false)
+            "camera" -> setCamera(false)
+            "microphone" -> setMicrophone(false)
+            else -> setLocation(false)
+        }
+    }
+
+    private fun finish(name: String, blocked: Boolean, worked: Boolean): String? {
+        if (!worked) return "Android didn't accept it. Is the device unlocked?"
+        prefs.edit(commit = true) { if (blocked) putBoolean(name, true) else remove(name) }
+        return null
+    }
 }
 
 /** The hidden sensor privacy service, called with Shizuku's rights because no shell command reads it. */

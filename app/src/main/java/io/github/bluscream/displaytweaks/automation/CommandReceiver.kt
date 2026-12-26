@@ -20,7 +20,8 @@ class CommandReceiver : BroadcastReceiver() {
         // Senders use whichever type they like: Tasker sends text, adb numbers and booleans.
         @Suppress("DEPRECATION")
         val extra = { name: String -> intent.extras?.get(name)?.toString() }
-        refusal(command, AutomationStore.of(context).settings.value, extra("token"))?.let {
+        val settings = AutomationStore.of(context).settings.value
+        refusal(command, settings, extra("token"))?.let {
             Log.w(TAG, "$command refused: $it")
             if (isOrderedBroadcast) setResult(RESULT_REFUSED, it, null)
             return
@@ -29,7 +30,7 @@ class CommandReceiver : BroadcastReceiver() {
         val ordered = isOrderedBroadcast
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
-            val errors = CommandRunner(context.applicationContext).run(command, extra)
+            val errors = CommandRunner(context.applicationContext).run(command, mayLiftPrivacy(settings, extra("token")), extra)
             errors.forEach { Log.w(TAG, "$command: $it") }
             announce(command)
             if (ordered) {
@@ -42,6 +43,7 @@ class CommandReceiver : BroadcastReceiver() {
     private fun List<String>.ifOk() = if (isEmpty()) "ok" else joinToString(" ")
 
     companion object {
+        const val PANIC_ACTION = ACTION_PREFIX + "PANIC"
         private const val TAG = "CommandReceiver"
         private const val RESULT_OK = 1
         private const val RESULT_FAILED = 2

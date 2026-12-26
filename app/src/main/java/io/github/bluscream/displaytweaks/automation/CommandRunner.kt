@@ -1,10 +1,8 @@
 package io.github.bluscream.displaytweaks.automation
 
 import android.content.Context
-import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.display.DisplayController
-import io.github.bluscream.displaytweaks.display.UnderscanController
 import io.github.bluscream.displaytweaks.light.LightController
 import io.github.bluscream.displaytweaks.light.LightKeys
 import io.github.bluscream.displaytweaks.light.brightnessSetting
@@ -13,12 +11,10 @@ import io.github.bluscream.displaytweaks.overlay.EffectsService
 import io.github.bluscream.displaytweaks.overlay.EffectsStore
 import io.github.bluscream.displaytweaks.overlay.MAX_DARK_PERCENT
 import io.github.bluscream.displaytweaks.overlay.MAX_WHITE_PERCENT
-import io.github.bluscream.displaytweaks.overlay.ZoomFrame
+import io.github.bluscream.displaytweaks.panic.Panic
 import io.github.bluscream.displaytweaks.privacy.PrivacyController
 import io.github.bluscream.displaytweaks.privilege.Privileges
 import io.github.bluscream.displaytweaks.settings.SystemSettings
-
-private const val PANIC_BRIGHTNESS = 0.5f
 
 /** Carries out a [Command] that was already allowed. Blocks on shell commands. */
 class CommandRunner(private val context: Context) {
@@ -27,8 +23,8 @@ class CommandRunner(private val context: Context) {
     private val light = LightController(settings)
 
     /** [extra] looks up a value sent along with the command. Returns the errors. */
-    fun run(command: Command, extra: (String) -> String?): List<String> = when (command) {
-        Command.PANIC -> panic()
+    fun run(command: Command, liftPrivacy: Boolean, extra: (String) -> String?): List<String> = when (command) {
+        Command.PANIC -> Panic(context).run(liftPrivacy)
         Command.UNLOCK_TOUCHES -> none { EffectsService.unlockTouches() }
         Command.UNDO_DISPLAY -> none { DisplayController(context).revert() }
         Command.LOCK_TOUCHES ->
@@ -50,30 +46,6 @@ class CommandRunner(private val context: Context) {
         }
         Command.COLORS -> colors(extra)
         Command.BLOCK -> withSwitch(extra) { block(extra("what"), it) }
-    }
-
-    /** The overlays and the lock go first: they need no privileges, so they work even without Shizuku or root. */
-    private fun panic(): List<String> {
-        store.update {
-            it.copy(
-                darkPercent = 0, whitePercent = 0, color = ColorAdjustment(),
-                zoomPercent = 0, shiftX = 0f, shiftY = 0f,
-            )
-        }
-        EffectsService.unlockTouches()
-        if (Privileges.active() == null) return listOf("Only the overlays and the touch lock were ended: no access.")
-        DisplayController(context).run {
-            revert()
-            resetToPanel()
-        }
-        if (Privileges.hasRoot()) UnderscanController().reset()
-        ZoomFrame(settings).restore()
-        return NightMode.of(context).set(false) + listOfNotNull(
-            light.set(LightKeys.EXTRA_DIM, false),
-            light.set(LightKeys.INVERSION, false),
-            light.set(LightKeys.BRIGHTNESS, brightnessSetting(PANIC_BRIGHTNESS)),
-            if (Privileges.hasRoot()) ColorEngine(context).apply(ColorAdjustment()) else null,
-        )
     }
 
     private fun colors(extra: (String) -> String?): List<String> {
@@ -98,7 +70,7 @@ class CommandRunner(private val context: Context) {
     }
 
     private fun block(what: String?, blocked: Boolean): List<String> {
-        val privacy = PrivacyController()
+        val privacy = PrivacyController(context)
         val error = when (what) {
             "sensors" -> privacy.setSensors(blocked)
             "camera" -> privacy.setCamera(blocked)

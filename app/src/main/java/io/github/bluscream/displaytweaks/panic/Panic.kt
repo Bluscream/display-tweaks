@@ -1,0 +1,90 @@
+package io.github.bluscream.displaytweaks.panic
+
+import android.content.Context
+import android.provider.Settings
+import android.util.Log
+import io.github.bluscream.displaytweaks.color.ColorAdjustment
+import io.github.bluscream.displaytweaks.color.ColorEngine
+import io.github.bluscream.displaytweaks.display.DisplayController
+import io.github.bluscream.displaytweaks.display.UnderscanController
+import io.github.bluscream.displaytweaks.light.LightController
+import io.github.bluscream.displaytweaks.light.LightKeys
+import io.github.bluscream.displaytweaks.light.brightnessSetting
+import io.github.bluscream.displaytweaks.night.NightMode
+import io.github.bluscream.displaytweaks.overlay.EffectsService
+import io.github.bluscream.displaytweaks.overlay.EffectsStore
+import io.github.bluscream.displaytweaks.overlay.ZoomFrame
+import io.github.bluscream.displaytweaks.privacy.PolicyController
+import io.github.bluscream.displaytweaks.privacy.PrivacyController
+import io.github.bluscream.displaytweaks.privilege.Privileges
+import io.github.bluscream.displaytweaks.settings.SystemSettings
+import io.github.bluscream.displaytweaks.tweaks.PRIVACY_TWEAKS
+
+private const val PANIC_BRIGHTNESS = 0.5f
+
+/** Turns everything off that this app can turn on. */
+class Panic(private val context: Context) {
+    private val settings = SystemSettings(context)
+
+    /**
+     * Makes the screen usable whatever the state. [liftPrivacy] says whether the trigger is trusted enough to
+     * unblock the camera, microphone and the rest. Returns the errors; no part stops the others.
+     */
+    fun run(liftPrivacy: Boolean): List<String> {
+        clearOverlays(context)
+        if (Privileges.active() == null) {
+            resetWithoutShell(context)
+            return listOf("Without Shizuku or root, only the overlays, the touch lock and the colours were reset.")
+        }
+        val light = LightController(settings)
+        return restore(liftPrivacy) + listOfNotNull(
+            light.set(LightKeys.EXTRA_DIM, false),
+            light.set(LightKeys.INVERSION, false),
+            light.set(LightKeys.BRIGHTNESS, brightnessSetting(PANIC_BRIGHTNESS)),
+        )
+    }
+
+    /** Puts back everything this app changed, for a panic or before it is uninstalled. */
+    fun restore(liftPrivacy: Boolean): List<String> {
+        clearOverlays(context)
+        DisplayController(context).run {
+            revert()
+            resetToPanel()
+        }
+        ZoomFrame(settings).restore()
+        val errors = NightMode.of(context).set(false).toMutableList()
+        if (Privileges.hasRoot()) {
+            UnderscanController().reset()
+            ColorEngine(context).apply(ColorAdjustment())?.let(errors::add)
+        }
+        val kept = if (liftPrivacy) emptySet() else PRIVACY_TWEAKS.flatMap { it.keys }.toSet()
+        errors += settings.restoreAll(kept)
+        if (liftPrivacy) errors += PolicyController(context).liftOwn() + PrivacyController(context).liftOwn()
+        return errors
+    }
+
+    companion object {
+        /** Needs no privileges and takes effect at once. */
+        fun clearOverlays(context: Context) {
+            EffectsStore.of(context).update {
+                it.copy(
+                    darkPercent = 0, whitePercent = 0, color = ColorAdjustment(),
+                    zoomPercent = 0, shiftX = 0f, shiftY = 0f,
+                )
+            }
+            EffectsService.unlockTouches()
+        }
+
+        /** What the app's own WRITE_SECURE_SETTINGS can do, even before the device is unlocked after a restart. */
+        fun resetWithoutShell(context: Context) {
+            if (!Privileges.canWriteSecureSettings(context)) return
+            listOf(LightKeys.EXTRA_DIM, LightKeys.INVERSION, LightKeys.CORRECTION, LightKeys.NIGHT_LIGHT).forEach {
+                try {
+                    Settings.Secure.putInt(context.contentResolver, it.name, 0)
+                } catch (e: SecurityException) {
+                    Log.w("Panic", "${it.name} can't be reset", e)
+                }
+            }
+        }
+    }
+}
