@@ -23,3 +23,36 @@ object WmOutput {
 
 /** The width in dp that apps use to choose a phone or tablet layout. */
 fun smallestWidthDp(size: ScreenSize, density: Int): Int = minOf(size.width, size.height) * 160 / density
+
+const val MIN_SMALLEST_WIDTH_DP = 320
+private val DENSITY_RANGE = 80..1000
+
+data class Overrides(val size: ScreenSize?, val density: Int?)
+
+/** Why [wanted] would leave the screen unusable, or null when it is safe to try. */
+fun rejectionReason(physicalSize: ScreenSize, physicalDensity: Int, wanted: Overrides): String? {
+    val size = wanted.size ?: physicalSize
+    val density = wanted.density ?: physicalDensity
+    val widthRange = physicalSize.width / 4..physicalSize.width * 2
+    val heightRange = physicalSize.height / 4..physicalSize.height * 2
+    return when {
+        size.width !in widthRange || size.height !in heightRange ->
+            "The resolution must be between a quarter and twice the panel's own."
+        density !in DENSITY_RANGE -> "The density must be between ${DENSITY_RANGE.first} and ${DENSITY_RANGE.last}."
+        smallestWidthDp(size, density) < MIN_SMALLEST_WIDTH_DP ->
+            "Everything would be too large to use. Lower the density or raise the resolution."
+        else -> null
+    }
+}
+
+fun sizeCommand(size: ScreenSize?) = listOf("wm", "size", size?.let { "${it.width}x${it.height}" } ?: "reset")
+
+fun densityCommand(density: Int?) = listOf("wm", "density", density?.toString() ?: "reset")
+
+/** Runs in its own session after [seconds] and restores [previous], unless [marker] is gone or was replaced. */
+fun revertScript(previous: Overrides, marker: String, token: String, seconds: Int): String {
+    val restore = (sizeCommand(previous.size) + ";" + densityCommand(previous.density)).joinToString(" ")
+    val check = "[ \"\$(cat $marker 2>/dev/null)\" = $token ]"
+    return "echo $token > $marker && setsid sh -c 'sleep $seconds; if $check; then $restore; rm -f $marker; fi' " +
+        "</dev/null >/dev/null 2>&1 &"
+}

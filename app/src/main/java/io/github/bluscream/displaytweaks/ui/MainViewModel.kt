@@ -1,0 +1,143 @@
+package io.github.bluscream.displaytweaks.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.bluscream.displaytweaks.display.CONFIRM_SECONDS
+import io.github.bluscream.displaytweaks.display.DisplayController
+import io.github.bluscream.displaytweaks.display.DisplayState
+import io.github.bluscream.displaytweaks.display.Overrides
+import io.github.bluscream.displaytweaks.privilege.BackendState
+import io.github.bluscream.displaytweaks.privilege.DhizukuAccess
+import io.github.bluscream.displaytweaks.privilege.Privileges
+import io.github.bluscream.displaytweaks.privilege.ShizukuBackend
+import io.github.bluscream.displaytweaks.privilege.SuBackend
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import rikka.shizuku.Shizuku
+
+data class AccessState(
+    val shizuku: BackendState = BackendState.MISSING,
+    val shizukuIsRoot: Boolean = false,
+    val root: BackendState = BackendState.MISSING,
+    val dhizuku: BackendState = BackendState.MISSING,
+    val secureSettings: Boolean = false,
+) {
+    val canRunCommands get() = shizuku == BackendState.READY || root == BackendState.READY
+}
+
+data class UiState(
+    val access: AccessState = AccessState(),
+    val display: DisplayState? = null,
+    /** Seconds left to keep a display change, or null when none is waiting. */
+    val secondsLeft: Int? = null,
+    val message: String? = null,
+)
+
+class MainViewModel(private val app: Application) : AndroidViewModel(app) {
+    private val controller = DisplayController(app)
+    private val mutableState = MutableStateFlow(UiState())
+    val state = mutableState.asStateFlow()
+
+    /** Commands run one at a time, so that a refresh never sees a half-applied change. */
+    private val commands = Mutex()
+    private var countdown: Job? = null
+
+    private val shizukuStarted = Shizuku.OnBinderReceivedListener { refresh() }
+    private val shizukuStopped = Shizuku.OnBinderDeadListener { refresh() }
+    private val shizukuAnswered = Shizuku.OnRequestPermissionResultListener { _, _ -> refresh() }
+
+    init {
+        Shizuku.addBinderReceivedListenerSticky(shizukuStarted)
+        Shizuku.addBinderDeadListener(shizukuStopped)
+        Shizuku.addRequestPermissionResultListener(shizukuAnswered)
+        // The app was closed while a change waited: the timer may have run, but only a revert is certain.
+        if (controller.hasPendingChange) {
+            run {
+                if (Privileges.active() != null) controller.revert()
+            }
+        }
+    }
+
+    override fun onCleared() {
+        Shizuku.removeBinderReceivedListener(shizukuStarted)
+        Shizuku.removeBinderDeadListener(shizukuStopped)
+        Shizuku.removeRequestPermissionResultListener(shizukuAnswered)
+    }
+
+    fun refresh() = run { }
+
+    fun requestShizuku() = ShizukuBackend.requestPermission()
+
+    fun requestRoot() = run {
+        if (!SuBackend.requestPermission()) show("Root was not allowed.")
+    }
+
+    fun requestDhizuku() = DhizukuAccess.requestPermission { refresh() }
+
+    fun grantSecureSettings() = run {
+        val result = Privileges.grantSecureSettings(app)
+        if (!result.ok) show(result.output)
+    }
+
+    fun tryOut(wanted: Overrides) = run {
+        val error = controller.tryOut(wanted)
+        if (error != null) show(error) else startCountdown()
+    }
+
+    fun confirm() {
+        stopCountdown()
+        run { if (!controller.confirm()) show("Too late: the change was already undone.") }
+    }
+
+    fun undo() {
+        stopCountdown()
+        run { controller.revert() }
+    }
+
+    fun messageShown() = mutableState.update { it.copy(message = null) }
+
+    private fun show(text: String) = mutableState.update { it.copy(message = text) }
+
+    private fun startCountdown() {
+        countdown = viewModelScope.launch {
+            for (second in CONFIRM_SECONDS downTo 1) {
+                mutableState.update { it.copy(secondsLeft = second) }
+                delay(1000)
+            }
+            mutableState.update { it.copy(secondsLeft = null) }
+            // Same result as the shell's timer, and it also clears the pending record.
+            run { controller.revert() }
+        }
+    }
+
+    private fun stopCountdown() {
+        countdown?.cancel()
+        mutableState.update { it.copy(secondsLeft = null) }
+    }
+
+    /** Runs [action] off the main thread, then reads everything again. */
+    private fun run(action: () -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            commands.withLock {
+                action()
+                val access = AccessState(
+                    shizuku = ShizukuBackend.state(),
+                    shizukuIsRoot = ShizukuBackend.isRoot(),
+                    root = SuBackend.state(),
+                    dhizuku = DhizukuAccess.state(app),
+                    secureSettings = Privileges.canWriteSecureSettings(app),
+                )
+                val display = if (access.canRunCommands) controller.read() else null
+                mutableState.update { it.copy(access = access, display = display) }
+            }
+        }
+    }
+}

@@ -4,21 +4,100 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bluscream.displaytweaks.R
 
 class MainActivity : ComponentActivity() {
+    private val model: MainViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent {
-            DisplayTweaksTheme {
-                Scaffold { insets -> Text(stringResource(R.string.app_name), Modifier.padding(insets)) }
+        setContent { DisplayTweaksTheme { AppRoot(model) } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Permissions and overrides can change while another app is in front.
+        model.refresh()
+    }
+}
+
+private enum class Page(@param:StringRes val title: Int, val icon: ImageVector) {
+    DISPLAY(R.string.page_display, Icons.Rounded.Smartphone),
+    ACCESS(R.string.page_access, Icons.Rounded.Key),
+}
+
+@Composable
+private fun AppRoot(model: MainViewModel) {
+    val state by model.state.collectAsStateWithLifecycle()
+    var page by rememberSaveable { mutableStateOf(Page.DISPLAY) }
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(state.message) {
+        state.message?.let {
+            snackbar.showSnackbar(it)
+            model.messageShown()
+        }
+    }
+    NavigationSuiteScaffold(
+        navigationSuiteItems = {
+            Page.entries.forEach { entry ->
+                item(
+                    selected = page == entry,
+                    onClick = { page = entry },
+                    icon = { Icon(entry.icon, contentDescription = null) },
+                    label = { Text(stringResource(entry.title)) },
+                )
+            }
+        },
+    ) {
+        Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { insets ->
+            Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(stringResource(page.title), style = MaterialTheme.typography.headlineMedium)
+                    when (page) {
+                        Page.DISPLAY -> DisplayPage(state, model, onOpenAccess = { page = Page.ACCESS })
+                        Page.ACCESS -> AccessPage(state.access, model)
+                    }
+                }
             }
         }
     }
+    state.secondsLeft?.let { ConfirmDialog(it, onKeep = model::confirm, onUndo = model::undo) }
 }

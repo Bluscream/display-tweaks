@@ -1,4 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Display Tweaks</string>
+
+    <string name="page_display">Display</string>
+    <string name="page_access">Access</string>
+
+    <string name="access_needed">Access needed</string>
+    <string name="access_needed_text">Changing the resolution or density needs Shizuku or root.</string>
+    <string name="open_access">Open access</string>
+    <string name="reading">Reading the display settings…</string>
+    <string name="resolution">Resolution</string>
+    <string name="panel_size">Panel: %1$d × %2$d</string>
+    <string name="percent">%1$d%%</string>
+    <string name="width">Width</string>
+    <string name="height">Height</string>
+    <string name="density">Density</string>
+    <string name="density_value">DPI: %1$d · Smallest width (dp): %2$d</string>
+    <string name="density_hint">A higher density makes everything larger.</string>
+    <string name="try_out">Try it</string>
+    <string name="reset">Reset to default</string>
+    <string name="refresh_rate">Refresh rate</string>
+    <string name="single_rate">This panel only runs at %1$d Hz, so there is nothing to choose.</string>
+    <string name="several_rates">This panel can run at %1$s Hz. Choosing one is not built yet.</string>
+    <string name="keep_title">Keep this display setting?</string>
+    <string name="keep_text">It goes back to the previous one in %1$d s.</string>
+    <string name="keep">Keep</string>
+    <string name="undo">Undo</string>
+
+    <string name="shizuku">Shizuku</string>
+    <string name="shizuku_text">Runs system commands. Most features need this or root.</string>
+    <string name="shizuku_root_text">Runs system commands. It was started with root, so it can do everything root can.</string>
+    <string name="root">Root</string>
+    <string name="root_text">Runs system commands through Magisk when Shizuku isn’t running.</string>
+    <string name="dhizuku">Dhizuku</string>
+    <string name="dhizuku_text">Shares device owner rights, for example to disable the camera.</string>
+    <string name="secure_settings">Secure settings</string>
+    <string name="secure_settings_text">Lets the app undo an unconfirmed display change after a restart. Granted through Shizuku or root.</string>
+    <string name="allow">Allow</string>
+    <string name="allowed">Allowed</string>
+    <string name="not_available">Not available</string>
 </resources>
