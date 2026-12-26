@@ -48,7 +48,11 @@ val TWEAKS: List<Tweak> = listOf(
     ),
     Choice(
         R.string.tweak_timeout, listOf(system("screen_off_timeout")), "60000",
-        listOf("30 s" to "30000", "1 min" to "60000", "5 min" to "300000", "10 min" to "600000", "30 min" to "1800000"),
+        listOf(
+            "30 s" to "30000", "1 min" to "60000", "5 min" to "300000", "10 min" to "600000", "30 min" to "1800000",
+            // Android has no "never". This is the longest it can store, almost 25 days without a touch.
+            "Infinite" to Int.MAX_VALUE.toString(),
+        ),
     ),
     Choice(
         R.string.tweak_font, listOf(system("font_scale")), "1.0",
