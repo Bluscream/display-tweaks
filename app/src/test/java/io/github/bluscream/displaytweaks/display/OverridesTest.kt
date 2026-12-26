@@ -39,9 +39,11 @@ class OverridesTest {
             setExecutable(true)
         }
         val script = revertScript(Overrides(phone, null), marker.path, "abc", 1)
-        ProcessBuilder("sh", "-c", script)
+        val process = ProcessBuilder("sh", "-c", script)
             .apply { environment()["PATH"] = folder.root.path + ":" + System.getenv("PATH") }
-            .start().waitFor()
+            .start()
+        // Like the app: if the timer held this pipe open, the change would only be applied after its own revert.
+        assertEquals("", process.inputStream.bufferedReader().use { it.readText() })
         whileWaiting(marker)
         Thread.sleep(2000)
         return log.readText()
