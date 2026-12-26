@@ -1,0 +1,150 @@
+package io.github.bluscream.displaytweaks.overlay
+
+import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.database.ContentObserver
+import android.graphics.Color
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
+import android.util.Log
+import android.view.KeyEvent
+import android.view.View
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import io.github.bluscream.displaytweaks.color.ColorAdjustment
+import io.github.bluscream.displaytweaks.color.ColorEngine
+import io.github.bluscream.displaytweaks.light.LightKeys
+import io.github.bluscream.displaytweaks.privilege.Privileges
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * Draws the overlays, runs the touch lock and keeps the colour matrix applied. It is an accessibility service
+ * because only those can cover the whole screen without blocking touches, and see hardware keys.
+ */
+class EffectsService : AccessibilityService() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val windows by lazy { getSystemService(WindowManager::class.java) }
+    private val store by lazy { EffectsStore.of(this) }
+    private val lock by lazy { TouchLock(this, onEnd = { mutableStatus.update { it.copy(locked = false) } }) }
+    private var tint: View? = null
+    private var connected = false
+    private var reapply: Job? = null
+
+    private val settingsObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) = reapplyColors()
+    }
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF) lock.end() else reapplyColors()
+        }
+    }
+
+    override fun onServiceConnected() {
+        connected = true
+        mutableStatus.value = Status(running = true)
+        LightKeys.COLOR_TRANSFORMS.forEach {
+            contentResolver.registerContentObserver(Settings.Secure.getUriFor(it.name), false, settingsObserver)
+        }
+        registerReceiver(
+            screenReceiver,
+            IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) },
+        )
+        scope.launch { store.effects.collect(::showTint) }
+        scope.launch { lockRequests.collect { startLock() } }
+        reapplyColors()
+    }
+
+    override fun onDestroy() {
+        if (connected) {
+            mutableStatus.value = Status()
+            contentResolver.unregisterContentObserver(settingsObserver)
+            unregisterReceiver(screenReceiver)
+        }
+        lock.end()
+        tint?.let(windows::removeView)
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent) = Unit
+
+    override fun onInterrupt() = Unit
+
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (status.value.learningKey && event.keyCode != KeyEvent.KEYCODE_BACK) {
+            if (event.action == KeyEvent.ACTION_UP) {
+                mutableStatus.update { it.copy(learningKey = false) }
+                store.update { it.copy(unlockKey = event.keyCode) }
+            }
+            return true
+        }
+        return lock.onKey(event)
+    }
+
+    private fun startLock() {
+        performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+        lock.start(store.effects.value)
+        mutableStatus.update { it.copy(locked = true) }
+    }
+
+    private fun showTint(effects: Effects) {
+        val color = when {
+            effects.darkPercent > 0 -> Color.argb(effects.darkPercent * 255 / 100, 0, 0, 0)
+            effects.whitePercent > 0 -> Color.argb(effects.whitePercent * 255 / 100, 255, 255, 255)
+            else -> {
+                tint?.let(windows::removeView)
+                tint = null
+                return
+            }
+        }
+        val view = tint ?: View(this).also {
+            windows.addView(it, overlayParams(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE))
+            tint = it
+        }
+        view.setBackgroundColor(color)
+    }
+
+    /** Android rewrites the colour matrix when its own colour settings change, and fades some of them in. */
+    private fun reapplyColors() {
+        if (store.effects.value.color == ColorAdjustment()) return
+        reapply?.cancel()
+        reapply = scope.launch(Dispatchers.IO) {
+            for (wait in REAPPLY_AFTER_MILLIS) {
+                delay(wait)
+                if (!getSystemService(PowerManager::class.java).isInteractive || !Privileges.hasRoot()) return@launch
+                ColorEngine(this@EffectsService).apply(store.effects.value.color)?.let { Log.w(TAG, it) }
+            }
+        }
+    }
+
+    data class Status(val running: Boolean = false, val locked: Boolean = false, val learningKey: Boolean = false)
+
+    companion object {
+        private const val TAG = "EffectsService"
+        private val REAPPLY_AFTER_MILLIS = longArrayOf(700, 3500)
+        private val lockRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        private val mutableStatus = MutableStateFlow(Status())
+        val status = mutableStatus.asStateFlow()
+
+        /** Blocks touches until the unlock key or button is held. False when the service isn't running. */
+        fun lockTouches(): Boolean = status.value.running && lockRequests.tryEmit(Unit)
+
+        fun learnKey(learn: Boolean) = mutableStatus.update { it.copy(learningKey = learn && it.running) }
+    }
+}

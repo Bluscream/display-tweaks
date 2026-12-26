@@ -1,0 +1,58 @@
+package io.github.bluscream.displaytweaks.settings
+
+import android.content.Context
+import androidx.core.content.edit
+import io.github.bluscream.displaytweaks.privilege.Privileges
+
+/** A row of Android's settings tables. */
+data class SettingKey(val namespace: String, val name: String) {
+    override fun toString() = "$namespace/$name"
+}
+
+/**
+ * Reads and writes system settings through a shell, because Android hides many of them from normal apps.
+ * The value from before the first change is journaled, so that everything can be put back.
+ */
+class SystemSettings(context: Context) {
+    private val journal = context.getSharedPreferences("settings_journal", Context.MODE_PRIVATE)
+
+    val changedKeys: Set<String> get() = journal.all.keys
+
+    /** The current values, in one command; unset keys are missing. */
+    fun read(keys: List<SettingKey>): Map<SettingKey, String> {
+        val script = keys.joinToString("; ") { "settings get ${it.namespace} ${it.name}" }
+        val lines = Privileges.exec("sh", "-c", script).output.lines()
+        return if (lines.size == keys.size) keys.zip(lines).filter { it.second != UNSET }.toMap() else emptyMap()
+    }
+
+    /** Writes [value], or removes the key when it is null. Returns an error, or null on success. */
+    fun write(key: SettingKey, value: String?): String? {
+        val before = Privileges.exec("settings", "get", key.namespace, key.name)
+        if (!before.ok) return "${key.name} can't be read: ${before.output}"
+        if (!journal.contains(key.toString())) journal.edit(commit = true) { putString(key.toString(), before.output) }
+        return put(key, value)
+    }
+
+    /** Puts back every value this app changed. Returns the errors. */
+    fun restoreAll(): List<String> = journal.all.mapNotNull { (id, original) ->
+        val key = SettingKey(id.substringBefore('/'), id.substringAfter('/'))
+        val error = put(key, (original as String).takeIf { it != UNSET })
+        if (error == null) journal.edit(commit = true) { remove(id) }
+        error
+    }
+
+    private fun put(key: SettingKey, value: String?): String? {
+        if (value == null) {
+            Privileges.exec("settings", "delete", key.namespace, key.name)
+        } else {
+            Privileges.exec("settings", "put", key.namespace, key.name, value)
+        }
+        val now = Privileges.exec("settings", "get", key.namespace, key.name).output
+        return if (now == (value ?: UNSET)) null else "Android didn't accept ${key.name}."
+    }
+
+    private companion object {
+        /** What `settings get` prints for a missing key. */
+        const val UNSET = "null"
+    }
+}

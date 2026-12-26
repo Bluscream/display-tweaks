@@ -17,6 +17,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bluscream.displaytweaks.R
+import io.github.bluscream.displaytweaks.overlay.EffectsService
 
 class MainActivity : ComponentActivity() {
     private val model: MainViewModel by viewModels()
@@ -58,12 +61,16 @@ class MainActivity : ComponentActivity() {
 
 private enum class Page(@param:StringRes val title: Int, val icon: ImageVector) {
     DISPLAY(R.string.page_display, Icons.Rounded.Smartphone),
+    LIGHT(R.string.page_light, Icons.Rounded.LightMode),
+    LOCK(R.string.page_lock, Icons.Rounded.Lock),
     ACCESS(R.string.page_access, Icons.Rounded.Key),
 }
 
 @Composable
 private fun AppRoot(model: MainViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
+    val effects by model.effects.collectAsStateWithLifecycle()
+    val service by EffectsService.status.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableStateOf(Page.DISPLAY) }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.message) {
@@ -93,7 +100,9 @@ private fun AppRoot(model: MainViewModel) {
                     Text(stringResource(page.title), style = MaterialTheme.typography.headlineMedium)
                     when (page) {
                         Page.DISPLAY -> DisplayPage(state, model, onOpenAccess = { page = Page.ACCESS })
-                        Page.ACCESS -> AccessPage(state.access, model)
+                        Page.LIGHT -> LightPage(state, effects, service.running, model)
+                        Page.LOCK -> LockPage(effects, service, model)
+                        Page.ACCESS -> AccessPage(state.access, service.running, model)
                     }
                 }
             }

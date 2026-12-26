@@ -20,7 +20,7 @@ import io.github.bluscream.displaytweaks.R
 import io.github.bluscream.displaytweaks.privilege.BackendState
 
 @Composable
-fun AccessPage(access: AccessState, model: MainViewModel) {
+fun AccessPage(access: AccessState, serviceRunning: Boolean, model: MainViewModel) {
     val shizukuText = if (access.shizukuIsRoot) R.string.shizuku_root_text else R.string.shizuku_text
     AccessRow(stringResource(R.string.shizuku), stringResource(shizukuText), access.shizuku, model::requestShizuku)
     AccessRow(stringResource(R.string.root), stringResource(R.string.root_text), access.root, model::requestRoot)
@@ -36,6 +36,16 @@ fun AccessPage(access: AccessState, model: MainViewModel) {
             else -> BackendState.MISSING
         },
         model::grantSecureSettings,
+    )
+    AccessRow(
+        stringResource(R.string.service),
+        stringResource(R.string.service_text),
+        when {
+            serviceRunning -> BackendState.READY
+            access.canRunCommands -> BackendState.NEEDS_PERMISSION
+            else -> BackendState.MISSING
+        },
+        model::enableService,
     )
 }
 

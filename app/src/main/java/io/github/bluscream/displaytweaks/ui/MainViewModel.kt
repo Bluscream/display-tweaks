@@ -3,15 +3,23 @@ package io.github.bluscream.displaytweaks.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.bluscream.displaytweaks.color.ColorAdjustment
+import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.display.CONFIRM_SECONDS
 import io.github.bluscream.displaytweaks.display.DisplayController
 import io.github.bluscream.displaytweaks.display.DisplayState
 import io.github.bluscream.displaytweaks.display.Overrides
+import io.github.bluscream.displaytweaks.light.LightController
+import io.github.bluscream.displaytweaks.light.LightState
+import io.github.bluscream.displaytweaks.overlay.Effects
+import io.github.bluscream.displaytweaks.overlay.EffectsStore
+import io.github.bluscream.displaytweaks.overlay.ServiceAccess
 import io.github.bluscream.displaytweaks.privilege.BackendState
 import io.github.bluscream.displaytweaks.privilege.DhizukuAccess
 import io.github.bluscream.displaytweaks.privilege.Privileges
 import io.github.bluscream.displaytweaks.privilege.ShizukuBackend
 import io.github.bluscream.displaytweaks.privilege.SuBackend
+import io.github.bluscream.displaytweaks.settings.SystemSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -30,12 +38,14 @@ data class AccessState(
     val dhizuku: BackendState = BackendState.MISSING,
     val secureSettings: Boolean = false,
 ) {
+    val hasRoot get() = shizukuIsRoot || root == BackendState.READY
     val canRunCommands get() = shizuku == BackendState.READY || root == BackendState.READY
 }
 
 data class UiState(
     val access: AccessState = AccessState(),
     val display: DisplayState? = null,
+    val light: LightState? = null,
     /** Seconds left to keep a display change, or null when none is waiting. */
     val secondsLeft: Int? = null,
     val message: String? = null,
@@ -43,6 +53,9 @@ data class UiState(
 
 class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private val controller = DisplayController(app)
+    private val light = LightController(SystemSettings(app))
+    private val store = EffectsStore.of(app)
+    val effects = store.effects
     private val mutableState = MutableStateFlow(UiState())
     val state = mutableState.asStateFlow()
 
@@ -102,6 +115,17 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         run { controller.revert() }
     }
 
+    fun enableService() = run { ServiceAccess.enable(app)?.let(::show) }
+
+    fun changeLight(change: LightController.() -> String?) = run { light.change()?.let(::show) }
+
+    fun changeEffects(change: Effects.() -> Effects) = store.update(change)
+
+    fun changeColor(change: ColorAdjustment.() -> ColorAdjustment) {
+        store.update { it.copy(color = it.color.change()) }
+        run { ColorEngine(app).apply(store.effects.value.color)?.let(::show) }
+    }
+
     fun messageShown() = mutableState.update { it.copy(message = null) }
 
     private fun show(text: String) = mutableState.update { it.copy(message = text) }
@@ -136,7 +160,8 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
                     secureSettings = Privileges.canWriteSecureSettings(app),
                 )
                 val display = if (access.canRunCommands) controller.read() else null
-                mutableState.update { it.copy(access = access, display = display) }
+                val light = if (access.canRunCommands) light.read() else null
+                mutableState.update { it.copy(access = access, display = display, light = light) }
             }
         }
     }

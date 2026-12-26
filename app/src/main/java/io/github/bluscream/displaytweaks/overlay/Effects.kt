@@ -1,0 +1,89 @@
+package io.github.bluscream.displaytweaks.overlay
+
+import android.content.Context
+import androidx.core.content.edit
+import io.github.bluscream.displaytweaks.color.ColorAdjustment
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+enum class AtTimeout { KEEP, DIM }
+
+/** What the service draws and does. Percentages are overlay opacities. */
+data class Effects(
+    val darkPercent: Int = 0,
+    val whitePercent: Int = 0,
+    val color: ColorAdjustment = ColorAdjustment(),
+    /** Key code that ends the touch lock when held, or 0 for none. */
+    val unlockKey: Int = 0,
+    val floatingButton: Boolean = true,
+    val atTimeout: AtTimeout = AtTimeout.DIM,
+) {
+    /** Without a key the button is the only way out, so it can't be turned off. */
+    val showsButton get() = floatingButton || unlockKey == 0
+}
+
+/** Above this the screen would be too dark to find the slider again. */
+const val MAX_DARK_PERCENT = 90
+const val MAX_WHITE_PERCENT = 60
+
+/** The one copy of [Effects], shared by the app and the service, which run in the same process. */
+class EffectsStore private constructor(context: Context) {
+    private val prefs = context.getSharedPreferences("effects", Context.MODE_PRIVATE)
+    private val mutable = MutableStateFlow(load())
+    val effects = mutable.asStateFlow()
+
+    fun update(change: (Effects) -> Effects) = synchronized(this) {
+        val next = change(mutable.value)
+        prefs.edit {
+            putInt(DARK, next.darkPercent)
+            putInt(WHITE, next.whitePercent)
+            putFloat(GAIN, next.color.gain)
+            putFloat(CONTRAST, next.color.contrast)
+            putFloat(SATURATION, next.color.saturation)
+            putFloat(RED, next.color.red)
+            putFloat(GREEN, next.color.green)
+            putFloat(BLUE, next.color.blue)
+            putInt(UNLOCK_KEY, next.unlockKey)
+            putBoolean(BUTTON, next.floatingButton)
+            putString(AT_TIMEOUT, next.atTimeout.name)
+        }
+        mutable.value = next
+    }
+
+    private fun load() = Effects(
+        darkPercent = prefs.getInt(DARK, 0).coerceIn(0, MAX_DARK_PERCENT),
+        whitePercent = prefs.getInt(WHITE, 0).coerceIn(0, MAX_WHITE_PERCENT),
+        color = ColorAdjustment(
+            gain = prefs.getFloat(GAIN, 1f),
+            contrast = prefs.getFloat(CONTRAST, 1f),
+            saturation = prefs.getFloat(SATURATION, 1f),
+            red = prefs.getFloat(RED, 1f),
+            green = prefs.getFloat(GREEN, 1f),
+            blue = prefs.getFloat(BLUE, 1f),
+        ),
+        unlockKey = prefs.getInt(UNLOCK_KEY, 0),
+        floatingButton = prefs.getBoolean(BUTTON, true),
+        atTimeout = AtTimeout.entries.firstOrNull { it.name == prefs.getString(AT_TIMEOUT, null) } ?: AtTimeout.DIM,
+    )
+
+    companion object {
+        private const val DARK = "dark"
+        private const val WHITE = "white"
+        private const val GAIN = "gain"
+        private const val CONTRAST = "contrast"
+        private const val SATURATION = "saturation"
+        private const val RED = "red"
+        private const val GREEN = "green"
+        private const val BLUE = "blue"
+        private const val UNLOCK_KEY = "unlock_key"
+        private const val BUTTON = "button"
+        private const val AT_TIMEOUT = "at_timeout"
+
+        @Volatile
+        private var instance: EffectsStore? = null
+
+        fun of(context: Context): EffectsStore = instance ?: synchronized(this) {
+            instance ?: EffectsStore(context.applicationContext).also { instance = it }
+        }
+    }
+}
