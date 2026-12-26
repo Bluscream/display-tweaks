@@ -23,8 +23,9 @@ class CommandReceiver : BroadcastReceiver() {
             if (isOrderedBroadcast) setResult(RESULT_REFUSED, it, null)
             return
         }
-        val pending = goAsync()
+        // Asked first: goAsync takes the answer along.
         val ordered = isOrderedBroadcast
+        val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             val errors = CommandRunner(context.applicationContext).run(command, extra)
             errors.forEach { Log.w(TAG, "$command: $it") }
