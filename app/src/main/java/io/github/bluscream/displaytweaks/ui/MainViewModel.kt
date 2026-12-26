@@ -24,6 +24,8 @@ import io.github.bluscream.displaytweaks.overlay.Effects
 import io.github.bluscream.displaytweaks.overlay.EffectsStore
 import io.github.bluscream.displaytweaks.overlay.ServiceAccess
 import io.github.bluscream.displaytweaks.overlay.ZoomFrame
+import io.github.bluscream.displaytweaks.privacy.Policy
+import io.github.bluscream.displaytweaks.privacy.PolicyController
 import io.github.bluscream.displaytweaks.privacy.PrivacyController
 import io.github.bluscream.displaytweaks.privacy.PrivacyState
 import io.github.bluscream.displaytweaks.privilege.BackendState
@@ -64,6 +66,8 @@ data class UiState(
     val borders: Borders = Borders(),
     val light: LightState? = null,
     val privacy: PrivacyState = PrivacyState(),
+    /** Device owner policies in force, or null without Dhizuku. */
+    val policies: Set<Policy>? = null,
     val tweaks: Map<SettingKey, String> = emptyMap(),
     /** Seconds left to keep a display change, or null when none is waiting. */
     val secondsLeft: Int? = null,
@@ -81,6 +85,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private val zoomFrame = ZoomFrame(settings)
     private val light = LightController(settings)
     private val privacy = PrivacyController()
+    private val policies = PolicyController(app)
     private val nightMode = NightMode.of(app)
     val night = nightMode.state
     private val automationStore = AutomationStore.of(app)
@@ -158,6 +163,8 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun changePrivacy(change: PrivacyController.() -> String?) = run { privacy.change()?.let(::show) }
 
+    fun setPolicy(policy: Policy, forbidden: Boolean) = run { policies.set(policy, forbidden)?.let(::show) }
+
     fun changeTweak(tweak: Tweak, value: String) = run {
         tweak.keys.firstNotNullOfOrNull { settings.write(it, value) }?.let(::show)
     }
@@ -177,7 +184,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         zoomFrame.restore()
         val errors = nightMode.set(false) +
             listOfNotNull(if (Privileges.hasRoot()) ColorEngine(app).apply(ColorAdjustment()) else null) +
-            settings.restoreAll()
+            settings.restoreAll() + policies.liftOwn()
         controller.resetToPanel()
         if (Privileges.hasRoot()) underscan.reset()
         if (errors.isEmpty()) show("Everything is back to how it was.") else showAll(errors)
@@ -252,12 +259,13 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
                 val light = if (access.canRunCommands) light.read() else null
                 val borders = if (access.hasRoot) underscan.read() else Borders()
                 val privacy = if (access.canRunCommands) privacy.read() else PrivacyState()
+                val policies = policies.read()
                 val tweaks =
                     if (access.canRunCommands) settings.read((PRIVACY_TWEAKS + TWEAKS).flatMap { it.keys }) else emptyMap()
                 mutableState.update {
                     it.copy(
                         access = access, display = display, borders = borders,
-                        light = light, privacy = privacy, tweaks = tweaks,
+                        light = light, privacy = privacy, policies = policies, tweaks = tweaks,
                     )
                 }
             }

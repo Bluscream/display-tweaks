@@ -1,7 +1,9 @@
 package io.github.bluscream.displaytweaks.ui
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -9,6 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.bluscream.displaytweaks.R
+import io.github.bluscream.displaytweaks.privacy.CameraTile
+import io.github.bluscream.displaytweaks.privacy.MicrophoneTile
+import io.github.bluscream.displaytweaks.privacy.Policy
+import io.github.bluscream.displaytweaks.privacy.SensorsTile
 import io.github.bluscream.displaytweaks.settings.SettingKey
 import io.github.bluscream.displaytweaks.tweaks.Choice
 import io.github.bluscream.displaytweaks.tweaks.PRIVACY_TWEAKS
@@ -17,7 +23,7 @@ import io.github.bluscream.displaytweaks.tweaks.Toggle
 import io.github.bluscream.displaytweaks.tweaks.Tweak
 
 @Composable
-fun PrivacyPage(state: UiState, model: MainViewModel) {
+fun PrivacyPage(state: UiState, model: MainViewModel, onOpenAccess: () -> Unit) {
     Section(stringResource(R.string.privacy_block)) {
         val privacy = state.privacy
         BlockRow(R.string.privacy_sensors, privacy.sensors) { model.changePrivacy { setSensors(it) } }
@@ -25,6 +31,27 @@ fun PrivacyPage(state: UiState, model: MainViewModel) {
         BlockRow(R.string.privacy_microphone, privacy.microphone) { model.changePrivacy { setMicrophone(it) } }
         BlockRow(R.string.privacy_location, privacy.location) { model.changePrivacy { setLocation(it) } }
         Text(stringResource(R.string.privacy_hint), style = MaterialTheme.typography.bodySmall)
+    }
+    Section(stringResource(R.string.policies)) {
+        Text(stringResource(R.string.policies_text), style = MaterialTheme.typography.bodySmall)
+        val policies = state.policies
+        if (policies == null) {
+            Text(stringResource(R.string.policies_need_dhizuku))
+            Button(onClick = onOpenAccess) { Text(stringResource(R.string.open_access)) }
+        } else {
+            Policy.supported.forEach { policy ->
+                SwitchRow(stringResource(policy.label), policy in policies) { model.setPolicy(policy, it) }
+            }
+        }
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        Section(stringResource(R.string.privacy_tiles)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TileButton(SensorsTile::class.java, R.string.tile_sensors, R.drawable.ic_sensors_off)
+                TileButton(CameraTile::class.java, R.string.tile_camera, R.drawable.ic_camera_off)
+                TileButton(MicrophoneTile::class.java, R.string.tile_microphone, R.drawable.ic_mic_off)
+            }
+        }
     }
     Section(stringResource(R.string.privacy_more)) { Tweaks(PRIVACY_TWEAKS, state, model) }
 }

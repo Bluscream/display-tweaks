@@ -1,5 +1,6 @@
 package io.github.bluscream.displaytweaks.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -15,6 +16,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
@@ -25,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -38,14 +43,47 @@ import io.github.bluscream.displaytweaks.display.Overrides
 import io.github.bluscream.displaytweaks.display.ScreenSize
 import io.github.bluscream.displaytweaks.display.rejectionReason
 import io.github.bluscream.displaytweaks.display.smallestWidthDp
+import io.github.bluscream.displaytweaks.night.NightState
 import io.github.bluscream.displaytweaks.overlay.Effects
 import io.github.bluscream.displaytweaks.overlay.EffectsService
 import kotlin.math.roundToInt
 
 private val SCALES = listOf(100, 85, 75, 67, 50)
 
+private enum class DisplayTab(@param:StringRes val title: Int) {
+    SCREEN(R.string.tab_screen), LIGHT(R.string.page_light), NIGHT(R.string.night_mode)
+}
+
 @Composable
-fun DisplayPage(
+fun DisplayTabs(
+    state: UiState,
+    effects: Effects,
+    night: NightState,
+    service: EffectsService.Status,
+    model: MainViewModel,
+    onOpenAccess: () -> Unit,
+) {
+    var tab by rememberSaveable { mutableStateOf(DisplayTab.SCREEN) }
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        DisplayTab.entries.forEachIndexed { index, entry ->
+            SegmentedButton(
+                selected = tab == entry,
+                onClick = { tab = entry },
+                shape = SegmentedButtonDefaults.itemShape(index, DisplayTab.entries.size),
+                icon = {},
+                label = { Text(stringResource(entry.title)) },
+            )
+        }
+    }
+    when (tab) {
+        DisplayTab.SCREEN -> DisplayPage(state, effects, service, model, onOpenAccess)
+        DisplayTab.LIGHT -> LightPage(state, effects, service.running, model)
+        DisplayTab.NIGHT -> NightSection(night, state.access, service.running, model)
+    }
+}
+
+@Composable
+private fun DisplayPage(
     state: UiState,
     effects: Effects,
     service: EffectsService.Status,

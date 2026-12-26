@@ -31,7 +31,7 @@ class CommandReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             val errors = CommandRunner(context.applicationContext).run(command, extra)
             errors.forEach { Log.w(TAG, "$command: $it") }
-            mutableFinished.tryEmit(command)
+            announce(command)
             if (ordered) {
                 pending.setResult(if (errors.isEmpty()) RESULT_OK else RESULT_FAILED, errors.ifOk(), null)
             }
@@ -50,5 +50,7 @@ class CommandReceiver : BroadcastReceiver() {
 
         /** Commands that have just run, so that an open app can show their effect. */
         val finished = mutableFinished.asSharedFlow()
+
+        fun announce(command: Command) = mutableFinished.tryEmit(command)
     }
 }

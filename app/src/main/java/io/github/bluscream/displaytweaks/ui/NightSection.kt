@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.bluscream.displaytweaks.R
+import io.github.bluscream.displaytweaks.night.NightModeTile
 import io.github.bluscream.displaytweaks.night.NightPart
 import io.github.bluscream.displaytweaks.night.NightState
 
@@ -37,5 +38,6 @@ fun NightSection(night: NightState, access: AccessState, serviceRunning: Boolean
                 model.setNightPart(part, it)
             }
         }
+        TileButton(NightModeTile::class.java, R.string.night_tile, R.drawable.ic_night)
         if (NightPart.TORCH_OFF in night.parts) ServiceHint(serviceRunning)
     }

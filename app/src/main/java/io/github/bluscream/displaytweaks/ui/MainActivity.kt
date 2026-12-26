@@ -16,8 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Smartphone
@@ -63,8 +62,7 @@ class MainActivity : ComponentActivity() {
 
 private enum class Page(@param:StringRes val title: Int, val icon: ImageVector) {
     DISPLAY(R.string.page_display, Icons.Rounded.Smartphone),
-    LIGHT(R.string.page_light, Icons.Rounded.LightMode),
-    MODES(R.string.page_modes, Icons.Rounded.Bedtime),
+    LOCK(R.string.page_lock, Icons.Rounded.Lock),
     PRIVACY(R.string.page_privacy, Icons.Rounded.PrivacyTip),
     TWEAKS(R.string.page_tweaks, Icons.Rounded.Tune),
     SETTINGS(R.string.page_settings, Icons.Rounded.Settings),
@@ -105,13 +103,9 @@ private fun AppRoot(model: MainViewModel) {
                 ) {
                     Text(stringResource(page.title), style = MaterialTheme.typography.headlineMedium)
                     when (page) {
-                        Page.DISPLAY -> DisplayPage(state, effects, service, model) { page = Page.SETTINGS }
-                        Page.LIGHT -> LightPage(state, effects, service.running, model)
-                        Page.MODES -> {
-                            NightSection(night, state.access, service.running, model)
-                            LockPage(effects, service, model)
-                        }
-                        Page.PRIVACY -> PrivacyPage(state, model)
+                        Page.DISPLAY -> DisplayTabs(state, effects, night, service, model) { page = Page.SETTINGS }
+                        Page.LOCK -> LockPage(effects, service, model)
+                        Page.PRIVACY -> PrivacyPage(state, model) { page = Page.SETTINGS }
                         Page.TWEAKS -> TweaksPage(state, model)
                         Page.SETTINGS -> SettingsPage(state.access, service.running, automation, model)
                     }

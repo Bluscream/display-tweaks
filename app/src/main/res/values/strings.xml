@@ -40,8 +40,8 @@
     <string name="allowed">Allowed</string>
     <string name="not_available">Not available</string>
 
-    <string name="page_light">Light</string>
-    <string name="page_lock">Touch lock</string>
+    <string name="page_light">Light and colour</string>
+    <string name="page_lock">Touch Lock</string>
     <string name="service">Overlay service</string>
     <string name="service_text">Draws the dim and boost overlays, keeps colours applied and runs the touch lock. It reads nothing from other apps.</string>
     <string name="service_description">Draws the dim and boost overlays, keeps colours applied and runs the touch lock. It sees hardware keys to unlock touches, and reads nothing from other apps.</string>
@@ -91,7 +91,6 @@
     <string name="timeout_dim">Dim to minimum</string>
     <string name="hold_to_unlock">Hold to unlock</string>
 
-    <string name="page_modes">Modes</string>
     <string name="page_privacy">Privacy</string>
     <string name="page_tweaks">Tweaks</string>
     <string name="night_mode">Night mode</string>
@@ -102,7 +101,7 @@
     <string name="night_dnd">Do Not Disturb</string>
     <string name="night_torch">Keep the flashlight off</string>
     <string name="night_leds">Keep notification LEDs off (root)</string>
-    <string name="privacy_block">Block</string>
+    <string name="privacy_block">Quick blocks</string>
     <string name="privacy_sensors">All sensors</string>
     <string name="privacy_camera">Camera</string>
     <string name="privacy_microphone">Microphone</string>
@@ -160,4 +159,24 @@
     <string name="zoom">Zoom: %1$d%%</string>
     <string name="shift_x">Left to right: %1$d%%</string>
     <string name="shift_y">Up to down: %1$d%%</string>
+
+    <string name="tab_screen">Screen</string>
+    <string name="lock_title">Lock</string>
+    <string name="lock_tile">Add quick setting</string>
+    <string name="night_tile">Add night mode quick setting</string>
+    <string name="policies">Strict blocks</string>
+    <string name="policies_text">Set as device owner through Dhizuku. Apps and quick settings can’t lift these, only this page can. They stay on after a restart.</string>
+    <string name="policies_need_dhizuku">Allow Dhizuku in Settings to use these.</string>
+    <string name="policy_camera">Disable every camera</string>
+    <string name="policy_microphone">Mute the microphone, also in calls</string>
+    <string name="policy_location">Keep location off</string>
+    <string name="policy_screenshots">No screenshots or screen recording</string>
+    <string name="policy_bluetooth">Keep Bluetooth off</string>
+    <string name="policy_nfc">Keep NFC off</string>
+    <string name="policy_usb">No file transfer over USB</string>
+    <string name="policy_content">No content capture for system suggestions</string>
+    <string name="privacy_tiles">Add to quick settings</string>
+    <string name="tile_sensors">Sensors off</string>
+    <string name="tile_camera">Camera off</string>
+    <string name="tile_microphone">Microphone off</string>
 </resources>

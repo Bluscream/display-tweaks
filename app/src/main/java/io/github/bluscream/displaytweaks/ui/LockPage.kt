@@ -16,6 +16,7 @@ import io.github.bluscream.displaytweaks.R
 import io.github.bluscream.displaytweaks.overlay.AtTimeout
 import io.github.bluscream.displaytweaks.overlay.Effects
 import io.github.bluscream.displaytweaks.overlay.EffectsService
+import io.github.bluscream.displaytweaks.overlay.TouchLockTile
 
 /** "KEYCODE_VOLUME_UP" becomes "Volume up". */
 fun keyName(keyCode: Int): String = KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_")
@@ -23,11 +24,12 @@ fun keyName(keyCode: Int): String = KeyEvent.keyCodeToString(keyCode).removePref
 
 @Composable
 fun LockPage(effects: Effects, service: EffectsService.Status, model: MainViewModel) {
-    Section(stringResource(R.string.page_lock)) {
+    Section(stringResource(R.string.lock_title)) {
         Text(stringResource(R.string.lock_text))
         Button(onClick = { EffectsService.lockTouches() }, enabled = service.running) {
             Text(stringResource(R.string.lock_now))
         }
+        TileButton(TouchLockTile::class.java, R.string.lock_tile, R.drawable.ic_lock)
         ServiceHint(service.running)
     }
     Section(stringResource(R.string.unlock_with)) {
