@@ -40,7 +40,7 @@
     <string name="allowed">Allowed</string>
     <string name="not_available">Not available</string>
 
-    <string name="page_light">Light and colour</string>
+    <string name="page_light">Light</string>
     <string name="page_lock">Touch Lock</string>
     <string name="service">Overlay service</string>
     <string name="service_text">Draws the dim and boost overlays, keeps colours applied and runs the touch lock. It reads nothing from other apps.</string>

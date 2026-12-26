@@ -14,6 +14,9 @@ data class SettingKey(val namespace: String, val name: String) {
  * The value from before the first change is journaled, so that everything can be put back.
  */
 class SystemSettings(context: Context) {
+    /** Changed all day long, by the user and by Android, so an old value is worth nothing. */
+    private val notJournaled = setOf("system/screen_brightness", "system/screen_brightness_mode")
+
     private val journal = context.getSharedPreferences("settings_journal", Context.MODE_PRIVATE)
 
     val changedKeys: Set<String> get() = journal.all.keys
@@ -29,13 +32,13 @@ class SystemSettings(context: Context) {
     fun write(key: SettingKey, value: String?): String? {
         val before = Privileges.exec("settings", "get", key.namespace, key.name)
         if (!before.ok) return "${key.name} can't be read: ${before.output}"
-        if (!journal.contains(key.toString())) journal.edit(commit = true) { putString(key.toString(), before.output) }
+        if (key.toString() !in notJournaled && !journal.contains(key.toString())) journal.edit(commit = true) { putString(key.toString(), before.output) }
         return put(key, value)
     }
 
     /** Puts back every value this app changed, apart from [kept]. Returns the errors. */
     fun restoreAll(kept: Set<SettingKey> = emptySet()): List<String> = journal.all.filterKeys { id ->
-        kept.none { it.toString() == id }
+        id !in notJournaled && kept.none { it.toString() == id }
     }.mapNotNull { (id, original) ->
         val key = SettingKey(id.substringBefore('/'), id.substringAfter('/'))
         val error = put(key, (original as String).takeIf { it != UNSET })

@@ -31,6 +31,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -83,6 +84,8 @@ private fun AppRoot(model: MainViewModel) {
             model.messageShown()
         }
     }
+    // Every page starts at its own top.
+    val scroll = key(page) { rememberScrollState() }
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             Page.entries.forEach { entry ->
@@ -98,7 +101,7 @@ private fun AppRoot(model: MainViewModel) {
         Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { insets ->
             Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
                 Column(
-                    Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                    Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScroll(scroll).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(stringResource(page.title), style = MaterialTheme.typography.headlineMedium)
