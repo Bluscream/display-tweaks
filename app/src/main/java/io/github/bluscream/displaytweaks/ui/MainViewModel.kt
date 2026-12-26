@@ -12,6 +12,8 @@ import io.github.bluscream.displaytweaks.display.Borders
 import io.github.bluscream.displaytweaks.display.CONFIRM_SECONDS
 import io.github.bluscream.displaytweaks.display.DisplayController
 import io.github.bluscream.displaytweaks.display.DisplayState
+import io.github.bluscream.displaytweaks.display.Rotation
+import io.github.bluscream.displaytweaks.display.RotationController
 import io.github.bluscream.displaytweaks.display.Overrides
 import io.github.bluscream.displaytweaks.display.ScreenSize
 import io.github.bluscream.displaytweaks.display.Trial
@@ -38,6 +40,7 @@ import io.github.bluscream.displaytweaks.privilege.ShizukuBackend
 import io.github.bluscream.displaytweaks.privilege.SuBackend
 import io.github.bluscream.displaytweaks.settings.SettingKey
 import io.github.bluscream.displaytweaks.settings.SystemSettings
+import io.github.bluscream.displaytweaks.tweaks.NAVIGATION_MODE
 import io.github.bluscream.displaytweaks.tweaks.PRIVACY_TWEAKS
 import io.github.bluscream.displaytweaks.tweaks.TWEAKS
 import io.github.bluscream.displaytweaks.tweaks.Tweak
@@ -67,6 +70,7 @@ data class UiState(
     val access: AccessState = AccessState(),
     val display: DisplayState? = null,
     val borders: Borders = Borders(),
+    val rotation: Rotation = Rotation(),
     val light: LightState? = null,
     val privacy: PrivacyState = PrivacyState(),
     /** Device owner policies in force, or null without Dhizuku. */
@@ -77,6 +81,8 @@ data class UiState(
     val message: String? = null,
 )
 
+private val TWEAK_KEYS = (PRIVACY_TWEAKS + TWEAKS).flatMap { it.keys } + NAVIGATION_MODE
+
 /** How long SystemUI takes to load the changed frame colour. */
 private const val FRAME_MILLIS = 700L
 
@@ -86,6 +92,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private var trial: Trial = controller
     private val settings = SystemSettings(app)
     private val zoomFrame = ZoomFrame(settings)
+    private val rotation = RotationController(settings)
     private val light = LightController(settings)
     private val privacy = PrivacyController(app)
     private val policies = PolicyController(app)
@@ -175,10 +182,20 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun changePrivacy(change: PrivacyController.() -> String?) = run { privacy.change()?.let(::show) }
 
-    fun setPolicy(policy: Policy, forbidden: Boolean) = run { policies.set(policy, forbidden)?.let(::show) }
+    fun setPolicy(policy: Policy, forbidden: Boolean) {
+        mutableState.update { it.copy(policies = it.policies?.let { all -> if (forbidden) all + policy else all - policy }) }
+        run { policies.set(policy, forbidden)?.let(::show) }
+    }
 
-    fun changeTweak(tweak: Tweak, value: String) = run {
-        tweak.keys.firstNotNullOfOrNull { settings.write(it, value) }?.let(::show)
+    fun changeTweak(tweak: Tweak, value: String) {
+        // Shown at once; reading everything again afterwards corrects it if Android refused.
+        mutableState.update { it.copy(tweaks = it.tweaks + tweak.writes(value)) }
+        run { tweak.writes(value).firstNotNullOfOrNull { (key, text) -> settings.write(key, text) }?.let(::show) }
+    }
+
+    fun setRotation(wanted: Rotation) {
+        mutableState.update { it.copy(rotation = wanted) }
+        run { rotation.set(wanted)?.let(::show) }
     }
 
     fun setNightMode(on: Boolean) = run { showAll(nightMode.set(on)) }
@@ -264,10 +281,11 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
                 val privacy = if (access.canRunCommands) privacy.read() else PrivacyState()
                 val policies = policies.read()
                 val tweaks =
-                    if (access.canRunCommands) settings.read((PRIVACY_TWEAKS + TWEAKS).flatMap { it.keys }) else emptyMap()
+                    if (access.canRunCommands) settings.read(TWEAK_KEYS) else emptyMap()
+                val rotation = if (access.canRunCommands) rotation.read() else Rotation()
                 mutableState.update {
                     it.copy(
-                        access = access, display = display, borders = borders,
+                        access = access, display = display, borders = borders, rotation = rotation,
                         light = light, privacy = privacy, policies = policies, tweaks = tweaks,
                     )
                 }

@@ -2,6 +2,7 @@ package io.github.bluscream.displaytweaks.ui
 
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -17,8 +18,11 @@ import io.github.bluscream.displaytweaks.privacy.Policy
 import io.github.bluscream.displaytweaks.privacy.SensorsTile
 import io.github.bluscream.displaytweaks.settings.SettingKey
 import io.github.bluscream.displaytweaks.tweaks.Choice
+import io.github.bluscream.displaytweaks.tweaks.GESTURES
+import io.github.bluscream.displaytweaks.tweaks.GESTURE_TWEAKS
+import io.github.bluscream.displaytweaks.tweaks.NAVIGATION_MODE
 import io.github.bluscream.displaytweaks.tweaks.PRIVACY_TWEAKS
-import io.github.bluscream.displaytweaks.tweaks.TWEAKS
+import io.github.bluscream.displaytweaks.tweaks.TWEAK_SECTIONS
 import io.github.bluscream.displaytweaks.tweaks.Toggle
 import io.github.bluscream.displaytweaks.tweaks.Tweak
 
@@ -61,11 +65,13 @@ private fun BlockRow(label: Int, blocked: Boolean?, onChange: (Boolean) -> Unit)
     SwitchRow(stringResource(label), blocked == true, enabled = blocked != null, onChange = onChange)
 
 @Composable
-fun TweaksPage(state: UiState, model: MainViewModel) {
-    TWEAKS.filterIsInstance<Choice>().forEach { choice ->
-        Section(stringResource(choice.label)) { Tweaks(listOf(choice), state, model) }
+fun TweaksPage(state: UiState, model: MainViewModel) = TWEAK_SECTIONS.forEach { (title, tweaks) ->
+    Section(stringResource(title)) {
+        Tweaks(tweaks, state, model)
+        if (title == R.string.tweaks_touch && state.tweaks[NAVIGATION_MODE] == GESTURES) {
+            Tweaks(GESTURE_TWEAKS, state, model)
+        }
     }
-    Section(stringResource(R.string.tweaks_switches)) { Tweaks(TWEAKS.filterIsInstance<Toggle>(), state, model) }
 }
 
 @Composable
@@ -76,19 +82,25 @@ private fun Tweaks(tweaks: List<Tweak>, state: UiState, model: MainViewModel) = 
         is Toggle -> SwitchRow(stringResource(tweak.label), value == tweak.on, enabled) {
             model.changeTweak(tweak, if (it) tweak.on else tweak.off)
         }
-        is Choice -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val known = tweak.options.any { it.second.toFloat() == value.toFloatOrNull() }
-            // A value set elsewhere is shown as it is stored.
-            (if (known) tweak.options else tweak.options + (value to value)).forEach { (text, option) ->
-                FilterChip(
-                    selected = value.toFloatOrNull() == option.toFloatOrNull(),
-                    onClick = { model.changeTweak(tweak, option) },
-                    enabled = enabled,
-                    label = { Text(text) },
-                )
+        is Choice -> Column {
+            Text(stringResource(tweak.label))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val known = tweak.options.any { same(it.second, value) }
+                // A value set elsewhere is shown as it is stored.
+                (if (known) tweak.options else tweak.options + (value to value)).forEach { (text, option) ->
+                    FilterChip(
+                        selected = same(option, value),
+                        onClick = { model.changeTweak(tweak, option) },
+                        enabled = enabled,
+                        label = { Text(text) },
+                    )
+                }
             }
         }
     }
 }
 
 private fun Tweak.current(values: Map<SettingKey, String>) = values[keys.first()] ?: default
+
+/** "1" and "1.0" are the same, but not every value is a number. */
+private fun same(a: String, b: String) = a == b || a.toFloatOrNull().let { it != null && it == b.toFloatOrNull() }

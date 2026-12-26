@@ -23,4 +23,11 @@ class CatalogueTest {
             assertTrue("${tweak.keys}", tweak.default in values)
         }
     }
+
+    @Test
+    fun `the older key gets the opposite value`() {
+        val tweak = TWEAKS.filterIsInstance<Toggle>().single { it.inverse != null }
+        assertEquals(listOf("0", "1"), tweak.writes(tweak.off).values.toList())
+        assertEquals(listOf("1", "0"), tweak.writes(tweak.on).values.toList())
+    }
 }

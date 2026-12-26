@@ -6,6 +6,7 @@ import android.util.Log
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.display.DisplayController
+import io.github.bluscream.displaytweaks.display.RotationController
 import io.github.bluscream.displaytweaks.display.UnderscanController
 import io.github.bluscream.displaytweaks.light.LightController
 import io.github.bluscream.displaytweaks.light.LightKeys
@@ -52,6 +53,7 @@ class Panic(private val context: Context) {
             resetToPanel()
         }
         ZoomFrame(settings).restore()
+        RotationController(settings).stopForcing()
         val errors = NightMode.of(context).set(false).toMutableList()
         if (Privileges.hasRoot()) {
             UnderscanController().reset()

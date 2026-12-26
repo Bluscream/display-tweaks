@@ -9,6 +9,12 @@ data class SettingKey(val namespace: String, val name: String) {
     override fun toString() = "$namespace/$name"
 }
 
+/** Finds [keys] in lines like `global/zen_mode=0`. Unset keys are missing. */
+fun parseTables(output: String, keys: List<SettingKey>): Map<SettingKey, String> {
+    val values = output.lineSequence().filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=') }
+    return keys.mapNotNull { key -> values[key.toString()]?.let { key to it } }.filter { it.second != "null" }.toMap()
+}
+
 /**
  * Reads and writes system settings through a shell, because Android hides many of them from normal apps.
  * The value from before the first change is journaled, so that everything can be put back.
@@ -23,9 +29,10 @@ class SystemSettings(context: Context) {
 
     /** The current values, in one command; unset keys are missing. */
     fun read(keys: List<SettingKey>): Map<SettingKey, String> {
-        val script = keys.joinToString("; ") { "settings get ${it.namespace} ${it.name}" }
-        val lines = Privileges.exec("sh", "-c", script).output.lines()
-        return if (lines.size == keys.size) keys.zip(lines).filter { it.second != UNSET }.toMap() else emptyMap()
+        // Whole tables, because every call of `settings` starts a process and there are dozens of keys.
+        val script = keys.map { it.namespace }.distinct().joinToString("; ") { "settings list $it | sed 's|^|$it/|'" }
+        val result = Privileges.exec("sh", "-c", script)
+        return if (result.ok) parseTables(result.output, keys) else emptyMap()
     }
 
     /** Writes [value], or removes the key when it is null. Returns an error, or null on success. */
