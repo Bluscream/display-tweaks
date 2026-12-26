@@ -34,6 +34,26 @@
             </intent-filter>
         </receiver>
 
+        <!-- Open to every app on purpose: CommandReceiver checks the token itself. -->
+        <receiver
+            android:name=".automation.CommandReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="io.github.bluscream.displaytweaks.action.PANIC" />
+                <action android:name="io.github.bluscream.displaytweaks.action.UNLOCK_TOUCHES" />
+                <action android:name="io.github.bluscream.displaytweaks.action.UNDO_DISPLAY" />
+                <action android:name="io.github.bluscream.displaytweaks.action.LOCK_TOUCHES" />
+                <action android:name="io.github.bluscream.displaytweaks.action.NIGHT_MODE" />
+                <action android:name="io.github.bluscream.displaytweaks.action.BRIGHTNESS" />
+                <action android:name="io.github.bluscream.displaytweaks.action.EXTRA_DIM" />
+                <action android:name="io.github.bluscream.displaytweaks.action.DARK_OVERLAY" />
+                <action android:name="io.github.bluscream.displaytweaks.action.WHITE_OVERLAY" />
+                <action android:name="io.github.bluscream.displaytweaks.action.COLORS" />
+                <action android:name="io.github.bluscream.displaytweaks.action.BLOCK" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".overlay.EffectsService"
             android:exported="false"

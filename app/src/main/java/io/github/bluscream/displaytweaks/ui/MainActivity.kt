@@ -9,7 +9,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,13 +17,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -69,13 +67,14 @@ private enum class Page(@param:StringRes val title: Int, val icon: ImageVector) 
     MODES(R.string.page_modes, Icons.Rounded.Bedtime),
     PRIVACY(R.string.page_privacy, Icons.Rounded.PrivacyTip),
     TWEAKS(R.string.page_tweaks, Icons.Rounded.Tune),
-    ACCESS(R.string.page_access, Icons.Rounded.Key),
+    SETTINGS(R.string.page_settings, Icons.Rounded.Settings),
 }
 
 @Composable
 private fun AppRoot(model: MainViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
     val effects by model.effects.collectAsStateWithLifecycle()
+    val automation by model.automation.collectAsStateWithLifecycle()
     val night by model.night.collectAsStateWithLifecycle()
     val service by EffectsService.status.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableStateOf(Page.DISPLAY) }
@@ -88,8 +87,7 @@ private fun AppRoot(model: MainViewModel) {
     }
     NavigationSuiteScaffold(
         navigationSuiteItems = {
-            // Access has its own button: five entries are the most a bottom bar has room for.
-            (Page.entries - Page.ACCESS).forEach { entry ->
+            Page.entries.forEach { entry ->
                 item(
                     selected = page == entry,
                     onClick = { page = entry },
@@ -105,17 +103,9 @@ private fun AppRoot(model: MainViewModel) {
                     Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(page.title), Modifier.weight(1f),
-                            style = MaterialTheme.typography.headlineMedium,
-                        )
-                        IconButton(onClick = { page = Page.ACCESS }) {
-                            Icon(Page.ACCESS.icon, stringResource(Page.ACCESS.title))
-                        }
-                    }
+                    Text(stringResource(page.title), style = MaterialTheme.typography.headlineMedium)
                     when (page) {
-                        Page.DISPLAY -> DisplayPage(state, model, onOpenAccess = { page = Page.ACCESS })
+                        Page.DISPLAY -> DisplayPage(state, model, onOpenAccess = { page = Page.SETTINGS })
                         Page.LIGHT -> LightPage(state, effects, service.running, model)
                         Page.MODES -> {
                             NightSection(night, state.access, service.running, model)
@@ -123,7 +113,7 @@ private fun AppRoot(model: MainViewModel) {
                         }
                         Page.PRIVACY -> PrivacyPage(state, model)
                         Page.TWEAKS -> TweaksPage(state, model)
-                        Page.ACCESS -> AccessPage(state.access, service.running, model)
+                        Page.SETTINGS -> SettingsPage(state.access, service.running, automation, model)
                     }
                 }
             }

@@ -72,7 +72,7 @@ class EffectsService : AccessibilityService() {
             IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) },
         )
         scope.launch { store.effects.collect(::showTint) }
-        scope.launch { lockRequests.collect { startLock() } }
+        scope.launch { lockRequests.collect { if (it) startLock() else lock.end() } }
         torch.start()
         scope.launch { night.state.collect { torch.check() } }
         scope.launch(Dispatchers.IO) { night.reapply()?.let { Log.w(TAG, it) } }
@@ -149,12 +149,14 @@ class EffectsService : AccessibilityService() {
     companion object {
         private const val TAG = "EffectsService"
         private val REAPPLY_AFTER_MILLIS = longArrayOf(700, 3500)
-        private val lockRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        private val lockRequests = MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
         private val mutableStatus = MutableStateFlow(Status())
         val status = mutableStatus.asStateFlow()
 
         /** Blocks touches until the unlock key or button is held. False when the service isn't running. */
-        fun lockTouches(): Boolean = status.value.running && lockRequests.tryEmit(Unit)
+        fun lockTouches(): Boolean = status.value.running && lockRequests.tryEmit(true)
+
+        fun unlockTouches(): Boolean = lockRequests.tryEmit(false)
 
         fun learnKey(learn: Boolean) = mutableStatus.update { it.copy(learningKey = learn && it.running) }
     }

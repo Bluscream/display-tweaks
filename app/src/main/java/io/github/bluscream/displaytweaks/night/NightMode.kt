@@ -45,7 +45,7 @@ class NightMode private constructor(private val context: Context) {
     /** Returns the errors. Parts that fail don't stop the others. */
     fun set(active: Boolean): List<String> = synchronized(this) {
         if (active == state.value.active) return emptyList()
-        if (active && Privileges.active() == null) return listOf("Allow Shizuku or root on the Access page first.")
+        if (active && Privileges.active() == null) return listOf("Allow Shizuku or root in Settings first.")
         val errors = if (active) turnOn() else turnOff()
         prefs.edit(commit = true) { putBoolean(ACTIVE, active) }
         mutable.value = state.value.copy(active = active)

@@ -3,11 +3,11 @@
     <string name="app_name">Display Tweaks</string>
 
     <string name="page_display">Display</string>
-    <string name="page_access">Access</string>
+    <string name="page_settings">Settings</string>
 
     <string name="access_needed">Access needed</string>
     <string name="access_needed_text">Changing the resolution or density needs Shizuku or root.</string>
-    <string name="open_access">Open access</string>
+    <string name="open_access">Open settings</string>
     <string name="reading">Reading the display settings…</string>
     <string name="resolution">Resolution</string>
     <string name="panel_size">Panel: %1$d × %2$d</string>
@@ -45,7 +45,7 @@
     <string name="service">Overlay service</string>
     <string name="service_text">Draws the dim and boost overlays, keeps colours applied and runs the touch lock. It reads nothing from other apps.</string>
     <string name="service_description">Draws the dim and boost overlays, keeps colours applied and runs the touch lock. It sees hardware keys to unlock touches, and reads nothing from other apps.</string>
-    <string name="service_needed">Allow the overlay service on the Access page to use this.</string>
+    <string name="service_needed">Allow the overlay service in Settings to use this.</string>
     <string name="light_needs_access">These settings need Shizuku or root.</string>
     <string name="brightness">Brightness</string>
     <string name="brightness_auto">Automatic</string>
@@ -130,4 +130,17 @@
     <string name="tweak_pointer">Show touch coordinates</string>
     <string name="restore">Restore everything</string>
     <string name="restore_text">Puts every setting this app changed back to its original value, and the resolution and density to the panel’s own. Do this before uninstalling, because Android doesn’t let apps clean up after themselves.</string>
+
+    <string name="automation">Automation</string>
+    <string name="automation_text">Lets apps such as Tasker or Home Assistant control Display Tweaks with broadcasts.</string>
+    <string name="automation_allow">Allow automation</string>
+    <string name="automation_token_required">Require the token</string>
+    <string name="automation_open">Every app on this device can now change the screen and unblock the camera, microphone, location and sensors.</string>
+    <string name="automation_always">Always work, even with automation off, because they only make the screen usable again: %1$s</string>
+    <string name="automation_others">Need automation, and the token if required: %1$s</string>
+    <string name="automation_example" translatable="false">am broadcast -n io.github.bluscream.displaytweaks/.automation.CommandReceiver -a io.github.bluscream.displaytweaks.action.NIGHT_MODE --ez on true --es token TOKEN</string>
+    <string name="token_show">Show token</string>
+    <string name="token_hide">Hide token</string>
+    <string name="token_copy">Copy</string>
+    <string name="token_new">New token</string>
 </resources>

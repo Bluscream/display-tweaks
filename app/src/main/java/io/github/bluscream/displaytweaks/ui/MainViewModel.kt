@@ -3,6 +3,8 @@ package io.github.bluscream.displaytweaks.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.bluscream.displaytweaks.automation.AutomationSettings
+import io.github.bluscream.displaytweaks.automation.AutomationStore
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.display.CONFIRM_SECONDS
@@ -68,6 +70,8 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private val privacy = PrivacyController()
     private val nightMode = NightMode.of(app)
     val night = nightMode.state
+    private val automationStore = AutomationStore.of(app)
+    val automation = automationStore.settings
     private val store = EffectsStore.of(app)
     val effects = store.effects
     private val mutableState = MutableStateFlow(UiState())
@@ -159,6 +163,10 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         store.update { it.copy(color = it.color.change()) }
         run { ColorEngine(app).apply(store.effects.value.color)?.let(::show) }
     }
+
+    fun changeAutomation(change: AutomationSettings.() -> AutomationSettings) = automationStore.update(change)
+
+    fun newToken() = automationStore.newToken()
 
     fun messageShown() = mutableState.update { it.copy(message = null) }
 

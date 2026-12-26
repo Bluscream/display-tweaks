@@ -10,7 +10,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,7 +20,7 @@ import io.github.bluscream.displaytweaks.R
 import io.github.bluscream.displaytweaks.privilege.BackendState
 
 @Composable
-fun AccessPage(access: AccessState, serviceRunning: Boolean, model: MainViewModel) {
+fun AccessRows(access: AccessState, serviceRunning: Boolean, model: MainViewModel) {
     val shizukuText = if (access.shizukuIsRoot) R.string.shizuku_root_text else R.string.shizuku_text
     AccessRow(stringResource(R.string.shizuku), stringResource(shizukuText), access.shizuku, model::requestShizuku)
     AccessRow(stringResource(R.string.root), stringResource(R.string.root_text), access.root, model::requestRoot)
@@ -48,12 +47,6 @@ fun AccessPage(access: AccessState, serviceRunning: Boolean, model: MainViewMode
         },
         model::enableService,
     )
-    Section(stringResource(R.string.restore)) {
-        Text(stringResource(R.string.restore_text))
-        OutlinedButton(onClick = model::restoreEverything, enabled = access.canRunCommands) {
-            Text(stringResource(R.string.restore))
-        }
-    }
 }
 
 @Composable

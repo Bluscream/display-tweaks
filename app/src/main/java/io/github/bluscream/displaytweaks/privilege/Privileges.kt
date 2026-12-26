@@ -11,7 +11,7 @@ object Privileges {
     fun active(): Backend? = backends.firstOrNull { it.state() == BackendState.READY }
 
     fun exec(vararg argv: String): ExecResult =
-        active()?.exec(argv.toList()) ?: ExecResult(-1, "Allow Shizuku or root on the Access page first.")
+        active()?.exec(argv.toList()) ?: ExecResult(-1, "Allow Shizuku or root in Settings first.")
 
     fun hasRoot(): Boolean = ShizukuBackend.isRoot() || SuBackend.state() == BackendState.READY
 
