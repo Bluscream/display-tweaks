@@ -39,6 +39,7 @@ import io.github.bluscream.displaytweaks.display.ScreenSize
 import io.github.bluscream.displaytweaks.display.rejectionReason
 import io.github.bluscream.displaytweaks.display.smallestWidthDp
 import io.github.bluscream.displaytweaks.overlay.Effects
+import io.github.bluscream.displaytweaks.overlay.EffectsService
 import kotlin.math.roundToInt
 
 private val SCALES = listOf(100, 85, 75, 67, 50)
@@ -47,7 +48,7 @@ private val SCALES = listOf(100, 85, 75, 67, 50)
 fun DisplayPage(
     state: UiState,
     effects: Effects,
-    serviceRunning: Boolean,
+    service: EffectsService.Status,
     model: MainViewModel,
     onOpenAccess: () -> Unit,
 ) {
@@ -61,7 +62,7 @@ fun DisplayPage(
         else -> Text(stringResource(R.string.reading))
     }
     Underscan(state.borders, state.access.hasRoot, model)
-    Overscan(effects, serviceRunning, model)
+    Overscan(effects, state.access.hasRoot, service, model)
     RefreshRates()
 }
 

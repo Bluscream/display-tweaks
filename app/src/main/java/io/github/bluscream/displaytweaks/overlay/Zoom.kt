@@ -5,6 +5,8 @@ import android.accessibilityservice.AccessibilityService.MagnificationController
 import android.accessibilityservice.MagnificationConfig
 import android.graphics.Region
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowManager
 
 const val MAX_ZOOM_PERCENT = 25
@@ -16,29 +18,39 @@ fun zoomCenter(length: Int, scale: Float, shift: Float): Float = length / 2f + s
  * Overscan: enlarges the picture past the edges of the screen with Android's magnifier, which keeps touches
  * matching. Android zooms out again when another app opens, so this zooms back in.
  */
-class Zoom(private val service: AccessibilityService) {
+class Zoom(private val service: AccessibilityService, private val onPinned: (Boolean) -> Unit) {
     private val magnifier = service.magnificationController
     private val listener = MagnificationController.OnMagnificationChangedListener { _, _: Region, scale, _, _ ->
         // A larger scale is the user's own magnification gesture.
         if (scale < wanted.scale - TOLERANCE) apply(wanted)
     }
     private var wanted = Effects()
+    private val timers = Handler(Looper.getMainLooper())
+    private val checkPosition = Runnable {
+        // Some full-screen windows, such as a ROM's battery ring, leave Android with an empty area to zoom.
+        // It then reports 0 as the centre and ignores every position.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) onPinned(magnifier.magnificationConfig?.centerX == 0f)
+    }
 
     fun set(effects: Effects) {
         val was = wanted
         wanted = effects
         if (was.scale == effects.scale && was.shiftX == effects.shiftX && was.shiftY == effects.shiftY) return
         magnifier.removeListener(listener)
+        timers.removeCallbacks(checkPosition)
         if (effects.zoomPercent == 0) {
             magnifier.reset(false)
+            onPinned(false)
         } else {
             apply(effects)
+            timers.postDelayed(checkPosition, CHECK_AFTER_MILLIS)
             magnifier.addListener(listener)
         }
     }
 
     fun stop() {
         magnifier.removeListener(listener)
+        timers.removeCallbacks(checkPosition)
         if (wanted.zoomPercent > 0) magnifier.reset(false)
     }
 
@@ -59,6 +71,7 @@ class Zoom(private val service: AccessibilityService) {
     }
 
     private companion object {
+        const val CHECK_AFTER_MILLIS = 300L
         const val TOLERANCE = 0.005f
     }
 }

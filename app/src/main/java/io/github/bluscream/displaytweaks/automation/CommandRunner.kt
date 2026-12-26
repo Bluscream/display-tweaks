@@ -13,6 +13,7 @@ import io.github.bluscream.displaytweaks.overlay.EffectsService
 import io.github.bluscream.displaytweaks.overlay.EffectsStore
 import io.github.bluscream.displaytweaks.overlay.MAX_DARK_PERCENT
 import io.github.bluscream.displaytweaks.overlay.MAX_WHITE_PERCENT
+import io.github.bluscream.displaytweaks.overlay.ZoomFrame
 import io.github.bluscream.displaytweaks.privacy.PrivacyController
 import io.github.bluscream.displaytweaks.privilege.Privileges
 import io.github.bluscream.displaytweaks.settings.SystemSettings
@@ -53,7 +54,12 @@ class CommandRunner(private val context: Context) {
 
     /** The overlays and the lock go first: they need no privileges, so they work even without Shizuku or root. */
     private fun panic(): List<String> {
-        store.update { it.copy(darkPercent = 0, whitePercent = 0, color = ColorAdjustment(), zoomPercent = 0) }
+        store.update {
+            it.copy(
+                darkPercent = 0, whitePercent = 0, color = ColorAdjustment(),
+                zoomPercent = 0, shiftX = 0f, shiftY = 0f,
+            )
+        }
         EffectsService.unlockTouches()
         if (Privileges.active() == null) return listOf("Only the overlays and the touch lock were ended: no access.")
         DisplayController(context).run {
@@ -61,6 +67,7 @@ class CommandRunner(private val context: Context) {
             resetToPanel()
         }
         if (Privileges.hasRoot()) UnderscanController().reset()
+        ZoomFrame(settings).restore()
         return NightMode.of(context).set(false) + listOfNotNull(
             light.set(LightKeys.EXTRA_DIM, false),
             light.set(LightKeys.INVERSION, false),

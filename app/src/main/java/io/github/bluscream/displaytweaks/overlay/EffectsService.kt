@@ -48,7 +48,7 @@ class EffectsService : AccessibilityService() {
     private val torch by lazy {
         TorchGuard(this) { night.state.value.run { active && NightPart.TORCH_OFF in parts } }
     }
-    private val zoom by lazy { Zoom(this) }
+    private val zoom by lazy { Zoom(this) { pinned -> mutableStatus.update { it.copy(zoomPinned = pinned) } } }
     private var tint: View? = null
     private var connected = false
     private var reapply: Job? = null
@@ -148,7 +148,13 @@ class EffectsService : AccessibilityService() {
         }
     }
 
-    data class Status(val running: Boolean = false, val locked: Boolean = false, val learningKey: Boolean = false)
+    data class Status(
+        val running: Boolean = false,
+        val locked: Boolean = false,
+        val learningKey: Boolean = false,
+        /** Android zooms from the top left corner and ignores the chosen position. */
+        val zoomPinned: Boolean = false,
+    )
 
     companion object {
         private const val TAG = "EffectsService"

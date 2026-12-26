@@ -41,6 +41,14 @@ class SystemSettings(context: Context) {
         error
     }
 
+    /** Puts back one value, if this app changed it. */
+    fun restore(key: SettingKey): String? {
+        val original = journal.getString(key.toString(), null) ?: return null
+        val error = put(key, original.takeIf { it != UNSET })
+        if (error == null) journal.edit(commit = true) { remove(key.toString()) }
+        return error
+    }
+
     private fun put(key: SettingKey, value: String?): String? {
         if (value == null) {
             Privileges.exec("settings", "delete", key.namespace, key.name)

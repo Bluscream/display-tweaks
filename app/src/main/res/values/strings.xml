@@ -154,7 +154,9 @@
     <string name="border_top">Top: %1$d px</string>
     <string name="border_bottom">Bottom: %1$d px</string>
     <string name="overscan">Enlarge the picture (overscan)</string>
-    <string name="overscan_text">Zooms past the edges of the screen, so the outermost part is cut off.</string>
+    <string name="overscan_text">Zooms past the edges of the screen, so the outermost part is cut off. The navigation buttons keep their size.</string>
+    <string name="overscan_frame">Without root, Android draws an orange frame around the picture.</string>
+    <string name="zoom_pinned">Another full-screen effect, such as a battery ring around the camera, makes Android zoom from the top left corner. Turn that effect off to centre or move the picture.</string>
     <string name="zoom">Zoom: %1$d%%</string>
     <string name="shift_x">Left to right: %1$d%%</string>
     <string name="shift_y">Up to down: %1$d%%</string>

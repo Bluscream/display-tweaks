@@ -23,6 +23,7 @@ import io.github.bluscream.displaytweaks.night.NightPart
 import io.github.bluscream.displaytweaks.overlay.Effects
 import io.github.bluscream.displaytweaks.overlay.EffectsStore
 import io.github.bluscream.displaytweaks.overlay.ServiceAccess
+import io.github.bluscream.displaytweaks.overlay.ZoomFrame
 import io.github.bluscream.displaytweaks.privacy.PrivacyController
 import io.github.bluscream.displaytweaks.privacy.PrivacyState
 import io.github.bluscream.displaytweaks.privilege.BackendState
@@ -69,11 +70,15 @@ data class UiState(
     val message: String? = null,
 )
 
+/** How long SystemUI takes to load the changed frame colour. */
+private const val FRAME_MILLIS = 700L
+
 class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private val controller = DisplayController(app)
     private val underscan = UnderscanController()
     private var trial: Trial = controller
     private val settings = SystemSettings(app)
+    private val zoomFrame = ZoomFrame(settings)
     private val light = LightController(settings)
     private val privacy = PrivacyController()
     private val nightMode = NightMode.of(app)
@@ -163,7 +168,13 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** Undoes everything that would outlast the app, for before it is uninstalled. */
     fun restoreEverything() = run {
-        store.update { it.copy(darkPercent = 0, whitePercent = 0, color = ColorAdjustment(), zoomPercent = 0) }
+        store.update {
+            it.copy(
+                darkPercent = 0, whitePercent = 0, color = ColorAdjustment(),
+                zoomPercent = 0, shiftX = 0f, shiftY = 0f,
+            )
+        }
+        zoomFrame.restore()
         val errors = nightMode.set(false) +
             listOfNotNull(if (Privileges.hasRoot()) ColorEngine(app).apply(ColorAdjustment()) else null) +
             settings.restoreAll()
@@ -173,6 +184,22 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun changeEffects(change: Effects.() -> Effects) = store.update(change)
+
+    fun setZoom(percent: Int) {
+        if (percent == 0) {
+            store.update { it.copy(zoomPercent = 0, shiftX = 0f, shiftY = 0f) }
+            run { zoomFrame.restore() }
+        } else {
+            run {
+                // First, because Android picks the frame's colour when the zoom starts.
+                if (store.effects.value.zoomPercent == 0) {
+                    zoomFrame.hide()?.let(::show)
+                    Thread.sleep(FRAME_MILLIS)
+                }
+                store.update { it.copy(zoomPercent = percent) }
+            }
+        }
+    }
 
     fun changeColor(change: ColorAdjustment.() -> ColorAdjustment) {
         store.update { it.copy(color = it.color.change()) }

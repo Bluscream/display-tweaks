@@ -21,6 +21,7 @@ import io.github.bluscream.displaytweaks.display.Borders
 import io.github.bluscream.displaytweaks.display.MAX_BORDER_PERCENT
 import io.github.bluscream.displaytweaks.display.ScreenSize
 import io.github.bluscream.displaytweaks.overlay.Effects
+import io.github.bluscream.displaytweaks.overlay.EffectsService
 import io.github.bluscream.displaytweaks.overlay.MAX_ZOOM_PERCENT
 import kotlin.math.roundToInt
 
@@ -66,18 +67,20 @@ private fun Border(@StringRes label: Int, pixels: Int, most: Int, onChange: (Int
 )
 
 @Composable
-fun Overscan(effects: Effects, serviceRunning: Boolean, model: MainViewModel) =
+fun Overscan(effects: Effects, hasRoot: Boolean, service: EffectsService.Status, model: MainViewModel) =
     Section(stringResource(R.string.overscan)) {
         Text(stringResource(R.string.overscan_text), style = MaterialTheme.typography.bodySmall)
+        if (!hasRoot) Text(stringResource(R.string.overscan_frame), style = MaterialTheme.typography.bodySmall)
         LabelledSlider(
             label = { stringResource(R.string.zoom, it.roundToInt()) },
             value = effects.zoomPercent.toFloat(),
             range = 0f..MAX_ZOOM_PERCENT.toFloat(),
-            enabled = serviceRunning,
+            enabled = service.running,
             // Not while dragging: the slider would move away under the finger.
-            onDone = { model.changeEffects { copy(zoomPercent = it.roundToInt()) } },
+            onDone = { model.setZoom(it.roundToInt()) },
         )
-        val zoomed = serviceRunning && effects.zoomPercent > 0
+        if (service.zoomPinned) Text(stringResource(R.string.zoom_pinned), color = MaterialTheme.colorScheme.error)
+        val zoomed = service.running && !service.zoomPinned && effects.zoomPercent > 0
         LabelledSlider(
             label = { stringResource(R.string.shift_x, (it * 100).roundToInt()) },
             value = effects.shiftX, range = -1f..1f, enabled = zoomed,
@@ -89,8 +92,8 @@ fun Overscan(effects: Effects, serviceRunning: Boolean, model: MainViewModel) =
             onDone = { model.changeEffects { copy(shiftY = it) } },
         )
         OutlinedButton(
-            onClick = { model.changeEffects { copy(zoomPercent = 0, shiftX = 0f, shiftY = 0f) } },
+            onClick = { model.setZoom(0) },
             enabled = effects.zoomPercent > 0,
         ) { Text(stringResource(R.string.reset)) }
-        ServiceHint(serviceRunning)
+        ServiceHint(service.running)
     }
