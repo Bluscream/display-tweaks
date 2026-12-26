@@ -11,15 +11,23 @@ import io.github.bluscream.displaytweaks.display.DisplayState
 import io.github.bluscream.displaytweaks.display.Overrides
 import io.github.bluscream.displaytweaks.light.LightController
 import io.github.bluscream.displaytweaks.light.LightState
+import io.github.bluscream.displaytweaks.night.NightMode
+import io.github.bluscream.displaytweaks.night.NightPart
 import io.github.bluscream.displaytweaks.overlay.Effects
 import io.github.bluscream.displaytweaks.overlay.EffectsStore
 import io.github.bluscream.displaytweaks.overlay.ServiceAccess
+import io.github.bluscream.displaytweaks.privacy.PrivacyController
+import io.github.bluscream.displaytweaks.privacy.PrivacyState
 import io.github.bluscream.displaytweaks.privilege.BackendState
 import io.github.bluscream.displaytweaks.privilege.DhizukuAccess
 import io.github.bluscream.displaytweaks.privilege.Privileges
 import io.github.bluscream.displaytweaks.privilege.ShizukuBackend
 import io.github.bluscream.displaytweaks.privilege.SuBackend
+import io.github.bluscream.displaytweaks.settings.SettingKey
 import io.github.bluscream.displaytweaks.settings.SystemSettings
+import io.github.bluscream.displaytweaks.tweaks.PRIVACY_TWEAKS
+import io.github.bluscream.displaytweaks.tweaks.TWEAKS
+import io.github.bluscream.displaytweaks.tweaks.Tweak
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -46,6 +54,8 @@ data class UiState(
     val access: AccessState = AccessState(),
     val display: DisplayState? = null,
     val light: LightState? = null,
+    val privacy: PrivacyState = PrivacyState(),
+    val tweaks: Map<SettingKey, String> = emptyMap(),
     /** Seconds left to keep a display change, or null when none is waiting. */
     val secondsLeft: Int? = null,
     val message: String? = null,
@@ -53,7 +63,11 @@ data class UiState(
 
 class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private val controller = DisplayController(app)
-    private val light = LightController(SystemSettings(app))
+    private val settings = SystemSettings(app)
+    private val light = LightController(settings)
+    private val privacy = PrivacyController()
+    private val nightMode = NightMode.of(app)
+    val night = nightMode.state
     private val store = EffectsStore.of(app)
     val effects = store.effects
     private val mutableState = MutableStateFlow(UiState())
@@ -119,6 +133,26 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun changeLight(change: LightController.() -> String?) = run { light.change()?.let(::show) }
 
+    fun changePrivacy(change: PrivacyController.() -> String?) = run { privacy.change()?.let(::show) }
+
+    fun changeTweak(tweak: Tweak, value: String) = run {
+        tweak.keys.firstNotNullOfOrNull { settings.write(it, value) }?.let(::show)
+    }
+
+    fun setNightMode(on: Boolean) = run { showAll(nightMode.set(on)) }
+
+    fun setNightPart(part: NightPart, on: Boolean) = nightMode.setPart(part, on)
+
+    /** Undoes everything that would outlast the app, for before it is uninstalled. */
+    fun restoreEverything() = run {
+        store.update { it.copy(darkPercent = 0, whitePercent = 0, color = ColorAdjustment()) }
+        val errors = nightMode.set(false) +
+            listOfNotNull(if (Privileges.hasRoot()) ColorEngine(app).apply(ColorAdjustment()) else null) +
+            settings.restoreAll()
+        controller.resetToPanel()
+        if (errors.isEmpty()) show("Everything is back to how it was.") else showAll(errors)
+    }
+
     fun changeEffects(change: Effects.() -> Effects) = store.update(change)
 
     fun changeColor(change: ColorAdjustment.() -> ColorAdjustment) {
@@ -129,6 +163,10 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     fun messageShown() = mutableState.update { it.copy(message = null) }
 
     private fun show(text: String) = mutableState.update { it.copy(message = text) }
+
+    private fun showAll(errors: List<String>) {
+        if (errors.isNotEmpty()) show(errors.joinToString("\n"))
+    }
 
     private fun startCountdown() {
         countdown = viewModelScope.launch {
@@ -161,7 +199,12 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
                 )
                 val display = if (access.canRunCommands) controller.read() else null
                 val light = if (access.canRunCommands) light.read() else null
-                mutableState.update { it.copy(access = access, display = display, light = light) }
+                val privacy = if (access.canRunCommands) privacy.read() else PrivacyState()
+                val tweaks =
+                    if (access.canRunCommands) settings.read((PRIVACY_TWEAKS + TWEAKS).flatMap { it.keys }) else emptyMap()
+                mutableState.update {
+                    it.copy(access = access, display = display, light = light, privacy = privacy, tweaks = tweaks)
+                }
             }
         }
     }

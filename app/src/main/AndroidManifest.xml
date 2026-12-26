@@ -58,6 +58,20 @@
             </intent-filter>
         </service>
 
+        <service
+            android:name=".night.NightModeTile"
+            android:exported="true"
+            android:icon="@drawable/ic_night"
+            android:label="@string/night_mode"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"

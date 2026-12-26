@@ -6,7 +6,7 @@ import org.lsposed.hiddenapibypass.HiddenApiBypass
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
-        // IWindowManager's size and density calls are hidden APIs.
-        HiddenApiBypass.addHiddenApiExemptions("Landroid/view/IWindowManager")
+        // Resolution, density and sensor privacy only have hidden APIs.
+        HiddenApiBypass.addHiddenApiExemptions("Landroid/view/IWindowManager", "Landroid/hardware/ISensorPrivacyManager")
     }
 }

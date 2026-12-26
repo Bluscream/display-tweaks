@@ -58,6 +58,11 @@ class DisplayController(private val context: Context) {
         pending.clear()
     }
 
+    /** Removes both overrides. Does nothing when there are none, because it makes every app redraw. */
+    fun resetToPanel() {
+        if (read()?.overrides != Overrides(null, null)) write(Overrides(null, null))
+    }
+
     private fun write(overrides: Overrides) {
         Privileges.exec(*sizeCommand(overrides.size).toTypedArray())
         Privileges.exec(*densityCommand(overrides.density).toTypedArray())

@@ -1,0 +1,41 @@
+package io.github.bluscream.displaytweaks.ui
+
+import androidx.annotation.StringRes
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import io.github.bluscream.displaytweaks.R
+import io.github.bluscream.displaytweaks.night.NightPart
+import io.github.bluscream.displaytweaks.night.NightState
+
+private val NightPart.label
+    @StringRes get() = when (this) {
+        NightPart.DARK_THEME -> R.string.night_dark_theme
+        NightPart.NIGHT_LIGHT -> R.string.night_light
+        NightPart.EXTRA_DIM -> R.string.extra_dim
+        NightPart.DO_NOT_DISTURB -> R.string.night_dnd
+        NightPart.TORCH_OFF -> R.string.night_torch
+        NightPart.LEDS_OFF -> R.string.night_leds
+    }
+
+@Composable
+fun NightSection(night: NightState, access: AccessState, serviceRunning: Boolean, model: MainViewModel) =
+    Section(stringResource(R.string.night_mode)) {
+        SwitchRow(stringResource(R.string.night_mode_on), night.active, access.canRunCommands || night.active) {
+            model.setNightMode(it)
+        }
+        HorizontalDivider()
+        Text(
+            stringResource(if (night.active) R.string.night_parts_locked else R.string.night_parts),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        NightPart.entries.forEach { part ->
+            val possible = part != NightPart.LEDS_OFF || access.hasRoot
+            SwitchRow(stringResource(part.label), part in night.parts && possible, !night.active && possible) {
+                model.setNightPart(part, it)
+            }
+        }
+        if (NightPart.TORCH_OFF in night.parts) ServiceHint(serviceRunning)
+    }

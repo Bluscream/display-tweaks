@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,11 +17,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -62,7 +66,9 @@ class MainActivity : ComponentActivity() {
 private enum class Page(@param:StringRes val title: Int, val icon: ImageVector) {
     DISPLAY(R.string.page_display, Icons.Rounded.Smartphone),
     LIGHT(R.string.page_light, Icons.Rounded.LightMode),
-    LOCK(R.string.page_lock, Icons.Rounded.Lock),
+    MODES(R.string.page_modes, Icons.Rounded.Bedtime),
+    PRIVACY(R.string.page_privacy, Icons.Rounded.PrivacyTip),
+    TWEAKS(R.string.page_tweaks, Icons.Rounded.Tune),
     ACCESS(R.string.page_access, Icons.Rounded.Key),
 }
 
@@ -70,6 +76,7 @@ private enum class Page(@param:StringRes val title: Int, val icon: ImageVector) 
 private fun AppRoot(model: MainViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
     val effects by model.effects.collectAsStateWithLifecycle()
+    val night by model.night.collectAsStateWithLifecycle()
     val service by EffectsService.status.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableStateOf(Page.DISPLAY) }
     val snackbar = remember { SnackbarHostState() }
@@ -81,7 +88,8 @@ private fun AppRoot(model: MainViewModel) {
     }
     NavigationSuiteScaffold(
         navigationSuiteItems = {
-            Page.entries.forEach { entry ->
+            // Access has its own button: five entries are the most a bottom bar has room for.
+            (Page.entries - Page.ACCESS).forEach { entry ->
                 item(
                     selected = page == entry,
                     onClick = { page = entry },
@@ -97,11 +105,24 @@ private fun AppRoot(model: MainViewModel) {
                     Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(stringResource(page.title), style = MaterialTheme.typography.headlineMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(page.title), Modifier.weight(1f),
+                            style = MaterialTheme.typography.headlineMedium,
+                        )
+                        IconButton(onClick = { page = Page.ACCESS }) {
+                            Icon(Page.ACCESS.icon, stringResource(Page.ACCESS.title))
+                        }
+                    }
                     when (page) {
                         Page.DISPLAY -> DisplayPage(state, model, onOpenAccess = { page = Page.ACCESS })
                         Page.LIGHT -> LightPage(state, effects, service.running, model)
-                        Page.LOCK -> LockPage(effects, service, model)
+                        Page.MODES -> {
+                            NightSection(night, state.access, service.running, model)
+                            LockPage(effects, service, model)
+                        }
+                        Page.PRIVACY -> PrivacyPage(state, model)
+                        Page.TWEAKS -> TweaksPage(state, model)
                         Page.ACCESS -> AccessPage(state.access, service.running, model)
                     }
                 }

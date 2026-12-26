@@ -19,6 +19,9 @@ import android.view.accessibility.AccessibilityEvent
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.light.LightKeys
+import io.github.bluscream.displaytweaks.night.NightMode
+import io.github.bluscream.displaytweaks.night.NightPart
+import io.github.bluscream.displaytweaks.night.TorchGuard
 import io.github.bluscream.displaytweaks.privilege.Privileges
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +44,10 @@ class EffectsService : AccessibilityService() {
     private val windows by lazy { getSystemService(WindowManager::class.java) }
     private val store by lazy { EffectsStore.of(this) }
     private val lock by lazy { TouchLock(this, onEnd = { mutableStatus.update { it.copy(locked = false) } }) }
+    private val night by lazy { NightMode.of(this) }
+    private val torch by lazy {
+        TorchGuard(this) { night.state.value.run { active && NightPart.TORCH_OFF in parts } }
+    }
     private var tint: View? = null
     private var connected = false
     private var reapply: Job? = null
@@ -66,6 +73,9 @@ class EffectsService : AccessibilityService() {
         )
         scope.launch { store.effects.collect(::showTint) }
         scope.launch { lockRequests.collect { startLock() } }
+        torch.start()
+        scope.launch { night.state.collect { torch.check() } }
+        scope.launch(Dispatchers.IO) { night.reapply()?.let { Log.w(TAG, it) } }
         reapplyColors()
     }
 
@@ -74,6 +84,7 @@ class EffectsService : AccessibilityService() {
             mutableStatus.value = Status()
             contentResolver.unregisterContentObserver(settingsObserver)
             unregisterReceiver(screenReceiver)
+            torch.stop()
         }
         lock.end()
         tint?.let(windows::removeView)
