@@ -46,10 +46,12 @@ class NightMode private constructor(private val context: Context) {
     fun set(active: Boolean): List<String> = synchronized(this) {
         if (active == state.value.active) return emptyList()
         if (active && Privileges.active() == null) return listOf("Allow Shizuku or root in Settings first.")
-        val errors = if (active) turnOn() else turnOff()
+        if (active) turnOn() else turnOff().also { mark(active = false) }
+    }
+
+    private fun mark(active: Boolean) {
         prefs.edit(commit = true) { putBoolean(ACTIVE, active) }
         mutable.value = state.value.copy(active = active)
-        errors
     }
 
     /** The LEDs come back after a reboot; everything else lasts. */
@@ -66,6 +68,8 @@ class NightMode private constructor(private val context: Context) {
             putString(OLD_NIGHT_LIGHT, before[LightKeys.NIGHT_LIGHT])
             putString(OLD_EXTRA_DIM, before[LightKeys.EXTRA_DIM])
         }
+        // Before the parts: the dark theme alone takes seconds, and if the app dies then, it can still be undone.
+        mark(active = true)
         return parts.mapNotNull { part ->
             when (part) {
                 NightPart.DARK_THEME -> run("cmd", "uimode", "night", "yes")
