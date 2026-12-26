@@ -32,7 +32,8 @@ fun overlayParams(flags: Int) = WindowManager.LayoutParams(
 /** Keeps the screen on and swallows touches until the unlock key or the floating button is held. */
 class TouchLock(private val service: AccessibilityService, private val onEnd: () -> Unit) {
     private val windows = service.getSystemService(WindowManager::class.java)
-    private val handler = Handler(Looper.getMainLooper())
+    // Not "handler": inside a View that name means the view's own, which is null until it is attached.
+    private val timers = Handler(Looper.getMainLooper())
     private val unlock = Runnable(::end)
     private val dim = Runnable { setBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_OFF) }
     private var cover: Cover? = null
@@ -48,7 +49,7 @@ class TouchLock(private val service: AccessibilityService, private val onEnd: ()
     }
 
     fun end() {
-        handler.removeCallbacksAndMessages(null)
+        timers.removeCallbacksAndMessages(null)
         val view = cover ?: return
         cover = null
         windows.removeView(view)
@@ -61,19 +62,19 @@ class TouchLock(private val service: AccessibilityService, private val onEnd: ()
         restartTimeout()
         if (effects.unlockKey == 0 || event.keyCode != effects.unlockKey) return false
         when (event.action) {
-            KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) handler.postDelayed(unlock, HOLD_MILLIS)
-            KeyEvent.ACTION_UP -> handler.removeCallbacks(unlock)
+            KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) timers.postDelayed(unlock, HOLD_MILLIS)
+            KeyEvent.ACTION_UP -> timers.removeCallbacks(unlock)
         }
         return true
     }
 
     private fun restartTimeout() {
         setBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
-        handler.removeCallbacks(dim)
+        timers.removeCallbacks(dim)
         if (effects.atTimeout == AtTimeout.KEEP) return
         val timeout =
             Settings.System.getInt(service.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, DEFAULT_TIMEOUT_MILLIS)
-        handler.postDelayed(dim, timeout.toLong())
+        timers.postDelayed(dim, timeout.toLong())
     }
 
     private fun setBrightness(value: Float) {
@@ -110,8 +111,8 @@ class TouchLock(private val service: AccessibilityService, private val onEnd: ()
             val view = button ?: return
             view.animate().cancel()
             view.alpha = 1f
-            handler.removeCallbacks(fade)
-            handler.postDelayed(fade, BUTTON_FADE_MILLIS)
+            timers.removeCallbacks(fade)
+            timers.postDelayed(fade, BUTTON_FADE_MILLIS)
         }
 
         // Holding is the gesture itself; there is no click to report.
@@ -147,7 +148,7 @@ class TouchLock(private val service: AccessibilityService, private val onEnd: ()
                     startX = event.rawX - view.translationX
                     startY = event.rawY - view.translationY
                     dragging = false
-                    handler.postDelayed(unlock, HOLD_MILLIS)
+                    timers.postDelayed(unlock, HOLD_MILLIS)
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val x = event.rawX - startX
@@ -156,14 +157,14 @@ class TouchLock(private val service: AccessibilityService, private val onEnd: ()
                     val moved = maxOf(kotlin.math.abs(x - view.translationX), kotlin.math.abs(y - view.translationY))
                     if (!dragging && moved > slop) {
                         dragging = true
-                        handler.removeCallbacks(unlock)
+                        timers.removeCallbacks(unlock)
                     }
                     if (dragging) {
                         view.translationX = x
                         view.translationY = y
                     }
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> handler.removeCallbacks(unlock)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> timers.removeCallbacks(unlock)
             }
             return true
         }
