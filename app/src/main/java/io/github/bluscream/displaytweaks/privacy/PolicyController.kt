@@ -29,6 +29,8 @@ class PolicyController(private val context: Context) {
 
     /** Returns an error, or null on success. */
     fun set(policy: Policy, forbidden: Boolean): String? {
+        val radio = Radio.of(policy)
+        val wasOn = forbidden && radio?.isOn(context) == true
         withManager { manager ->
             val admin = Dhizuku.getOwnerComponent()
             when {
@@ -39,8 +41,12 @@ class PolicyController(private val context: Context) {
             }
         }
         if (read()?.contains(policy) != forbidden) return "Android or Dhizuku didn't accept it."
-        prefs.edit(commit = true) { if (forbidden) putBoolean(policy.name, true) else remove(policy.name) }
-        return null
+        val switchOn = !forbidden && prefs.getBoolean(policy.name + WAS_ON, false)
+        prefs.edit(commit = true) {
+            if (forbidden) putBoolean(policy.name, true) else remove(policy.name)
+            if (wasOn) putBoolean(policy.name + WAS_ON, true) else if (!forbidden) remove(policy.name + WAS_ON)
+        }
+        return if (switchOn) radio?.switchOn(context) else null
     }
 
     fun liftOwn(): List<String> =
@@ -75,5 +81,10 @@ class PolicyController(private val context: Context) {
         val stub = Class.forName("android.app.admin.IDevicePolicyManager\$Stub")
         field.set(manager, stub.getMethod("asInterface", IBinder::class.java).invoke(null, wrapped))
         return manager
+    }
+
+    private companion object {
+        /** Added to a policy's name: what it switched off was on before. */
+        const val WAS_ON = ".was_on"
     }
 }
