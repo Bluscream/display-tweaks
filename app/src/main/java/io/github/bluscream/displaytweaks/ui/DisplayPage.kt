@@ -29,7 +29,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -51,12 +50,14 @@ import kotlin.math.roundToInt
 
 private val SCALES = listOf(100, 85, 75, 67, 50)
 
-private enum class DisplayTab(@param:StringRes val title: Int) {
+enum class DisplayTab(@param:StringRes val title: Int) {
     SCREEN(R.string.tab_screen), LIGHT(R.string.page_light), NIGHT(R.string.night_mode)
 }
 
 @Composable
 fun DisplayTabs(
+    tab: DisplayTab,
+    onTab: (DisplayTab) -> Unit,
     state: UiState,
     effects: Effects,
     night: NightState,
@@ -64,12 +65,11 @@ fun DisplayTabs(
     model: MainViewModel,
     onOpenAccess: () -> Unit,
 ) {
-    var tab by rememberSaveable { mutableStateOf(DisplayTab.SCREEN) }
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         DisplayTab.entries.forEachIndexed { index, entry ->
             SegmentedButton(
                 selected = tab == entry,
-                onClick = { tab = entry },
+                onClick = { onTab(entry) },
                 shape = SegmentedButtonDefaults.itemShape(index, DisplayTab.entries.size),
                 icon = {},
                 label = { Text(stringResource(entry.title)) },

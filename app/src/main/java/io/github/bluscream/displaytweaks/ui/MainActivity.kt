@@ -77,6 +77,8 @@ private fun AppRoot(model: MainViewModel) {
     val night by model.night.collectAsStateWithLifecycle()
     val service by EffectsService.status.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableStateOf(Page.DISPLAY) }
+    // Kept here, so that it survives a visit to another page.
+    var displayTab by rememberSaveable { mutableStateOf(DisplayTab.SCREEN) }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -106,7 +108,9 @@ private fun AppRoot(model: MainViewModel) {
                 ) {
                     Text(stringResource(page.title), style = MaterialTheme.typography.headlineMedium)
                     when (page) {
-                        Page.DISPLAY -> DisplayTabs(state, effects, night, service, model) { page = Page.SETTINGS }
+                        Page.DISPLAY -> DisplayTabs(
+                            displayTab, { displayTab = it }, state, effects, night, service, model,
+                        ) { page = Page.SETTINGS }
                         Page.LOCK -> LockPage(effects, service, model)
                         Page.PRIVACY -> PrivacyPage(state, model) { page = Page.SETTINGS }
                         Page.TWEAKS -> TweaksPage(state, model)
