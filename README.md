@@ -17,18 +17,15 @@ darker and brighter than the slider allows, colours, night mode, touch lock, pri
 <details open>
 <summary><b>Screenshots</b></summary>
 
-| | |
+**Tablet**
+
+| ![Light page on a tablet](docs/screenshots/tablet-light.png) | ![Screen page on a tablet](docs/screenshots/tablet-screen.png) |
 | :---: | :---: |
-| <a href="docs/screenshots/light.png"><img src="docs/screenshots/light.png" alt="Brightness, dimming and colour cards" width="100%"></a> | <a href="docs/screenshots/screen.png"><img src="docs/screenshots/screen.png" alt="Resolution, density, rotation and picture size cards" width="100%"></a> |
-| **Light:** brightness below and above the limits, saturation and colours | **Screen:** resolution, density, rotation and picture size |
-| <a href="docs/screenshots/privacy.png"><img src="docs/screenshots/privacy.png" alt="Privacy switches" width="100%"></a> | <a href="docs/screenshots/tweaks.png"><img src="docs/screenshots/tweaks.png" alt="Hidden system settings" width="100%"></a> |
+| **Light:** brightness, saturation and colours | **Screen:** resolution, density, rotation and picture size |
+| ![Privacy page on a tablet](docs/screenshots/tablet-privacy.png) | ![Tweaks page on a tablet](docs/screenshots/tablet-tweaks.png) |
 | **Privacy:** quick blocks, and strict ones nothing else can lift | **Tweaks:** settings Android buries or only offers over adb |
-
-<img src="docs/screenshots/touch-lock.png" alt="Touch lock settings" width="100%">
-
-**Touch Lock:** ignores touches until you hold a key or the floating button
-
-Taken on a tablet. A phone shows the same cards in one column.
+| ![Touch Lock page on a tablet](docs/screenshots/tablet-touch-lock.png) | ![Settings page on a tablet](docs/screenshots/tablet-settings.png) |
+| **Touch Lock:** ignores touches until you hold a key or the button | **Settings:** access, automation, panic and restore |
 
 </details>
 
