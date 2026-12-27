@@ -8,10 +8,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bluscream.displaytweaks.R
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
+import io.github.bluscream.displaytweaks.color.SaturationMethod
+import io.github.bluscream.displaytweaks.color.currentSaturation
+import io.github.bluscream.displaytweaks.color.saturationMethod
 import io.github.bluscream.displaytweaks.light.BRIGHTNESS_PRESETS
 import io.github.bluscream.displaytweaks.light.COOLEST_KELVIN
 import io.github.bluscream.displaytweaks.light.ChipColor
@@ -23,6 +28,7 @@ import io.github.bluscream.displaytweaks.light.WARMEST_KELVIN
 import io.github.bluscream.displaytweaks.light.brightnessSetting
 import io.github.bluscream.displaytweaks.light.currentPreset
 import io.github.bluscream.displaytweaks.overlay.Effects
+import io.github.bluscream.displaytweaks.overlay.EffectsService
 import io.github.bluscream.displaytweaks.overlay.MAX_DARK_PERCENT
 import io.github.bluscream.displaytweaks.overlay.MAX_WHITE_PERCENT
 import kotlin.math.roundToInt
@@ -33,7 +39,8 @@ fun LightPage(state: UiState, effects: Effects, serviceRunning: Boolean, model: 
     if (light == null) Text(stringResource(R.string.light_needs_access)) else Brightness(light, effects, state.access.hasRoot || serviceRunning, model)
     Darker(light, effects, serviceRunning, model)
     Brighter(effects, state.access.hasRoot, serviceRunning, model)
-    light?.chipColor?.let { ChipColors(it, model) }
+    light?.chipColor?.let { ChipColors(it, state.access.hasRoot, model) }
+    if (light != null && !state.access.hasRoot) Saturation(light, effects, serviceRunning, model)
     Colors(effects.color, state.access.hasRoot, model)
     if (light != null) SystemColors(light, model)
 }
@@ -131,8 +138,10 @@ private fun ColorSlider(
 private fun Colors(color: ColorAdjustment, hasRoot: Boolean, model: MainViewModel) =
     Section(stringResource(R.string.colors)) {
         if (!hasRoot) Text(stringResource(R.string.colors_need_root))
-        ColorSlider(R.string.saturation, color.saturation, 0f..2f, hasRoot) {
-            model.changeColor { copy(saturation = it) }
+        if (hasRoot) {
+            ColorSlider(R.string.saturation, color.saturation, 0f..2f, enabled = true) {
+                model.changeColor { copy(saturation = it) }
+            }
         }
         ColorSlider(R.string.contrast, color.contrast, 0.5f..1.5f, hasRoot) { model.changeColor { copy(contrast = it) } }
         ColorSlider(R.string.red, color.red, 0.2f..1.5f, hasRoot) { model.changeColor { copy(red = it) } }
@@ -151,18 +160,42 @@ private val ChipPreset.label
     }
 
 @Composable
-private fun ChipColors(color: ChipColor, model: MainViewModel) = Section(stringResource(R.string.chip_colors)) {
+private fun ChipColors(color: ChipColor, hasRoot: Boolean, model: MainViewModel) = Section(stringResource(R.string.chip_colors)) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ChipPreset.entries.forEach { preset ->
             FilterChip(
                 selected = color.preset == preset,
-                onClick = { model.changeLight { set(LightKeys.CHIP_COLOR, preset.value) } },
+                onClick = {
+                    // Without root the slider below has to follow, and the mirror has to go.
+                    if (hasRoot) model.changeLight { set(LightKeys.CHIP_COLOR, preset.value) } else model.setSaturation(preset.saturation)
+                },
                 label = { Text(stringResource(preset.label)) },
             )
         }
     }
     Text(stringResource(R.string.chip_hint), style = MaterialTheme.typography.bodySmall)
 }
+
+private val SaturationMethod.label
+    @StringRes get() = when (this) {
+        SaturationMethod.NONE -> R.string.saturation_normal
+        SaturationMethod.CHIP -> R.string.saturation_chip
+        SaturationMethod.GRAYSCALE -> R.string.saturation_gray
+        SaturationMethod.MIRROR -> R.string.saturation_mirror
+    }
+
+/** For devices without root. */
+@Composable
+private fun Saturation(light: LightState, effects: Effects, serviceRunning: Boolean, model: MainViewModel) =
+    Section(stringResource(R.string.saturation_title)) {
+        val status by EffectsService.status.collectAsStateWithLifecycle()
+        val saturation = currentSaturation(light, effects)
+        ColorSlider(R.string.saturation, saturation, 0f..2f, serviceRunning, model::setSaturation)
+        val method = saturationMethod(saturation, light.chipColor != null)
+        Text(stringResource(method.label), style = MaterialTheme.typography.bodySmall)
+        status.mirrorError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        ServiceHint(serviceRunning)
+    }
 
 private val ColorCorrection.label
     @StringRes get() = when (this) {

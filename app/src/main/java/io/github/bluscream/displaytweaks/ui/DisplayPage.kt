@@ -26,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,10 +77,15 @@ fun DisplayTabs(
             )
         }
     }
-    when (tab) {
-        DisplayTab.SCREEN -> DisplayPage(state, effects, service, model, onOpenAccess)
-        DisplayTab.LIGHT -> LightPage(state, effects, service.running, model)
-        DisplayTab.NIGHT -> NightSection(night, state.access, service.running, model)
+    // Each tab has other cards, so the columns are worked out anew.
+    key(tab) {
+        CardGrid {
+            when (tab) {
+                DisplayTab.SCREEN -> DisplayPage(state, effects, service, model, onOpenAccess)
+                DisplayTab.LIGHT -> LightPage(state, effects, service.running, model)
+                DisplayTab.NIGHT -> NightSection(night, state.access, service.running, model)
+            }
+        }
     }
 }
 
@@ -93,7 +99,8 @@ private fun DisplayPage(
 ) {
     val display = state.display
     when {
-        display != null -> SizeAndDensity(display, model)
+        // One item of the grid, because the buttons below belong to both cards.
+        display != null -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { SizeAndDensity(display, model) }
         !state.access.canRunCommands -> Section(stringResource(R.string.access_needed)) {
             Text(stringResource(R.string.access_needed_text))
             Button(onClick = onOpenAccess) { Text(stringResource(R.string.open_access)) }

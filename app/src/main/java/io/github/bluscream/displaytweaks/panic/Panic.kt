@@ -70,7 +70,7 @@ class Panic(private val context: Context) {
         fun clearOverlays(context: Context) {
             EffectsStore.of(context).update {
                 it.copy(
-                    darkPercent = 0, whitePercent = 0, color = ColorAdjustment(),
+                    darkPercent = 0, whitePercent = 0, color = ColorAdjustment(), mirrorSaturation = 1f,
                     zoomPercent = 0, shiftX = 0f, shiftY = 0f,
                 )
             }

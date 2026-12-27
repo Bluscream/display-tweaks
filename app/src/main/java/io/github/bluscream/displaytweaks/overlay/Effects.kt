@@ -13,6 +13,8 @@ data class Effects(
     val darkPercent: Int = 0,
     val whitePercent: Int = 0,
     val color: ColorAdjustment = ColorAdjustment(),
+    /** Saturation shown by a mirror of the screen, for devices without root. 1 is off. */
+    val mirrorSaturation: Float = 1f,
     val zoomPercent: Int = 0,
     /** Which part a zoomed picture shows, from -1 (left, top) to 1 (right, bottom). */
     val shiftX: Float = 0f,
@@ -51,6 +53,7 @@ class EffectsStore private constructor(context: Context) {
             putFloat(RED, next.color.red)
             putFloat(GREEN, next.color.green)
             putFloat(BLUE, next.color.blue)
+            putFloat(MIRROR_SATURATION, next.mirrorSaturation)
             putInt(ZOOM, next.zoomPercent)
             putFloat(SHIFT_X, next.shiftX)
             putFloat(SHIFT_Y, next.shiftY)
@@ -73,6 +76,7 @@ class EffectsStore private constructor(context: Context) {
             green = prefs.getFloat(GREEN, 1f),
             blue = prefs.getFloat(BLUE, 1f),
         ),
+        mirrorSaturation = prefs.getFloat(MIRROR_SATURATION, 1f).coerceIn(0f, 2f),
         zoomPercent = prefs.getInt(ZOOM, 0).coerceIn(0, MAX_ZOOM_PERCENT),
         shiftX = prefs.getFloat(SHIFT_X, 0f).coerceIn(-1f, 1f),
         shiftY = prefs.getFloat(SHIFT_Y, 0f).coerceIn(-1f, 1f),
@@ -91,6 +95,7 @@ class EffectsStore private constructor(context: Context) {
         private const val RED = "red"
         private const val GREEN = "green"
         private const val BLUE = "blue"
+        private const val MIRROR_SATURATION = "mirror_saturation"
         private const val ZOOM = "zoom"
         private const val SHIFT_X = "shift_x"
         private const val SHIFT_Y = "shift_y"

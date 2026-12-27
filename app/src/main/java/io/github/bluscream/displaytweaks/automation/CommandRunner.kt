@@ -2,6 +2,7 @@ package io.github.bluscream.displaytweaks.automation
 
 import android.content.Context
 import io.github.bluscream.displaytweaks.color.ColorEngine
+import io.github.bluscream.displaytweaks.color.SaturationController
 import io.github.bluscream.displaytweaks.display.DisplayController
 import io.github.bluscream.displaytweaks.light.LightController
 import io.github.bluscream.displaytweaks.light.LightKeys
@@ -49,13 +50,16 @@ class CommandRunner(private val context: Context) {
     }
 
     private fun colors(extra: (String) -> String?): List<String> {
-        if (!Privileges.hasRoot()) return listOf("Colours need root.")
         val ranges = mapOf("saturation" to 0..200, "contrast" to 50..150, "boost" to 100..200)
         val given = ranges.filterKeys { extra(it) != null }
         if (given.isEmpty()) return listOf("Send saturation, contrast or boost.")
         val values = given.mapValues { (name, range) ->
             percentIn(extra(name), range)
                 ?: return listOf("$name must be a whole number from ${range.first} to ${range.last}.")
+        }
+        if (!Privileges.hasRoot()) {
+            val saturation = values["saturation"]?.takeIf { values.size == 1 } ?: return listOf("Contrast and boost need root.")
+            return listOfNotNull(SaturationController(light, store).set(saturation / 100f))
         }
         store.update { effects ->
             effects.copy(

@@ -22,6 +22,7 @@ import io.github.bluscream.displaytweaks.automation.Command
 import io.github.bluscream.displaytweaks.automation.CommandReceiver
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
+import io.github.bluscream.displaytweaks.color.MirrorFilter
 import io.github.bluscream.displaytweaks.light.LightKeys
 import io.github.bluscream.displaytweaks.night.NightMode
 import io.github.bluscream.displaytweaks.night.NightPart
@@ -43,8 +44,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import rikka.shizuku.Shizuku
 
 /**
  * Draws the overlays, runs the touch lock and keeps the colour matrix applied. It is an accessibility service
@@ -60,11 +63,16 @@ class EffectsService : AccessibilityService() {
         TorchGuard(this) { night.state.value.run { active && NightPart.TORCH_OFF in parts } }
     }
     private val zoom by lazy { Zoom(this) { pinned -> mutableStatus.update { it.copy(zoomPinned = pinned) } } }
+    private val mirror by lazy { MirrorFilter(this) }
     private var tint: View? = null
     private var connected = false
     private var reapply: Job? = null
     private var chordHeld: Job? = null
     private val chord by lazy { KeyChord(store.effects.value.seenKeys) }
+
+    /** Counts Shizuku's starts, because the mirror ends with Shizuku and has to be started again. */
+    private val shizukuStarts = MutableStateFlow(0)
+    private val shizukuStarted = Shizuku.OnBinderReceivedListener { shizukuStarts.update { it + 1 } }
 
     private val settingsObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) = reapplyColors()
@@ -88,6 +96,15 @@ class EffectsService : AccessibilityService() {
         )
         scope.launch { store.effects.collect(::showTint) }
         scope.launch { store.effects.collect(zoom::set) }
+        Shizuku.addBinderReceivedListenerSticky(shizukuStarted)
+        scope.launch(Dispatchers.IO) {
+            combine(store.effects.map { it.mirrorSaturation }.distinctUntilChanged(), shizukuStarts) { saturation, _ -> saturation }
+                .collect { saturation ->
+                    val error = mirror.set(saturation)
+                    error?.let { Log.w(TAG, it) }
+                    mutableStatus.update { it.copy(mirrorError = error) }
+                }
+        }
         scope.launch { lockRequests.collect { if (it) startLock() else lock.end() } }
         torch.start()
         scope.launch { night.state.collect { torch.check() } }
@@ -108,10 +125,12 @@ class EffectsService : AccessibilityService() {
             unregisterReceiver(screenReceiver)
             torch.stop()
             zoom.stop()
+            Shizuku.removeBinderReceivedListener(shizukuStarted)
         }
         lock.end()
         tint?.let(windows::removeView)
         scope.cancel()
+        mirror.stop()
         super.onDestroy()
     }
 
@@ -194,6 +213,8 @@ class EffectsService : AccessibilityService() {
         val learningKey: Boolean = false,
         /** Android zooms from the top left corner and ignores the chosen position. */
         val zoomPinned: Boolean = false,
+        /** Why the saturation filter isn't shown, or null. */
+        val mirrorError: String? = null,
     )
 
     companion object {

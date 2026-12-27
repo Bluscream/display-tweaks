@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -103,7 +102,7 @@ private fun AppRoot(model: MainViewModel) {
         Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { insets ->
             Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
                 Column(
-                    Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScroll(scroll).padding(16.dp),
+                    Modifier.fillMaxWidth().verticalScroll(scroll).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(stringResource(page.title), style = MaterialTheme.typography.headlineMedium)
@@ -111,10 +110,10 @@ private fun AppRoot(model: MainViewModel) {
                         Page.DISPLAY -> DisplayTabs(
                             displayTab, { displayTab = it }, state, effects, night, service, model,
                         ) { page = Page.SETTINGS }
-                        Page.LOCK -> LockPage(effects, service, model)
-                        Page.PRIVACY -> PrivacyPage(state, model) { page = Page.SETTINGS }
-                        Page.TWEAKS -> TweaksPage(state, model)
-                        Page.SETTINGS -> SettingsPage(state.access, service.running, automation, model)
+                        Page.LOCK -> CardGrid { LockPage(effects, service, model) }
+                        Page.PRIVACY -> CardGrid { PrivacyPage(state, model) { page = Page.SETTINGS } }
+                        Page.TWEAKS -> CardGrid { TweaksPage(state, model) }
+                        Page.SETTINGS -> CardGrid { SettingsPage(state.access, service.running, automation, model) }
                     }
                 }
             }

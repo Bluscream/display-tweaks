@@ -3,6 +3,7 @@ package io.github.bluscream.displaytweaks.privilege
 import android.content.pm.PackageManager
 import android.util.Log
 import rikka.shizuku.Shizuku
+import java.io.IOException
 
 object ShizukuBackend : Backend {
     private const val TAG = "ShizukuBackend"
@@ -27,6 +28,16 @@ object ShizukuBackend : Backend {
     fun requestPermission() = Shizuku.requestPermission(REQUEST_CODE)
 
     override fun exec(argv: List<String>): ExecResult = try {
+        start(argv).collect()
+    } catch (e: IOException) {
+        failed(e)
+    } catch (e: RuntimeException) {
+        // A binder that dies mid-command surfaces as a RuntimeException.
+        failed(e)
+    }
+
+    /** Starts [argv] with stderr merged into its output. It ends with this app. Throws [IOException] if it can't start. */
+    fun start(argv: List<String>): Process = try {
         // Shizuku 13 hides newProcess in favour of AIDL services, which is far more machinery than commands need.
         val newProcess = Shizuku::class.java.getDeclaredMethod(
             "newProcess", Array<String>::class.java, Array<String>::class.java, String::class.java,
@@ -34,14 +45,9 @@ object ShizukuBackend : Backend {
         newProcess.isAccessible = true
         // The remote process has separate pipes, so a wrapper shell merges stderr; argv stays separate in "$@".
         val merged = arrayOf("sh", "-c", "exec \"\$@\" 2>&1", "sh") + argv
-        (newProcess.invoke(null, merged, null, null) as Process).collect()
+        newProcess.invoke(null, merged, null, null) as Process
     } catch (e: ReflectiveOperationException) {
-        failed(e.cause ?: e)
-    } catch (e: java.io.IOException) {
-        failed(e)
-    } catch (e: RuntimeException) {
-        // A binder that dies mid-command surfaces as a RuntimeException.
-        failed(e)
+        throw IOException((e.cause ?: e).message, e)
     }
 
     private fun failed(cause: Throwable): ExecResult {

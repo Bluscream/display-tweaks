@@ -65,8 +65,13 @@
     <string name="chip_vivid">Vivid</string>
     <string name="chip_hint">Built into this device’s Unisoc display chip: no root and no extra battery use. Muted takes away about a quarter of the colour and is slightly warmer, Vivid adds a little.</string>
     <string name="colors">Colours</string>
-    <string name="colors_need_root">Needs root. Night light and colour correction below work without it.</string>
+    <string name="colors_need_root">Needs root. Saturation, night light and colour correction work without it.</string>
     <string name="saturation">Saturation: %1$d%%</string>
+    <string name="saturation_title">Saturation</string>
+    <string name="saturation_normal">Normal colours.</string>
+    <string name="saturation_chip">Shown by the display chip, at no extra battery cost.</string>
+    <string name="saturation_gray">Shown by Android’s grayscale, at no extra battery cost.</string>
+    <string name="saturation_mirror">Shown by a coloured copy of the screen. It needs Shizuku, uses more battery and can slow down games.</string>
     <string name="contrast">Contrast: %1$d%%</string>
     <string name="red">Red: %1$d%%</string>
     <string name="green">Green: %1$d%%</string>

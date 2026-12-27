@@ -8,6 +8,7 @@ import io.github.bluscream.displaytweaks.automation.AutomationStore
 import io.github.bluscream.displaytweaks.automation.CommandReceiver
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
+import io.github.bluscream.displaytweaks.color.SaturationController
 import io.github.bluscream.displaytweaks.display.Borders
 import io.github.bluscream.displaytweaks.display.CONFIRM_SECONDS
 import io.github.bluscream.displaytweaks.display.DisplayController
@@ -232,6 +233,9 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         store.update { it.copy(color = it.color.change()) }
         run { ColorEngine(app).apply(store.effects.value.color)?.let(::show) }
     }
+
+    /** For devices without root; with root the saturation is part of [changeColor]. */
+    fun setSaturation(saturation: Float) = run { SaturationController(light, store).set(saturation)?.let(::show) }
 
     fun changeAutomation(change: AutomationSettings.() -> AutomationSettings) = automationStore.update(change)
 
