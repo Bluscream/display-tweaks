@@ -1,11 +1,81 @@
-# Display Tweaks
+<p align="center">
+  <img src="docs/banner.png" alt="Display Tweaks: screen settings Android hides, limits or never had" width="100%">
+</p>
 
-Android app (12 and newer) for screen settings that are buried, limited or missing: resolution and density with
-automatic undo, darker and brighter than the slider allows, colours, night mode, touch lock, privacy switches and
-hidden system settings.
+<p align="center">
+  <a href="https://github.com/Bluscream/display-tweaks/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Bluscream/display-tweaks?logo=android&color=FFB95C"></a>
+  <a href="https://github.com/Bluscream/display-tweaks/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Bluscream/display-tweaks/total?color=FFB95C"></a>
+  <img alt="Android 12+" src="https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white">
+  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white">
+  <img alt="Shizuku or root" src="https://img.shields.io/badge/works%20with-Shizuku%20or%20root-4C6EF5">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/Bluscream/display-tweaks"></a>
+</p>
 
-It works through **Shizuku** or **root (Magisk)**. Contrast, colour channels, colour boost and LED
-control need root.
+An Android app for screen settings that are buried, limited or missing: resolution and density with automatic undo,
+darker and brighter than the slider allows, colours, night mode, touch lock, privacy switches and hidden system settings.
+
+<details open>
+<summary><b>Screenshots</b></summary>
+
+| | |
+| :---: | :---: |
+| <a href="docs/screenshots/light.png"><img src="docs/screenshots/light.png" alt="Brightness, dimming and colour cards" width="100%"></a> | <a href="docs/screenshots/screen.png"><img src="docs/screenshots/screen.png" alt="Resolution, density, rotation and picture size cards" width="100%"></a> |
+| **Light:** brightness below and above the limits, saturation and colours | **Screen:** resolution, density, rotation and picture size |
+| <a href="docs/screenshots/privacy.png"><img src="docs/screenshots/privacy.png" alt="Privacy switches" width="100%"></a> | <a href="docs/screenshots/tweaks.png"><img src="docs/screenshots/tweaks.png" alt="Hidden system settings" width="100%"></a> |
+| **Privacy:** quick blocks, and strict ones nothing else can lift | **Tweaks:** settings Android buries or only offers over adb |
+
+<img src="docs/screenshots/touch-lock.png" alt="Touch lock settings" width="100%">
+
+**Touch Lock:** ignores touches until you hold a key or the floating button
+
+Taken on a tablet. A phone shows the same cards in one column.
+
+</details>
+
+## Install
+
+1. Download `display-tweaks-<version>.apk` from the [latest release](https://github.com/Bluscream/display-tweaks/releases/latest).
+2. Open it on the device and allow installing from that source.
+3. Allow [Shizuku](https://shizuku.rikka.app/) or root under **Settings** in the app. Everything else there is optional.
+
+Requires Android 12 (API 31) or newer.
+
+## Features
+
+- **Resolution and density**, undone after a few seconds unless you confirm, even if the app is closed or the device restarts.
+- **Brightness** from below the minimum (Extra Dim, dark overlay) to above the maximum (colour boost, white overlay).
+- **Saturation** from 0 to 200 %, also without root. Contrast and colour channels with root.
+- **Rotation** for every app, including ones that refuse to turn.
+- **Night mode** in one tap: dark theme, night light, Extra Dim, Do Not Disturb, and torch and LEDs kept off.
+- **Touch lock** for videos, cleaning the screen or small children.
+- **Privacy:** block all sensors, camera, microphone and location. The strict blocks stay on after a restart.
+- **Hidden settings** such as an endless display timeout, lock delay, back gesture width and what airplane mode turns off.
+- **Quick Settings tiles**, a **Tasker / Locale plugin** (tested with Automate) and broadcasts.
+- **Panic** and **Restore everything** put your settings back.
+
+### What needs what
+
+| Access | Gives you |
+| :-- | :-- |
+| **Shizuku** (no root) | Almost everything |
+| **Root** (Magisk) | Also contrast, colour channels, colour boost, LED control and picture borders |
+| **Dhizuku** (device owner) | The strict privacy blocks |
+| **Overlay service** (accessibility) | Overlays, touch lock, panic keys and most saturation levels. It reads nothing from other apps. |
+
+### Saturation without root
+
+The app takes the cheapest way that gets close enough: presets inside Unisoc display chips, Android's grayscale, or a
+coloured copy of the whole screen. The copy works for any value but draws everything twice, so it uses more battery and
+can slow down games. Protected video hasn't been tested with it yet.
+
+## Good to know
+
+- Tested on a rooted Redmi Note 7 (Android 17) and an unrooted Unisoc T616 tablet (Android 14). Other devices may differ.
+- Use **Restore everything** before you uninstall. Android doesn't let apps clean up after themselves.
+
+> [!NOTE]
+> This app was written largely by an AI coding agent (Anthropic's Claude) under the maintainer's direction. Expect rough
+> edges; issues are welcome.
 
 ## Automation
 
@@ -55,8 +125,17 @@ A saved action contains the token, so save it again after creating a new token.
 
 ## Build
 
-`scripts/build.sh` runs tests, lint and both builds. `scripts/deploy.sh <adb serial>` installs the release APK.
+```sh
+scripts/build.sh                  # unit tests, lint (warnings are errors), debug + release APKs
+scripts/deploy.sh <adb serial>    # installs the release APK
+```
 
-## Before uninstalling
+`build.sh` expects JDK 21 and the Android SDK. On the author's machine it re-runs itself inside a `build-box` distrobox, so
+elsewhere adjust `jdk=` or run `./gradlew assembleDebug`. On Windows two unit tests fail, because they need a POSIX shell.
 
-Use **Settings → Restore everything**. Android gives apps no chance to clean up after themselves.
+Release signing reads `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) from the project root,
+or from the path in `KEYSTORE_PROPERTIES`. Without it, release builds are signed with the debug key.
+
+## License
+
+MIT
