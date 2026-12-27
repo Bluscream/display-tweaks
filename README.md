@@ -17,6 +17,14 @@ darker and brighter than the slider allows, colours, night mode, touch lock, pri
 <details open>
 <summary><b>Screenshots</b></summary>
 
+**Phone**
+
+| ![Light page on a phone](docs/screenshots/phone-light.png) | ![Screen page on a phone](docs/screenshots/phone-screen.png) | ![Privacy page on a phone](docs/screenshots/phone-privacy.png) |
+| :---: | :---: | :---: |
+| **Light:** brightness beyond both limits | **Screen:** resolution, density and rotation | **Privacy:** quick and strict blocks |
+| ![Tweaks page on a phone](docs/screenshots/phone-tweaks.png) | ![Touch Lock page on a phone](docs/screenshots/phone-touch-lock.png) | ![Settings page on a phone](docs/screenshots/phone-settings.png) |
+| **Tweaks:** settings Android buries | **Touch Lock:** ignores touches until you unlock | **Settings:** access, automation, panic and restore |
+
 **Tablet**
 
 | ![Light page on a tablet](docs/screenshots/tablet-light.png) | ![Screen page on a tablet](docs/screenshots/tablet-screen.png) |
