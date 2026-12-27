@@ -63,6 +63,7 @@ private fun Border(@StringRes label: Int, pixels: Int, most: Int, onChange: (Int
     label = { stringResource(label, it.roundToInt()) },
     value = pixels.toFloat(),
     range = 0f..most.toFloat(),
+    default = 0f,
     onDrag = { onChange(it.roundToInt()) },
 )
 
@@ -75,6 +76,7 @@ fun Overscan(effects: Effects, hasRoot: Boolean, service: EffectsService.Status,
             label = { stringResource(R.string.zoom, it.roundToInt()) },
             value = effects.zoomPercent.toFloat(),
             range = 0f..MAX_ZOOM_PERCENT.toFloat(),
+            default = 0f,
             enabled = service.running,
             // Not while dragging: the slider would move away under the finger.
             onDone = { model.setZoom(it.roundToInt()) },
@@ -83,12 +85,12 @@ fun Overscan(effects: Effects, hasRoot: Boolean, service: EffectsService.Status,
         val zoomed = service.running && !service.zoomPinned && effects.zoomPercent > 0
         LabelledSlider(
             label = { stringResource(R.string.shift_x, (it * 100).roundToInt()) },
-            value = effects.shiftX, range = -1f..1f, enabled = zoomed,
+            value = effects.shiftX, range = -1f..1f, default = 0f, enabled = zoomed,
             onDone = { model.changeEffects { copy(shiftX = it) } },
         )
         LabelledSlider(
             label = { stringResource(R.string.shift_y, (it * 100).roundToInt()) },
-            value = effects.shiftY, range = -1f..1f, enabled = zoomed,
+            value = effects.shiftY, range = -1f..1f, default = 0f, enabled = zoomed,
             onDone = { model.changeEffects { copy(shiftY = it) } },
         )
         OutlinedButton(

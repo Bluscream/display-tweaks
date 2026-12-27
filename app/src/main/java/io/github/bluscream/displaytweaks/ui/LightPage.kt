@@ -22,6 +22,9 @@ import io.github.bluscream.displaytweaks.light.COOLEST_KELVIN
 import io.github.bluscream.displaytweaks.light.ChipColor
 import io.github.bluscream.displaytweaks.light.ChipPreset
 import io.github.bluscream.displaytweaks.light.ColorCorrection
+import io.github.bluscream.displaytweaks.light.DEFAULT_BRIGHTNESS
+import io.github.bluscream.displaytweaks.light.DEFAULT_EXTRA_DIM
+import io.github.bluscream.displaytweaks.light.DEFAULT_KELVIN
 import io.github.bluscream.displaytweaks.light.LightKeys
 import io.github.bluscream.displaytweaks.light.LightState
 import io.github.bluscream.displaytweaks.light.WARMEST_KELVIN
@@ -63,6 +66,7 @@ private fun Brightness(
         label = { stringResource(R.string.percent, (it * 100).roundToInt()) },
         value = light.brightness,
         range = 0f..1f,
+        default = DEFAULT_BRIGHTNESS,
         onDone = { model.changeLight { set(LightKeys.BRIGHTNESS, brightnessSetting(it)) } },
     )
     val current = currentPreset(light, effects)
@@ -87,12 +91,12 @@ private fun Darker(light: LightState?, effects: Effects, serviceRunning: Boolean
                 model.changeLight { set(LightKeys.EXTRA_DIM, it) }
             }
             LabelledSlider(
-                percentLabel(R.string.intensity), light.extraDimLevel.toFloat(), 0f..100f, enabled = light.extraDim,
+                percentLabel(R.string.intensity), light.extraDimLevel.toFloat(), 0f..100f, DEFAULT_EXTRA_DIM.toFloat(), enabled = light.extraDim,
                 onDone = { model.changeLight { set(LightKeys.EXTRA_DIM_LEVEL, it.roundToInt()) } },
             )
         }
         LabelledSlider(
-            percentLabel(R.string.dark_overlay), effects.darkPercent.toFloat(), 0f..MAX_DARK_PERCENT.toFloat(),
+            percentLabel(R.string.dark_overlay), effects.darkPercent.toFloat(), 0f..MAX_DARK_PERCENT.toFloat(), default = 0f,
             enabled = serviceRunning,
             onDrag = { model.changeEffects { copy(darkPercent = it.roundToInt(), whitePercent = 0) } },
         )
@@ -105,7 +109,7 @@ private fun Brighter(effects: Effects, hasRoot: Boolean, serviceRunning: Boolean
         ColorSlider(R.string.gain, effects.color.gain, 1f..2f, hasRoot) { model.changeColor { copy(gain = it) } }
         Text(stringResource(R.string.gain_hint), style = MaterialTheme.typography.bodySmall)
         LabelledSlider(
-            percentLabel(R.string.white_overlay), effects.whitePercent.toFloat(), 0f..MAX_WHITE_PERCENT.toFloat(),
+            percentLabel(R.string.white_overlay), effects.whitePercent.toFloat(), 0f..MAX_WHITE_PERCENT.toFloat(), default = 0f,
             enabled = serviceRunning,
             onDrag = { model.changeEffects { copy(whitePercent = it.roundToInt(), darkPercent = 0) } },
         )
@@ -130,6 +134,7 @@ private fun ColorSlider(
     label = { stringResource(label, (it * 100).roundToInt()) },
     value = factor,
     range = range,
+    default = 1f,
     enabled = enabled,
     onDone = { onDone((it * 100).roundToInt() / 100f) },
 )
@@ -216,6 +221,7 @@ private fun SystemColors(light: LightState, model: MainViewModel) {
             label = percentLabel(R.string.warmth),
             value = light.nightLightKelvin.toFloat(),
             range = WARMEST_KELVIN.toFloat()..COOLEST_KELVIN.toFloat(),
+            default = DEFAULT_KELVIN.toFloat(),
             enabled = light.nightLight,
             onDone = { model.changeLight { set(LightKeys.NIGHT_LIGHT_KELVIN, it.roundToInt()) } },
         )

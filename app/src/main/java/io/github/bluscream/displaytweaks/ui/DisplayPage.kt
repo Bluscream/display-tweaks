@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -153,13 +154,17 @@ private fun SizeAndDensity(display: DisplayState, model: MainViewModel) {
         val slider = remember(display, densest) { SliderState(density.toFloat(), 0, 120f..densest.toFloat()) }
         // The percentage chips change the density too.
         LaunchedEffect(slider, density) { slider.value = density.toFloat() }
-        Slider(
-            state = slider,
-            onValueChange = {
-                slider.value = it
-                density = it.roundToInt()
-            },
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Slider(
+                state = slider,
+                modifier = Modifier.weight(1f),
+                onValueChange = {
+                    slider.value = it
+                    density = it.roundToInt()
+                },
+            )
+            ResetButton(density != display.density.physical) { density = display.density.physical }
+        }
         Text(stringResource(R.string.density_hint), style = MaterialTheme.typography.bodySmall)
     }
     if (problem != null) Text(problem, color = MaterialTheme.colorScheme.error)

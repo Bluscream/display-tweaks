@@ -3,7 +3,13 @@ package io.github.bluscream.displaytweaks.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
@@ -16,7 +22,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import io.github.bluscream.displaytweaks.R
 
 @Composable
 fun SwitchRow(label: String, on: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) = Row(
@@ -29,13 +38,14 @@ fun SwitchRow(label: String, on: Boolean, enabled: Boolean = true, onChange: (Bo
 
 /**
  * A slider that follows [value] but keeps its own position while it is dragged. [onDrag] runs on every step,
- * for changes that are cheap; [onDone] runs once, when the finger lifts.
+ * for changes that are cheap; [onDone] runs once, when the finger lifts. The button next to it goes back to [default].
  */
 @Composable
 fun LabelledSlider(
     label: @Composable (Float) -> String,
     value: Float,
     range: ClosedFloatingPointRange<Float>,
+    default: Float,
     enabled: Boolean = true,
     onDrag: (Float) -> Unit = {},
     onDone: (Float) -> Unit = {},
@@ -47,14 +57,30 @@ fun LabelledSlider(
         slider.value = value
     }
     Text(label(position))
-    Slider(
-        state = slider,
-        enabled = enabled,
-        onValueChange = {
-            slider.value = it
-            position = it
-            onDrag(it)
-        },
-        onValueChangeFinished = { onDone(position) },
-    )
+    fun move(to: Float) {
+        slider.value = to
+        position = to
+        onDrag(to)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Slider(
+            state = slider,
+            modifier = Modifier.weight(1f),
+            enabled = enabled,
+            onValueChange = ::move,
+            onValueChangeFinished = { onDone(position) },
+        )
+        // Compared as shown, because stored values are rounded.
+        ResetButton(enabled && label(position) != label(default)) {
+            move(default)
+            onDone(default)
+        }
+    }
 }
+
+/** A small circle that puts the slider next to it back to its default. */
+@Composable
+fun ResetButton(enabled: Boolean, onClick: () -> Unit) =
+    OutlinedIconButton(onClick, Modifier.padding(start = 8.dp).size(36.dp), enabled) {
+        Icon(Icons.Rounded.RestartAlt, stringResource(R.string.reset), Modifier.size(20.dp))
+    }

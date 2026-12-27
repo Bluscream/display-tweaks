@@ -46,6 +46,11 @@ data class LightState(
 
 const val WARMEST_KELVIN = 2596
 const val COOLEST_KELVIN = 4082
+const val DEFAULT_KELVIN = 3339
+const val DEFAULT_EXTRA_DIM = 50
+
+/** Android has no fixed default, so the middle of the slider stands in. */
+const val DEFAULT_BRIGHTNESS = 0.5f
 private const val MAX_BRIGHTNESS = 255
 
 // The eye notices small steps more in the dark, so the slider is quadratic.
@@ -65,9 +70,9 @@ class LightController(private val settings: SystemSettings) {
             brightness = brightnessSlider(brightness.roundToInt()),
             auto = on(LightKeys.AUTO_BRIGHTNESS),
             extraDim = on(LightKeys.EXTRA_DIM),
-            extraDimLevel = int(LightKeys.EXTRA_DIM_LEVEL, 50),
+            extraDimLevel = int(LightKeys.EXTRA_DIM_LEVEL, DEFAULT_EXTRA_DIM),
             nightLight = on(LightKeys.NIGHT_LIGHT),
-            nightLightKelvin = int(LightKeys.NIGHT_LIGHT_KELVIN, 3339).coerceIn(WARMEST_KELVIN, COOLEST_KELVIN),
+            nightLightKelvin = int(LightKeys.NIGHT_LIGHT_KELVIN, DEFAULT_KELVIN).coerceIn(WARMEST_KELVIN, COOLEST_KELVIN),
             inverted = on(LightKeys.INVERSION),
             correction = if (on(LightKeys.CORRECTION)) {
                 ColorCorrection.entries.firstOrNull { it.value == int(LightKeys.CORRECTION_MODE, 12) }
