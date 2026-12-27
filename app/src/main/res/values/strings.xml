@@ -59,6 +59,11 @@
     <string name="gain_hint">Lifts everything but white, which can’t get brighter. Needs root.</string>
     <string name="white_overlay">White overlay: %1$d%%</string>
     <string name="white_hint">Works without root but washes the picture out.</string>
+    <string name="chip_colors">Saturation preset</string>
+    <string name="chip_muted">Muted</string>
+    <string name="chip_normal">Normal</string>
+    <string name="chip_vivid">Vivid</string>
+    <string name="chip_hint">Built into this device’s Unisoc display chip: no root and no extra battery use. Muted takes away about a quarter of the colour and is slightly warmer, Vivid adds a little.</string>
     <string name="colors">Colours</string>
     <string name="colors_need_root">Needs root. Night light and colour correction below work without it.</string>
     <string name="saturation">Saturation: %1$d%%</string>

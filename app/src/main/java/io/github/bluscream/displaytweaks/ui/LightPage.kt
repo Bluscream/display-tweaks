@@ -14,6 +14,8 @@ import io.github.bluscream.displaytweaks.R
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.light.BRIGHTNESS_PRESETS
 import io.github.bluscream.displaytweaks.light.COOLEST_KELVIN
+import io.github.bluscream.displaytweaks.light.ChipColor
+import io.github.bluscream.displaytweaks.light.ChipPreset
 import io.github.bluscream.displaytweaks.light.ColorCorrection
 import io.github.bluscream.displaytweaks.light.LightKeys
 import io.github.bluscream.displaytweaks.light.LightState
@@ -31,6 +33,7 @@ fun LightPage(state: UiState, effects: Effects, serviceRunning: Boolean, model: 
     if (light == null) Text(stringResource(R.string.light_needs_access)) else Brightness(light, effects, state.access.hasRoot || serviceRunning, model)
     Darker(light, effects, serviceRunning, model)
     Brighter(effects, state.access.hasRoot, serviceRunning, model)
+    light?.chipColor?.let { ChipColors(it, model) }
     Colors(effects.color, state.access.hasRoot, model)
     if (light != null) SystemColors(light, model)
 }
@@ -139,6 +142,27 @@ private fun Colors(color: ColorAdjustment, hasRoot: Boolean, model: MainViewMode
             Text(stringResource(R.string.reset_colors))
         }
     }
+
+private val ChipPreset.label
+    @StringRes get() = when (this) {
+        ChipPreset.MUTED -> R.string.chip_muted
+        ChipPreset.NORMAL -> R.string.chip_normal
+        ChipPreset.VIVID -> R.string.chip_vivid
+    }
+
+@Composable
+private fun ChipColors(color: ChipColor, model: MainViewModel) = Section(stringResource(R.string.chip_colors)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ChipPreset.entries.forEach { preset ->
+            FilterChip(
+                selected = color.preset == preset,
+                onClick = { model.changeLight { set(LightKeys.CHIP_COLOR, preset.value) } },
+                label = { Text(stringResource(preset.label)) },
+            )
+        }
+    }
+    Text(stringResource(R.string.chip_hint), style = MaterialTheme.typography.bodySmall)
+}
 
 private val ColorCorrection.label
     @StringRes get() = when (this) {

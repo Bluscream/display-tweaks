@@ -1,5 +1,6 @@
 package io.github.bluscream.displaytweaks.light
 
+import android.os.Build
 import io.github.bluscream.displaytweaks.settings.SettingKey
 import io.github.bluscream.displaytweaks.settings.SystemSettings
 import kotlin.math.roundToInt
@@ -16,11 +17,14 @@ object LightKeys {
     val CORRECTION = SettingKey("secure", "accessibility_display_daltonizer_enabled")
     val CORRECTION_MODE = SettingKey("secure", "accessibility_display_daltonizer")
 
+    /** Only on Unisoc chips. The chip applies it, so the shared matrix below stays untouched. */
+    val CHIP_COLOR = SettingKey("system", "sprd_display_color_temperature_mode")
+
     /** Android rewrites the shared colour matrix when one of these changes. */
     val COLOR_TRANSFORMS = listOf(
         EXTRA_DIM, EXTRA_DIM_LEVEL, NIGHT_LIGHT, NIGHT_LIGHT_KELVIN, INVERSION, CORRECTION, CORRECTION_MODE,
     )
-    val ALL = COLOR_TRANSFORMS + BRIGHTNESS + AUTO_BRIGHTNESS
+    val ALL = COLOR_TRANSFORMS + BRIGHTNESS + AUTO_BRIGHTNESS + CHIP_COLOR
 }
 
 /** Android's colour correction, with the values it stores in [LightKeys.CORRECTION_MODE]. */
@@ -36,6 +40,8 @@ data class LightState(
     val nightLightKelvin: Int,
     val inverted: Boolean,
     val correction: ColorCorrection,
+    /** Null without a Unisoc chip. */
+    val chipColor: ChipColor? = null,
 )
 
 const val WARMEST_KELVIN = 2596
@@ -69,6 +75,7 @@ class LightController(private val settings: SystemSettings) {
             } else {
                 ColorCorrection.OFF
             },
+            chipColor = chipColor(Build.SOC_MANUFACTURER, values[LightKeys.CHIP_COLOR]),
         )
     }
 
