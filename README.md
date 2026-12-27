@@ -37,11 +37,37 @@ darker and brighter than the slider allows, colours, night mode, touch lock, pri
 
 </details>
 
-## Install
+> [!NOTE]
+> ## Install
+>
+> <img align="right" width="150" src="docs/fdroid-qr.png" alt="QR code: add the F-Droid repository">
+>
+> ### [F-Droid](https://fdroid.link/#https://fdroid.minopia.de/fdroid/repo?fingerprint=6F9F2C2D1C3961C60CDD524F8C23538EE2D1455379D4BD7A6E6CF527E416C949) (recommended)
+>
+> Scan the code or [open this link](https://fdroid.link/#https://fdroid.minopia.de/fdroid/repo?fingerprint=6F9F2C2D1C3961C60CDD524F8C23538EE2D1455379D4BD7A6E6CF527E416C949) on your device, tap **Add repository**, then install **Display Tweaks**. F-Droid tells you about updates.
+>
+> ### [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Bluscream/display-tweaks)
+>
+> [Add Display Tweaks](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Bluscream/display-tweaks) to get updates straight from GitHub.
+>
+> ### [APK](https://github.com/Bluscream/display-tweaks/releases/latest)
+>
+> Download `display-tweaks-<version>.apk`, open it and allow installing from that source. You have to update it yourself.
+>
+> <details>
+> <summary>Add the F-Droid repository by hand</summary>
+>
+> In F-Droid, open the repository list, tap **+** and enter `fdroid.minopia.de`. The fingerprint must match:
+>
+> ```
+> 6F9F2C2D1C3961C60CDD524F8C23538EE2D1455379D4BD7A6E6CF527E416C949
+> ```
+>
+> This is the developer's own repository, not the official F-Droid one. It also has Bluscream's other apps.
+>
+> </details>
 
-1. Download `display-tweaks-<version>.apk` from the [latest release](https://github.com/Bluscream/display-tweaks/releases/latest).
-2. Open it on the device and allow installing from that source.
-3. Allow [Shizuku](https://shizuku.rikka.app/) or root under **Settings** in the app. Everything else there is optional.
+After installing, allow [Shizuku](https://shizuku.rikka.app/) or root under **Settings** in the app. Everything else there is optional.
 
 Requires Android 12 (API 31) or newer.
 
