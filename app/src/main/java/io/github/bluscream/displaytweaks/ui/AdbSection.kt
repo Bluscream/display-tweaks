@@ -32,7 +32,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bluscream.displaytweaks.R
-import io.github.bluscream.displaytweaks.adb.AccessPoint
 import io.github.bluscream.displaytweaks.adb.AdbPromptService
 
 @Composable
@@ -56,7 +55,7 @@ fun AdbSection(state: UiState, model: MainViewModel) = Section(stringResource(R.
             Column(Modifier.weight(1f)) {
                 Text(ssid)
                 Text(
-                    pluralStringResource(R.plurals.adb_access_points, points.size, points.size),
+                    if (points.isEmpty()) stringResource(R.string.adb_none_yet) else accessPoints(points.size),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -85,7 +84,10 @@ private fun LocationAccess(model: MainViewModel) {
     ) { Text(stringResource(R.string.adb_location_allow)) }
 }
 
-/** [nearby] is empty while Android still looks. Networks without a password can't be trusted, so they aren't listed. */
+@Composable
+private fun accessPoints(count: Int) = pluralStringResource(R.plurals.adb_access_points, count, count)
+
+/** Networks without a password can't be trusted, so they aren't listed. */
 @Composable
 private fun NetworkDialog(nearby: WifiSearch, trusted: Set<String>, model: MainViewModel) = AlertDialog(
     onDismissRequest = model::stopLookingForWifi,
@@ -93,25 +95,29 @@ private fun NetworkDialog(nearby: WifiSearch, trusted: Set<String>, model: MainV
     title = { Text(stringResource(R.string.adb_add)) },
     text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            val names = nearby.found.filter(AccessPoint::secure).groupBy { it.ssid }.toSortedMap()
             Text(
                 stringResource(
                     when {
                         nearby.searching -> R.string.adb_searching
-                        names.isEmpty() -> R.string.adb_nothing_found
+                        nearby.names.isEmpty() -> R.string.adb_nothing_found
                         else -> R.string.adb_pick
                     },
                 ),
                 style = MaterialTheme.typography.bodySmall,
             )
-            names.forEach { (ssid, points) ->
+            nearby.names.forEach { ssid ->
                 Column(Modifier.fillMaxWidth().clickable { model.trust(ssid) }.padding(vertical = 10.dp)) {
                     Text(ssid)
-                    val count = pluralStringResource(R.plurals.adb_access_points, points.size, points.size)
-                    Text(
-                        if (ssid in trusted) stringResource(R.string.adb_is_trusted, count) else count,
-                        style = MaterialTheme.typography.bodySmall,
+                    val points = nearby.accessPoints(ssid).size
+                    val details = listOfNotNull(
+                        stringResource(R.string.adb_is_trusted).takeIf { ssid in trusted },
+                        stringResource(R.string.adb_connected).takeIf { ssid == nearby.connected?.ssid },
+                        stringResource(R.string.adb_saved).takeIf { ssid in nearby.saved },
+                        // Only certain once the search is done.
+                        if (points > 0) accessPoints(points)
+                        else stringResource(R.string.adb_out_of_range).takeIf { !nearby.searching },
                     )
+                    Text(details.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

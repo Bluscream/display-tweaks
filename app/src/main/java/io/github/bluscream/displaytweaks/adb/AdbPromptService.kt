@@ -85,24 +85,27 @@ class AdbPromptService : AccessibilityService() {
     private suspend fun answer(prompt: AdbPrompt) {
         val network = withContext(Dispatchers.IO) { Wifi(this@AdbPromptService).connected() }
         val moved = watch.moved
-        val trusted = network?.takeIf {
+        val accepted = network?.takeIf {
             !moved && store.settings.value.trusts(it) && (prompt !is AdbPrompt.Network || prompt.bssid == it.bssid)
         }
         // Android 17 remembers a network by name as well, and anyone can copy a name. This service answers every time.
         val always = prompt is AdbPrompt.Computer || Build.VERSION.SDK_INT < NAMES_TRUSTED_SDK
-        val sent = withContext(Dispatchers.IO) { send(prompt, trusted, always) }
-        val pressed = press(prompt, trusted != null, always)
+        val sent = withContext(Dispatchers.IO) { send(prompt, accepted, always) }
+        val pressed = press(prompt, accepted != null, always)
         val result = when {
             !sent && !pressed -> getString(R.string.adb_failed)
-            trusted != null -> getString(R.string.adb_accepted, trusted.ssid)
+            accepted != null -> getString(R.string.adb_accepted, accepted.ssid)
             moved && store.settings.value.trusts(network) -> getString(R.string.adb_rejected_moved)
             network == null -> getString(R.string.adb_rejected_unknown)
             network.ssid in store.settings.value.trusted && network.secure ->
                 getString(R.string.adb_rejected_access_point, network.ssid)
             else -> getString(R.string.adb_rejected, network.ssid)
         }
-        Log.i(TAG, "sent=$sent pressed=$pressed accepted=${trusted != null}")
-        store.update { copy(last = result, lastMillis = System.currentTimeMillis()) }
+        Log.i(TAG, "sent=$sent pressed=$pressed accepted=${accepted != null}")
+        store.update {
+            val learned = accepted?.let { trust(it.ssid, listOf(it)) } ?: this
+            learned.copy(last = result, lastMillis = System.currentTimeMillis())
+        }
         Toast.makeText(this, result, Toast.LENGTH_LONG).show()
     }
 

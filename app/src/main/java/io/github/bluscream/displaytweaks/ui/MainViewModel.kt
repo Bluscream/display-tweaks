@@ -72,7 +72,21 @@ data class AccessState(
 }
 
 /** Networks around the device, for choosing the trusted ones. */
-data class WifiSearch(val searching: Boolean = true, val found: List<AccessPoint> = emptyList())
+data class WifiSearch(
+    val searching: Boolean = true,
+    val connected: AccessPoint? = null,
+    val found: List<AccessPoint> = emptyList(),
+    val saved: Set<String> = emptySet(),
+) {
+    private val inRange = (listOfNotNull(connected) + found).filter { it.secure }
+
+    /** Networks with a password: the connected one, the others in range with saved ones first, and the saved rest. */
+    val names: List<String> = listOfNotNull(connected?.ssid.takeIf { connected?.secure == true })
+        .plus(inRange.map { it.ssid }.distinct().sortedWith(compareBy({ it !in saved }, { it.lowercase() })))
+        .plus(saved.sortedBy { it.lowercase() }).distinct()
+
+    fun accessPoints(ssid: String): List<AccessPoint> = inRange.filter { it.ssid == ssid }.distinctBy { it.bssid }
+}
 
 data class UiState(
     val access: AccessState = AccessState(),
@@ -264,8 +278,10 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     fun lookForWifi() {
         mutableNearby.value = WifiSearch()
         viewModelScope.launch(Dispatchers.IO) {
-            val found = wifi.nearby()
+            val known = WifiSearch(connected = wifi.connected(), saved = wifi.saved())
             // Unless the search was closed meanwhile.
+            mutableNearby.update { it?.let { known } }
+            val found = wifi.nearby()
             mutableNearby.update { it?.copy(searching = false, found = found) }
         }
     }
@@ -275,7 +291,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun trust(ssid: String) {
-        val found = nearby.value?.found.orEmpty()
+        val found = nearby.value?.accessPoints(ssid).orEmpty()
         guard.update { trust(ssid, found) }
     }
 

@@ -1,5 +1,6 @@
 package io.github.bluscream.displaytweaks.adb
 
+import io.github.bluscream.displaytweaks.ui.WifiSearch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -55,6 +56,38 @@ class WifiTest {
         assertFalse(guard.trusts(home.copy(secure = false)))
         assertFalse(guard.trusts(home.copy(ssid = "Cafe")))
         assertTrue(guard.trust("Home", listOf(other)).run { trusts(home) && trusts(other) })
-        assertEquals(guard, guard.trust("Cafe", emptyList()))
+    }
+
+    @Test
+    fun `a network that was out of range learns one access point`() {
+        val waiting = AdbGuardSettings().trust("Home", emptyList())
+        assertTrue(waiting.trusts(home))
+        assertFalse(waiting.trusts(home.copy(secure = false)))
+        assertFalse(waiting.trust("Home", listOf(home)).trusts(home.copy(bssid = "60:b5:8d:00:00:09")))
+    }
+
+    @Test
+    fun `saved networks are read, without open ones`() {
+        val saved = """
+            |Network Id      SSID                         Security type
+            |0            Blu's Handy                      wpa2-psk
+            |0            Blu's Handy                      wpa3-sae^
+            |1            Pakawi Park | Gasttoegang        open
+            |1            Pakawi Park | Gasttoegang        owe^
+            |12           FRITZ!Box 6660 Cable DI          wpa3-sae
+        """.trimMargin()
+        assertEquals(setOf("Blu's Handy", "FRITZ!Box 6660 Cable DI"), parseSaved(saved))
+        assertEquals(emptySet<String>(), parseSaved("No networks"))
+    }
+
+    @Test
+    fun `the connected network comes first, then the ones in range, then the saved rest`() {
+        val search = WifiSearch(
+            connected = home,
+            found = listOf("Neighbour", "Work", "Home").map { home.copy(ssid = it) } + AccessPoint("Cafe", "aa", false),
+            saved = setOf("Work", "Holiday", "Home"),
+        )
+        assertEquals(listOf("Home", "Work", "Neighbour", "Holiday"), search.names)
+        assertEquals(1, search.accessPoints("Home").size)
     }
 }

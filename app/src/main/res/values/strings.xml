@@ -215,9 +215,13 @@
     <string name="adb_add">Add Wi-Fi</string>
     <string name="adb_done">Done</string>
     <string name="adb_remove">Stop trusting %1$s</string>
-    <string name="adb_is_trusted">Trusted · %1$s</string>
+    <string name="adb_is_trusted">Trusted</string>
+    <string name="adb_connected">Connected</string>
+    <string name="adb_saved">Saved</string>
+    <string name="adb_out_of_range">Out of range</string>
+    <string name="adb_none_yet">Learns the access point at the first request there</string>
     <string name="adb_searching">Looking for networks…</string>
-    <string name="adb_pick">Tap a network to trust all its access points in range. Tap it again in another room to add more. Networks without a password aren’t listed.</string>
+    <string name="adb_pick">Tap a network to trust all its access points in range. Tap it again in another room to add more. A saved network out of range learns its access point at the first request there. Networks without a password aren’t listed.</string>
     <string name="adb_nothing_found">No network with a password found. Without Shizuku or root this needs the location permission, and location switched on.</string>
     <string name="adb_location">When neither Shizuku nor root is running, Android only shows apps the Wi-Fi if they may use your precise location and location is on. Otherwise requests are rejected.</string>
     <string name="adb_location_allow">Allow location</string>

@@ -29,6 +29,8 @@ private val CONNECTED = Regex("""^WifiInfo: SSID: (.*), BSSID: ($MAC), MAC: .*?,
 // The three columns between BSSID and name are skipped by position: their numbers follow the language of the device.
 private val SCANNED = Regex("""^\s*($MAC)\s+\S+\s+\S+\s+\S+\s+(.*?)\s*((?:\[[^\]]*])+)\s*$""")
 private val SECURE_FLAGS = Regex("PSK|SAE|EAP")
+private val SAVED = Regex("""^\d+\s+(.+?)\s+(\S+?)\^?\s*$""")
+private val SECURE_NAMES = Regex("psk|sae|eap|enterprise")
 
 /** Without open networks, WEP, OWE (encrypted, but open to all) and Passpoint, which is for public hotspots. */
 private val SECURE_TYPES = setOf(
@@ -52,9 +54,17 @@ fun parseScan(output: String): List<AccessPoint> = output.lineSequence().mapNotN
     }
 }.toList()
 
+/** Reads the names of the protected networks from `cmd wifi list-networks`. It has a line for each kind of security. */
+fun parseSaved(output: String): Set<String> = output.lineSequence().mapNotNull { line ->
+    SAVED.matchEntire(line.trimEnd())?.destructured?.let { (ssid, security) -> ssid.takeIf { SECURE_NAMES in security } }
+}.toSet()
+
 /** The Wi-Fi around the device. Reads with Shizuku or root if possible, else with the location permission. */
 class Wifi(private val context: Context) {
     fun connected(): AccessPoint? = parseStatus(Privileges.exec("cmd", "wifi", "status").output) ?: ownConnected()
+
+    /** The names of saved networks with a password. Android only tells Shizuku and root. */
+    fun saved(): Set<String> = parseSaved(Privileges.exec("cmd", "wifi", "list-networks").output)
 
     /** Blocks for a few seconds while Android looks for networks. */
     fun nearby(): List<AccessPoint> {
@@ -67,7 +77,7 @@ class Wifi(private val context: Context) {
         } else {
             ownScan()
         }
-        return (scan + listOfNotNull(connected())).distinctBy { it.bssid }
+        return scan
     }
 
     fun mayLook(): Boolean =
