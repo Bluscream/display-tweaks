@@ -8,7 +8,7 @@
   <img alt="Android 12+" src="https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white">
   <img alt="Shizuku or root" src="https://img.shields.io/badge/works%20with-Shizuku%20or%20root-4C6EF5">
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/Bluscream/display-tweaks"></a>
+  <a href="LICENSE"><img alt="Unlicense" src="https://img.shields.io/github/license/Bluscream/display-tweaks"></a>
 </p>
 
 An Android app for screen settings that are buried, limited or missing: resolution and density with automatic undo,
@@ -50,6 +50,7 @@ Requires Android 12 (API 31) or newer.
 - **Touch lock** for videos, cleaning the screen or small children.
 - **Privacy:** block all sensors, camera, microphone and location. The strict blocks stay on after a restart.
 - **Hidden settings** such as an endless display timeout, lock delay, back gesture width and what airplane mode turns off.
+- **Reset circles** next to every slider.
 - **Quick Settings tiles**, a **Tasker / Locale plugin** (tested with Automate) and broadcasts.
 - **Panic** and **Restore everything** put your settings back.
 
@@ -138,4 +139,4 @@ or from the path in `KEYSTORE_PROPERTIES`. Without it, release builds are signed
 
 ## License
 
-MIT
+[Unlicense](LICENSE): public domain, do what you like with it.
