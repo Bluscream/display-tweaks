@@ -48,6 +48,7 @@ fun PrivacyPage(state: UiState, model: MainViewModel, onOpenAccess: () -> Unit) 
             }
         }
     }
+    AdbSection(state, model)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         Section(stringResource(R.string.privacy_tiles)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

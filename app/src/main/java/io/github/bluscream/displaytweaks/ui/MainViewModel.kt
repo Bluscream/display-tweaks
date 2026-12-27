@@ -3,6 +3,10 @@ package io.github.bluscream.displaytweaks.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.bluscream.displaytweaks.adb.AccessPoint
+import io.github.bluscream.displaytweaks.adb.AdbGuardStore
+import io.github.bluscream.displaytweaks.adb.AdbPromptService
+import io.github.bluscream.displaytweaks.adb.Wifi
 import io.github.bluscream.displaytweaks.automation.AutomationSettings
 import io.github.bluscream.displaytweaks.automation.AutomationStore
 import io.github.bluscream.displaytweaks.automation.CommandReceiver
@@ -67,6 +71,9 @@ data class AccessState(
     val canRunCommands get() = shizuku == BackendState.READY || root == BackendState.READY
 }
 
+/** Networks around the device, for choosing the trusted ones. */
+data class WifiSearch(val searching: Boolean = true, val found: List<AccessPoint> = emptyList())
+
 data class UiState(
     val access: AccessState = AccessState(),
     val display: DisplayState? = null,
@@ -79,6 +86,8 @@ data class UiState(
     val tweaks: Map<SettingKey, String> = emptyMap(),
     /** Seconds left to keep a display change, or null when none is waiting. */
     val secondsLeft: Int? = null,
+    /** The app may see the Wi-Fi by itself, without Shizuku or root. */
+    val mayLookForWifi: Boolean = false,
     val message: String? = null,
 )
 
@@ -103,6 +112,13 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     val automation = automationStore.settings
     private val store = EffectsStore.of(app)
     val effects = store.effects
+    private val guard = AdbGuardStore.of(app)
+    val adbGuard = guard.settings
+    private val wifi = Wifi(app)
+    private val mutableNearby = MutableStateFlow<WifiSearch?>(null)
+
+    /** Null while no search is shown. */
+    val nearby = mutableNearby.asStateFlow()
     private val mutableState = MutableStateFlow(UiState())
     val state = mutableState.asStateFlow()
 
@@ -138,7 +154,9 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     fun requestShizuku() = ShizukuBackend.requestPermission()
 
     fun requestRoot() = run {
-        if (!SuBackend.requestPermission()) show("Root was not allowed.")
+        val allowed = SuBackend.requestPermission()
+        guard.update { copy(root = allowed) }
+        if (!allowed) show("Root was not allowed.")
     }
 
     fun requestDhizuku() = DhizukuAccess.requestPermission { refresh() }
@@ -237,6 +255,32 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     /** For devices without root; with root the saturation is part of [changeColor]. */
     fun setSaturation(saturation: Float) = run { SaturationController(light, store).set(saturation)?.let(::show) }
 
+    fun setAdbGuard(on: Boolean) = run {
+        guard.update { copy(enabled = on) }
+        // Without Shizuku or root, the page shows the way to Android's own switch.
+        if (on && Privileges.active() != null) ServiceAccess.enable(app, AdbPromptService::class.java)?.let(::show)
+    }
+
+    fun lookForWifi() {
+        mutableNearby.value = WifiSearch()
+        viewModelScope.launch(Dispatchers.IO) {
+            val found = wifi.nearby()
+            // Unless the search was closed meanwhile.
+            mutableNearby.update { it?.copy(searching = false, found = found) }
+        }
+    }
+
+    fun stopLookingForWifi() {
+        mutableNearby.value = null
+    }
+
+    fun trust(ssid: String) {
+        val found = nearby.value?.found.orEmpty()
+        guard.update { trust(ssid, found) }
+    }
+
+    fun distrust(ssid: String) = guard.update { copy(trusted = trusted - ssid) }
+
     fun changeAutomation(change: AutomationSettings.() -> AutomationSettings) = automationStore.update(change)
 
     fun newToken() = automationStore.newToken()
@@ -291,6 +335,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
                     it.copy(
                         access = access, display = display, borders = borders, rotation = rotation,
                         light = light, privacy = privacy, policies = policies, tweaks = tweaks,
+                        mayLookForWifi = wifi.mayLook(),
                     )
                 }
             }

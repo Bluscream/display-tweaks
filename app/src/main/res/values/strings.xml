@@ -203,6 +203,36 @@
     <string name="tile_camera">Camera off</string>
     <string name="tile_microphone">Microphone off</string>
 
+    <string name="adb">ADB requests</string>
+    <string name="adb_text">Answers Android’s prompts for USB and wireless debugging: accepts them for good on a trusted Wi-Fi, and rejects them everywhere else, also without Wi-Fi. On a trusted Wi-Fi this lets in every computer that asks, also over a cable.</string>
+    <string name="adb_answer">Answer automatically</string>
+    <string name="adb_trusted">Trusted Wi-Fi</string>
+    <string name="adb_none">None, so every request is rejected.</string>
+    <plurals name="adb_access_points">
+        <item quantity="one">%1$d access point</item>
+        <item quantity="other">%1$d access points</item>
+    </plurals>
+    <string name="adb_add">Add Wi-Fi</string>
+    <string name="adb_done">Done</string>
+    <string name="adb_remove">Stop trusting %1$s</string>
+    <string name="adb_is_trusted">Trusted · %1$s</string>
+    <string name="adb_searching">Looking for networks…</string>
+    <string name="adb_pick">Tap a network to trust all its access points in range. Tap it again in another room to add more. Networks without a password aren’t listed.</string>
+    <string name="adb_nothing_found">No network with a password found. Without Shizuku or root this needs the location permission, and location switched on.</string>
+    <string name="adb_location">When neither Shizuku nor root is running, Android only shows apps the Wi-Fi if they may use your precise location and location is on. Otherwise requests are rejected.</string>
+    <string name="adb_location_allow">Allow location</string>
+    <string name="adb_last">%1$s: %2$s</string>
+    <string name="adb_accepted">ADB accepted on %1$s</string>
+    <string name="adb_rejected">ADB rejected: %1$s isn’t trusted</string>
+    <string name="adb_rejected_access_point">ADB rejected: unknown access point of %1$s. Add the Wi-Fi again if it is yours.</string>
+    <string name="adb_rejected_unknown">ADB rejected: no known Wi-Fi</string>
+    <string name="adb_rejected_moved">ADB rejected: the Wi-Fi changed while the device was locked, so the request may come from elsewhere. Try again.</string>
+    <string name="adb_failed">The ADB request couldn’t be answered</string>
+    <string name="adb_service">Display Tweaks: ADB requests</string>
+    <string name="adb_service_needed">Switch on “Display Tweaks: ADB requests” in Android’s accessibility settings to use this.</string>
+    <string name="adb_open_accessibility">Open accessibility settings</string>
+    <string name="adb_service_description">Reads and answers Android’s prompts for USB and wireless debugging, and nothing else.</string>
+
     <string name="panic">Panic</string>
     <string name="panic_text">Turns everything off and sets brightness to half: overlays, touch lock, night mode, colours, resolution and changed settings. It starts when:\n• the device restarts 3 times within 5 minutes\n• both volume keys, and any other hardware key pressed before, are held together for a second\n• an app sends the PANIC broadcast or opens the PANIC intent</string>
     <string name="panic_privacy">Any app’s panic also lifts privacy blocks</string>

@@ -1,5 +1,6 @@
 package io.github.bluscream.displaytweaks.overlay
 
+import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
 import android.content.Context
 import android.provider.Settings
@@ -9,11 +10,11 @@ import io.github.bluscream.displaytweaks.privilege.Privileges
 fun withService(enabled: String?, service: String): String =
     (enabled.orEmpty().split(':').filter { it.isNotBlank() && it != service } + service).joinToString(":")
 
-/** Switches [EffectsService] on without the trip through Android's accessibility settings. */
+/** Switches the app's accessibility services on without the trip through Android's accessibility settings. */
 object ServiceAccess {
     /** Returns an error, or null on success. */
-    fun enable(context: Context): String? {
-        val service = ComponentName(context, EffectsService::class.java).flattenToString()
+    fun enable(context: Context, type: Class<out AccessibilityService> = EffectsService::class.java): String? {
+        val service = ComponentName(context, type).flattenToString()
         val enabled = Settings.Secure.getString(
             context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
         )

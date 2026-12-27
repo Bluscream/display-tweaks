@@ -2,3 +2,5 @@
 -keep class rikka.shizuku.Shizuku { *; }
 # Started by name in a shell process (see MirrorFilter).
 -keep class io.github.bluscream.displaytweaks.color.MirrorHost { public static void main(java.lang.String[]); }
+# Started by name in a shell process (see AdbAnswer.send).
+-keep class io.github.bluscream.displaytweaks.adb.AdbAnswer { public static void main(java.lang.String[]); }

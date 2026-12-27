@@ -3,6 +3,7 @@ package io.github.bluscream.displaytweaks.panic
 import android.content.Context
 import android.provider.Settings
 import android.util.Log
+import io.github.bluscream.displaytweaks.adb.AdbGuardStore
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.display.DisplayController
@@ -61,7 +62,10 @@ class Panic(private val context: Context) {
         }
         val kept = if (liftPrivacy) emptySet() else PRIVACY_TWEAKS.flatMap { it.keys }.toSet()
         errors += settings.restoreAll(kept)
-        if (liftPrivacy) errors += PolicyController(context).liftOwn() + PrivacyController(context).liftOwn()
+        if (liftPrivacy) {
+            AdbGuardStore.of(context).update { copy(enabled = false) }
+            errors += PolicyController(context).liftOwn() + PrivacyController(context).liftOwn()
+        }
         return errors
     }
 

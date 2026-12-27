@@ -6,6 +6,16 @@
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Only to tell which Wi-Fi an adb request arrives on, when neither Shizuku nor root can. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <!-- For the titles of its adb prompts, in the language of the device. -->
+    <queries>
+        <package android:name="com.android.systemui" />
+    </queries>
 
     <application
         android:name=".App"
@@ -67,6 +77,19 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/effects_service" />
+        </service>
+
+        <service
+            android:name=".adb.AdbPromptService"
+            android:exported="false"
+            android:label="@string/adb_service"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/adb_prompt_service" />
         </service>
 
         <service

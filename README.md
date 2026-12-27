@@ -80,6 +80,7 @@ Requires Android 12 (API 31) or newer.
 - **Night mode** in one tap: dark theme, night light, Extra Dim, Do Not Disturb, and torch and LEDs kept off.
 - **Touch lock** for videos, cleaning the screen or small children.
 - **Privacy:** block all sensors, camera, microphone and location. The strict blocks stay on after a restart.
+- **ADB requests** answered for you: accepted on Wi-Fi you trust, rejected everywhere else. Off by default.
 - **Hidden settings** such as an endless display timeout, lock delay, back gesture width and what airplane mode turns off.
 - **Reset circles** next to every slider.
 - **Quick Settings tiles**, a **Tasker / Locale plugin** (tested with Automate) and broadcasts.
@@ -93,12 +94,25 @@ Requires Android 12 (API 31) or newer.
 | **Root** (Magisk) | Also contrast, colour channels, colour boost, LED control and picture borders |
 | **Dhizuku** (device owner) | The strict privacy blocks |
 | **Overlay service** (accessibility) | Overlays, touch lock, panic keys and most saturation levels. It reads nothing from other apps. |
+| **ADB requests service** (accessibility) | Automatic answers to adb prompts. Reads only those prompts. |
 
 ### Saturation without root
 
 The app takes the cheapest way that gets close enough: presets inside Unisoc display chips, Android's grayscale, or a
 coloured copy of the whole screen. The copy works for any value but draws everything twice, so it uses more battery and
 can slow down games. Protected video hasn't been tested with it yet.
+
+### ADB requests
+
+Under **Privacy**, choose the Wi-Fi networks you trust. The app stores the BSSIDs of their access points, not just the
+name. When Android asks about USB or wireless debugging, the app accepts for good on a trusted access point and rejects
+on any other Wi-Fi, or without Wi-Fi. It answers through root, else through Shizuku, else by pressing the button itself.
+
+- It trusts the place, not the computer: at home, **every** computer that asks gets full adb access, also over a cable.
+- Networks without a password can't be trusted. A BSSID can still be faked by someone who also knows the password.
+- Requests wait while the device is locked. If the Wi-Fi changed in the meantime, they are rejected.
+- Computers you accepted earlier don't ask again, so they aren't blocked on other networks.
+- Without root and Shizuku, it needs the location permission and location switched on to recognise the Wi-Fi.
 
 ## Good to know
 
