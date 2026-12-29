@@ -21,6 +21,7 @@ import io.github.bluscream.displaytweaks.privacy.PrivacyController
 import io.github.bluscream.displaytweaks.privilege.Privileges
 import io.github.bluscream.displaytweaks.settings.SystemSettings
 import io.github.bluscream.displaytweaks.tweaks.PRIVACY_TWEAKS
+import io.github.bluscream.displaytweaks.vr.VrController
 
 private const val PANIC_BRIGHTNESS = 0.5f
 
@@ -61,7 +62,7 @@ class Panic(private val context: Context) {
             ColorEngine(context).apply(ColorAdjustment())?.let(errors::add)
         }
         val kept = if (liftPrivacy) emptySet() else PRIVACY_TWEAKS.flatMap { it.keys }.toSet()
-        errors += settings.restoreAll(kept)
+        errors += settings.restoreAll(kept) + VrController(context).restore()
         if (liftPrivacy) {
             AdbGuardStore.of(context).update { copy(enabled = false) }
             errors += PolicyController(context).liftOwn() + PrivacyController(context).liftOwn()

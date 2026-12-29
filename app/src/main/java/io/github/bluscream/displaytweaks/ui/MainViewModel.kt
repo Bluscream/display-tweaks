@@ -1,6 +1,10 @@
 package io.github.bluscream.displaytweaks.ui
 
 import android.app.Application
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.util.Log
+import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.bluscream.displaytweaks.adb.AccessPoint
@@ -49,6 +53,10 @@ import io.github.bluscream.displaytweaks.tweaks.NAVIGATION_MODE
 import io.github.bluscream.displaytweaks.tweaks.PRIVACY_TWEAKS
 import io.github.bluscream.displaytweaks.tweaks.TWEAKS
 import io.github.bluscream.displaytweaks.tweaks.Tweak
+import io.github.bluscream.displaytweaks.vr.PROPERTY
+import io.github.bluscream.displaytweaks.vr.VrController
+import io.github.bluscream.displaytweaks.vr.VrShortcut
+import io.github.bluscream.displaytweaks.vr.VrState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -98,6 +106,8 @@ data class UiState(
     /** Device owner policies in force, or null without Dhizuku. */
     val policies: Set<Policy>? = null,
     val tweaks: Map<SettingKey, String> = emptyMap(),
+    /** Null on everything that isn't a Quest. */
+    val vr: VrState? = null,
     /** Seconds left to keep a display change, or null when none is waiting. */
     val secondsLeft: Int? = null,
     /** The app may see the Wi-Fi by itself, without Shizuku or root. */
@@ -120,6 +130,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private val light = LightController(settings)
     private val privacy = PrivacyController(app)
     private val policies = PolicyController(app)
+    private val vr = VrController(app)
     private val nightMode = NightMode.of(app)
     val night = nightMode.state
     private val automationStore = AutomationStore.of(app)
@@ -223,8 +234,23 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     fun changeTweak(tweak: Tweak, value: String) {
         // Shown at once; reading everything again afterwards corrects it if Android refused.
         mutableState.update { it.copy(tweaks = it.tweaks + tweak.writes(value)) }
-        run { tweak.writes(value).firstNotNullOfOrNull { (key, text) -> settings.write(key, text) }?.let(::show) }
+        run {
+            val (properties, rows) = tweak.writes(value).entries.partition { it.key.namespace == PROPERTY }
+            if (properties.isNotEmpty()) vr.write(properties.associate { it.key to it.value })?.let(::show)
+            rows.firstNotNullOfOrNull { (key, text) -> settings.write(key, text) }?.let(::show)
+        }
     }
+
+    fun changeVr(change: VrController.() -> String?) = run { vr.change()?.let(::show) }
+
+    fun openPage(url: String) = try {
+        app.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: ActivityNotFoundException) {
+        Log.w("MainViewModel", "No browser", e)
+        show("There is no browser for $url")
+    }
+
+    fun open(shortcut: VrShortcut) = run { shortcut.open(app)?.let(::show) }
 
     fun setRotation(wanted: Rotation) {
         mutableState.update { it.copy(rotation = wanted) }
@@ -346,11 +372,13 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
                 val policies = policies.read()
                 val tweaks =
                     if (access.canRunCommands) settings.read(TWEAK_KEYS) else emptyMap()
+                val vr = vr.read()
                 val rotation = if (access.canRunCommands) rotation.read() else Rotation()
                 mutableState.update {
                     it.copy(
                         access = access, display = display, borders = borders, rotation = rotation,
-                        light = light, privacy = privacy, policies = policies, tweaks = tweaks,
+                        light = light, privacy = privacy, policies = policies,
+                        tweaks = tweaks + vr?.properties.orEmpty(), vr = vr,
                         mayLookForWifi = wifi.mayLook(),
                     )
                 }

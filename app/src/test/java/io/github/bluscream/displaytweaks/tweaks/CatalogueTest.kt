@@ -19,6 +19,7 @@ class CatalogueTest {
             val values = when (tweak) {
                 is Toggle -> listOf(tweak.on, tweak.off)
                 is Choice -> tweak.options.map { it.second }
+                is Combination -> tweak.options.map { it.second }
             }
             assertTrue("${tweak.keys}", tweak.default in values)
         }

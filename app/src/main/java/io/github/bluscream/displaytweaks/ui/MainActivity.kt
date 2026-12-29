@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -65,6 +66,8 @@ private enum class Page(@param:StringRes val title: Int, val icon: ImageVector) 
     LOCK(R.string.page_lock, Icons.Rounded.Lock),
     PRIVACY(R.string.page_privacy, Icons.Rounded.PrivacyTip),
     TWEAKS(R.string.page_tweaks, Icons.Rounded.Tune),
+    /** Only on a Quest. */
+    VR(R.string.page_vr, Icons.Rounded.ViewInAr),
     SETTINGS(R.string.page_settings, Icons.Rounded.Settings),
 }
 
@@ -89,7 +92,7 @@ private fun AppRoot(model: MainViewModel) {
     val scroll = key(page) { rememberScrollState() }
     NavigationSuiteScaffold(
         navigationSuiteItems = {
-            Page.entries.forEach { entry ->
+            Page.entries.filter { it != Page.VR || state.vr != null }.forEach { entry ->
                 item(
                     selected = page == entry,
                     onClick = { page = entry },
@@ -113,6 +116,7 @@ private fun AppRoot(model: MainViewModel) {
                         Page.LOCK -> CardGrid { LockPage(effects, service, model) }
                         Page.PRIVACY -> CardGrid { PrivacyPage(state, model) { page = Page.SETTINGS } }
                         Page.TWEAKS -> CardGrid { TweaksPage(state, model) }
+                        Page.VR -> state.vr?.let { vr -> CardGrid { VrPage(vr, state, model) { page = Page.SETTINGS } } }
                         Page.SETTINGS -> CardGrid { SettingsPage(state.access, service.running, automation, model) }
                     }
                 }

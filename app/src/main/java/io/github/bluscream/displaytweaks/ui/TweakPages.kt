@@ -16,8 +16,8 @@ import io.github.bluscream.displaytweaks.privacy.CameraTile
 import io.github.bluscream.displaytweaks.privacy.MicrophoneTile
 import io.github.bluscream.displaytweaks.privacy.Policy
 import io.github.bluscream.displaytweaks.privacy.SensorsTile
-import io.github.bluscream.displaytweaks.settings.SettingKey
 import io.github.bluscream.displaytweaks.tweaks.Choice
+import io.github.bluscream.displaytweaks.tweaks.Combination
 import io.github.bluscream.displaytweaks.tweaks.GESTURES
 import io.github.bluscream.displaytweaks.tweaks.GESTURE_TWEAKS
 import io.github.bluscream.displaytweaks.tweaks.NAVIGATION_MODE
@@ -76,32 +76,35 @@ fun TweaksPage(state: UiState, model: MainViewModel) = TWEAK_SECTIONS.forEach { 
 }
 
 @Composable
-private fun Tweaks(tweaks: List<Tweak>, state: UiState, model: MainViewModel) = tweaks.forEach { tweak ->
-    val value = tweak.current(state.tweaks)
+fun Tweaks(tweaks: List<Tweak>, state: UiState, model: MainViewModel) = tweaks.forEach { tweak ->
+    val value = tweak.read(state.tweaks)
     val enabled = state.access.canRunCommands
     when (tweak) {
         is Toggle -> SwitchRow(stringResource(tweak.label), value == tweak.on, enabled) {
             model.changeTweak(tweak, if (it) tweak.on else tweak.off)
         }
-        is Choice -> Column {
-            Text(stringResource(tweak.label))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val known = tweak.options.any { same(it.second, value) }
-                // A value set elsewhere is shown as it is stored.
-                (if (known) tweak.options else tweak.options + (value to value)).forEach { (text, option) ->
-                    FilterChip(
-                        selected = same(option, value),
-                        onClick = { model.changeTweak(tweak, option) },
-                        enabled = enabled,
-                        label = { Text(text) },
-                    )
-                }
-            }
-        }
+        is Choice -> Options(tweak, tweak.options, value, enabled, model)
+        is Combination -> Options(tweak, tweak.options, value, enabled, model)
     }
 }
 
-private fun Tweak.current(values: Map<SettingKey, String>) = values[keys.first()] ?: default
+@Composable
+private fun Options(tweak: Tweak, options: List<Pair<String, String>>, value: String, enabled: Boolean, model: MainViewModel) =
+    Column {
+        Text(stringResource(tweak.label))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val known = options.any { same(it.second, value) }
+            // A value set elsewhere is shown as it is stored.
+            (if (known) options else options + (value.replace(",", " × ") to value)).forEach { (text, option) ->
+                FilterChip(
+                    selected = same(option, value),
+                    onClick = { model.changeTweak(tweak, option) },
+                    enabled = enabled,
+                    label = { Text(text) },
+                )
+            }
+        }
+    }
 
 /** "1" and "1.0" are the same, but not every value is a number. */
 private fun same(a: String, b: String) = a == b || a.toFloatOrNull().let { it != null && it == b.toFloatOrNull() }

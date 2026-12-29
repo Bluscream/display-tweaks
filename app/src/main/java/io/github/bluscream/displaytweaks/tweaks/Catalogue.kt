@@ -12,6 +12,9 @@ sealed interface Tweak {
 
     /** What to store for [value]. */
     fun writes(value: String): Map<SettingKey, String> = keys.associateWith { value }
+
+    /** The value among everything that is [stored]. */
+    fun read(stored: Map<SettingKey, String>): String = stored[keys.first()] ?: default
 }
 
 /** [inverse] is a second key for the same thing on other Android versions, where 1 means off. */
@@ -36,6 +39,20 @@ data class Choice(
     override val default: String,
     val options: List<Pair<String, String>>,
 ) : Tweak
+
+/** Like [Choice], but every key gets its own value: a stored value is one per key, joined by commas. */
+data class Combination(
+    @param:StringRes override val label: Int,
+    override val keys: List<SettingKey>,
+    val options: List<Pair<String, String>>,
+) : Tweak {
+    /** Nothing set. */
+    override val default = keys.joinToString(",") { "" }
+
+    override fun writes(value: String) = keys.zip(value.split(',')).toMap()
+
+    override fun read(stored: Map<SettingKey, String>) = keys.joinToString(",") { stored[it].orEmpty() }
+}
 
 private fun global(name: String) = SettingKey("global", name)
 private fun secure(name: String) = SettingKey("secure", name)
