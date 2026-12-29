@@ -62,7 +62,7 @@ class Panic(private val context: Context) {
             ColorEngine(context).apply(ColorAdjustment())?.let(errors::add)
         }
         val kept = if (liftPrivacy) emptySet() else PRIVACY_TWEAKS.flatMap { it.keys }.toSet()
-        errors += settings.restoreAll(kept) + VrController(context).restore()
+        errors += settings.restoreAll(kept) + VrController.of(context).restore()
         if (liftPrivacy) {
             AdbGuardStore.of(context).update { copy(enabled = false) }
             errors += PolicyController(context).liftOwn() + PrivacyController(context).liftOwn()

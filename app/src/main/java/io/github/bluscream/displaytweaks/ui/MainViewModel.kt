@@ -130,7 +130,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private val light = LightController(settings)
     private val privacy = PrivacyController(app)
     private val policies = PolicyController(app)
-    private val vr = VrController(app)
+    private val vr = VrController.of(app)
     private val nightMode = NightMode.of(app)
     val night = nightMode.state
     private val automationStore = AutomationStore.of(app)
@@ -263,7 +263,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** Undoes everything that would outlast the app, for before it is uninstalled. */
     fun restoreEverything() = run {
-        val errors = Panic(app).restore(liftPrivacy = true)
+        val errors = Panic(app).restore(liftPrivacy = true) + listOfNotNull(vr.restoreUpdates())
         if (errors.isEmpty()) show("Everything is back to how it was.") else showAll(errors)
     }
 

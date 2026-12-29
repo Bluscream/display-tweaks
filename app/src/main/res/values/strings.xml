@@ -258,7 +258,7 @@
     <string name="vr_boundary">Pause the boundary</string>
     <string name="vr_boundary_text">Nothing warns you about walls and furniture any more. A restart brings the boundary back.</string>
     <string name="vr_updates">Allow Horizon OS updates</string>
-    <string name="vr_updates_text">Off stops Meta\'s updater until you switch it on again, also after a restart. Newer versions of Horizon OS refuse this. An update that is already downloaded can still install itself. Apps keep updating.</string>
+    <string name="vr_updates_text">Off stops Meta\'s updater until you switch it on again, also after a restart. Newer versions of Horizon OS protect the updater: there, this switch can\'t change anything. An update that is already downloaded can still install itself. Apps keep updating.</string>
     <string name="vr_sleep">Sleep now</string>
     <string name="vr_picture">Picture</string>
     <string name="vr_render">Render resolution per eye: %1$d%% (%2$d × %3$d)</string>
