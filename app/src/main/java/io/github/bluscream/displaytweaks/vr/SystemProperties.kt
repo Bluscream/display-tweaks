@@ -45,12 +45,12 @@ class SystemProperties(
     private fun isStale() = journal.getInt(BOOT, -1) != boot()
 
     private fun put(values: Map<String, String>): String? {
-        values.forEach { (name, value) -> exec(listOf("setprop", name, value)) }
+        val complaints = values.map { (name, value) -> exec(listOf("setprop", name, value)).output }.filter { it.isNotBlank() }
         val now = read()
         // Without this, a dead shell would look as if every property had been cleared.
         if (now.isEmpty()) return UNREADABLE
         val refused = values.filter { (name, value) -> now[name].orEmpty() != value }.keys
-        return if (refused.isEmpty()) null else "The headset didn't accept ${refused.joinToString()}."
+        return if (refused.isEmpty()) null else "The headset didn't accept ${refused.joinToString()}. ${complaints.joinToString(" ")}".trim()
     }
 
     private companion object {

@@ -33,7 +33,9 @@ class VrControllerTest {
             "getprop" -> ExecResult(0, properties.entries.joinToString("\n") { "[${it.key}]: [${it.value}]" })
             "setprop" -> ExecResult(0, "").also { properties[argv[1]] = argv[2] }
             "dumpsys" -> ExecResult(0, "Virtual proximity state: $sensor")
-            "cat" -> ExecResult(0, "$governor\nperformance schedutil")
+            "cat" -> ExecResult(
+                0, argv.drop(1).joinToString("\n") { if (it.endsWith("scaling_governor")) governor else "performance schedutil" },
+            )
             "am" -> ExecResult(0, "").also { sensor = if (argv.last().endsWith("prox_close")) "CLOSE" else "DISABLED" }
             "sh" -> ExecResult(0, "").also { governor = argv.last().substringAfter("echo ").substringBefore(' ') }
             "pm" -> pm(argv)
