@@ -1,11 +1,16 @@
 package io.github.bluscream.displaytweaks.display
 
+import android.content.Context
+import androidx.core.content.edit
 import io.github.bluscream.displaytweaks.privilege.Privileges
 import io.github.bluscream.displaytweaks.settings.SettingKey
 import io.github.bluscream.displaytweaks.settings.SystemSettings
 
-/** [degrees] is null while the screen follows the sensor. [forced] also turns apps that ask for another angle. */
-data class Rotation(val degrees: Int? = null, val forced: Boolean = false) {
+/**
+ * [degrees] is null while the screen follows the sensor. [forced] also turns apps that ask for another angle.
+ * With [ignoringApps] such apps get bars around them, instead of turning the screen.
+ */
+data class Rotation(val degrees: Int? = null, val forced: Boolean = false, val ignoringApps: Boolean = false) {
     companion object {
         val KEYS = listOf(SettingKey("system", "user_rotation"), SettingKey("system", "accelerometer_rotation"))
         val ANGLES = listOf(0, 90, 180, 270)
@@ -18,8 +23,11 @@ data class Rotation(val degrees: Int? = null, val forced: Boolean = false) {
     }
 }
 
-class RotationController(private val settings: SystemSettings) {
-    fun read() = Rotation.of(settings.read(Rotation.KEYS), isForced())
+class RotationController(context: Context, private val settings: SystemSettings) {
+    /** What the device did before; some tablets ignore the apps from the start. */
+    private val prefs = context.getSharedPreferences("rotation", Context.MODE_PRIVATE)
+
+    fun read() = Rotation.of(settings.read(Rotation.KEYS), isForced()).copy(ignoringApps = isIgnoringApps())
 
     /** Returns an error, or null on success. */
     fun set(rotation: Rotation): String? {
@@ -31,10 +39,25 @@ class RotationController(private val settings: SystemSettings) {
             settings.write(turns, (degrees / 90).toString()) ?: settings.write(sensor, "0")
         }
         // Forcing ignores the sensor, so it only makes sense for a fixed angle.
-        return error ?: force(rotation.forced && degrees != null)
+        return error ?: force(rotation.forced && degrees != null) ?: ignoreApps(rotation.ignoringApps)
     }
 
-    fun stopForcing() = force(false)
+    /** Puts back what the settings journal doesn't know about. */
+    fun restore() {
+        force(false)
+        if (prefs.contains(IGNORED) && ignoreApps(prefs.getBoolean(IGNORED, false)) == null) prefs.edit(commit = true) { remove(IGNORED) }
+    }
+
+    private fun ignoreApps(on: Boolean): String? {
+        val before = isIgnoringApps()
+        if (on == before) return null
+        if (!prefs.contains(IGNORED)) prefs.edit(commit = true) { putBoolean(IGNORED, before) }
+        val result = Privileges.exec("wm", "set-$IGNORE", "$on")
+        return if (result.ok && isIgnoringApps() == on) null else "Android didn't accept it: ${result.output}"
+    }
+
+    /** Answers "ignoreOrientationRequest true for displayId=0". */
+    private fun isIgnoringApps() = "Request true" in Privileges.exec("wm", "get-$IGNORE").output
 
     private fun force(on: Boolean): String? {
         if (on == isForced()) return null
@@ -47,5 +70,7 @@ class RotationController(private val settings: SystemSettings) {
     private companion object {
         const val COMMAND = "fixed-to-user-rotation"
         const val FORCED = "enabled"
+        const val IGNORE = "ignore-orientation-request"
+        const val IGNORED = "ignoring_apps_before"
     }
 }

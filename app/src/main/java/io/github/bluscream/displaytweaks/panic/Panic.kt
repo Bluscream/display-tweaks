@@ -4,6 +4,7 @@ import android.content.Context
 import android.provider.Settings
 import android.util.Log
 import io.github.bluscream.displaytweaks.adb.AdbGuardStore
+import io.github.bluscream.displaytweaks.apps.AppTweaks
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.display.DisplayController
@@ -55,14 +56,14 @@ class Panic(private val context: Context) {
             resetToPanel()
         }
         ZoomFrame(settings).restore()
-        RotationController(settings).stopForcing()
+        RotationController(context, settings).restore()
         val errors = NightMode.of(context).set(false).toMutableList()
         if (Privileges.hasRoot()) {
             UnderscanController().reset()
             ColorEngine(context).apply(ColorAdjustment())?.let(errors::add)
         }
         val kept = if (liftPrivacy) emptySet() else PRIVACY_TWEAKS.flatMap { it.keys }.toSet()
-        errors += settings.restoreAll(kept) + VrController.of(context).restore()
+        errors += settings.restoreAll(kept) + VrController.of(context).restore() + AppTweaks.of(context).restoreAll()
         if (liftPrivacy) {
             AdbGuardStore.of(context).update { copy(enabled = false) }
             errors += PolicyController(context).liftOwn() + PrivacyController(context).liftOwn()

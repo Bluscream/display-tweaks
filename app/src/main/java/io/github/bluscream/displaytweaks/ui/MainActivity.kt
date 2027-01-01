@@ -1,6 +1,7 @@
 package io.github.bluscream.displaytweaks.ui
 
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -9,12 +10,15 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Settings
@@ -39,11 +43,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bluscream.displaytweaks.R
+import io.github.bluscream.displaytweaks.mqtt.MqttService
+import io.github.bluscream.displaytweaks.overlay.Effects
 import io.github.bluscream.displaytweaks.overlay.EffectsService
+import io.github.bluscream.displaytweaks.overlay.coveredEnds
+import io.github.bluscream.displaytweaks.overlay.hiddenEdges
 
 class MainActivity : ComponentActivity() {
     private val model: MainViewModel by viewModels()
@@ -56,8 +67,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // In case Android ended it.
+        MqttService.update(this)
+    }
+
+    /** Not when it starts: a prompt over the app, such as Dhizuku's, only pauses it. */
+    override fun onResume() {
+        super.onResume()
         // Permissions and overrides can change while another app is in front.
         model.refresh()
+        if (model.apps.value != null) model.listApps()
     }
 }
 
@@ -66,9 +85,24 @@ private enum class Page(@param:StringRes val title: Int, val icon: ImageVector) 
     LOCK(R.string.page_lock, Icons.Rounded.Lock),
     PRIVACY(R.string.page_privacy, Icons.Rounded.PrivacyTip),
     TWEAKS(R.string.page_tweaks, Icons.Rounded.Tune),
+    APPS(R.string.page_apps, Icons.Rounded.Apps),
     /** Only on a Quest. */
     VR(R.string.page_vr, Icons.Rounded.ViewInAr),
     SETTINGS(R.string.page_settings, Icons.Rounded.Settings),
+}
+
+/** Keeps every control on the part of the screen that a zoom leaves visible, also in a window that fills only some of it. */
+@Composable
+private fun zoomPadding(effects: Effects, service: EffectsService.Status): PaddingValues {
+    if (!service.running || effects.zoomPercent == 0) return PaddingValues()
+    val window = LocalWindowInfo.current.containerSize
+    val view = LocalView.current
+    val screen = view.context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
+    val corner = IntArray(2).also(view::getLocationOnScreen)
+    val hidden = hiddenEdges(effects, service.zoomPinned)
+    val (left, right) = coveredEnds(screen.width(), hidden.left, hidden.right, corner[0], window.width)
+    val (top, bottom) = coveredEnds(screen.height(), hidden.top, hidden.bottom, corner[1], window.height)
+    return with(LocalDensity.current) { PaddingValues.Absolute(left.toDp(), top.toDp(), right.toDp(), bottom.toDp()) }
 }
 
 @Composable
@@ -88,9 +122,17 @@ private fun AppRoot(model: MainViewModel) {
             model.messageShown()
         }
     }
+    val apps by model.apps.collectAsStateWithLifecycle()
+    var search by rememberSaveable { mutableStateOf("") }
+    val appList = rememberLazyListState()
+    // Again on every visit, because apps come and go.
+    LaunchedEffect(page) { if (page == Page.APPS) model.listApps() }
+    val app = state.app.takeIf { page == Page.APPS }
     // Every page starts at its own top.
-    val scroll = key(page) { rememberScrollState() }
+    val scroll = key(page, app?.app?.packageName) { rememberScrollState() }
+    val visible = zoomPadding(effects, service)
     NavigationSuiteScaffold(
+        modifier = Modifier.padding(visible),
         navigationSuiteItems = {
             Page.entries.filter { it != Page.VR || state.vr != null }.forEach { entry ->
                 item(
@@ -104,11 +146,18 @@ private fun AppRoot(model: MainViewModel) {
     ) {
         Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { insets ->
             Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
+                if (page == Page.APPS && app == null) {
+                    Column(Modifier.fillMaxSize().padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+                        Text(stringResource(page.title), Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineMedium)
+                        AppList(apps, search, { search = it }, appList, onOpen = model::openApp)
+                    }
+                    return@Box
+                }
                 Column(
                     Modifier.fillMaxWidth().verticalScroll(scroll).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(stringResource(page.title), style = MaterialTheme.typography.headlineMedium)
+                    if (app == null) Text(stringResource(page.title), style = MaterialTheme.typography.headlineMedium)
                     when (page) {
                         Page.DISPLAY -> DisplayTabs(
                             displayTab, { displayTab = it }, state, effects, night, service, model,
@@ -116,6 +165,9 @@ private fun AppRoot(model: MainViewModel) {
                         Page.LOCK -> CardGrid { LockPage(effects, service, model) }
                         Page.PRIVACY -> CardGrid { PrivacyPage(state, model) { page = Page.SETTINGS } }
                         Page.TWEAKS -> CardGrid { TweaksPage(state, model) }
+                        Page.APPS -> app?.let {
+                            AppDetails(it, state.access, model) { page = Page.SETTINGS }
+                        }
                         Page.VR -> state.vr?.let { vr -> CardGrid { VrPage(vr, state, model) { page = Page.SETTINGS } } }
                         Page.SETTINGS -> CardGrid { SettingsPage(state.access, service.running, automation, model) }
                     }
@@ -123,5 +175,5 @@ private fun AppRoot(model: MainViewModel) {
             }
         }
     }
-    state.secondsLeft?.let { ConfirmDialog(it, onKeep = model::confirm, onUndo = model::undo) }
+    state.secondsLeft?.let { ConfirmDialog(it, visible, onKeep = model::confirm, onUndo = model::undo) }
 }

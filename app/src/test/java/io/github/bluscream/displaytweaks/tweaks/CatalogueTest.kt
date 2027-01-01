@@ -20,9 +20,22 @@ class CatalogueTest {
                 is Toggle -> listOf(tweak.on, tweak.off)
                 is Choice -> tweak.options.map { it.second }
                 is Combination -> tweak.options.map { it.second }
+                is Several -> {
+                    val entries = tweak.options.map { it.second }
+                    listOf(tweak.default).filter { entries.containsAll(tweak.entries(it)) }
+                }
             }
             assertTrue("${tweak.keys}", tweak.default in values)
         }
+    }
+
+    @Test
+    fun `switching an icon keeps the others`() {
+        val icons = TWEAKS.filterIsInstance<Several>().single()
+        assertEquals("rotate,own_icon,nfc", icons.switched("rotate, own_icon", "nfc"))
+        assertEquals("own_icon", icons.switched("rotate,own_icon", "rotate"))
+        assertEquals("", icons.switched("rotate", "rotate"))
+        assertEquals("rotate", icons.switched("", "rotate"))
     }
 
     @Test

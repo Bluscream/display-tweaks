@@ -22,6 +22,7 @@ import io.github.bluscream.displaytweaks.tweaks.GESTURES
 import io.github.bluscream.displaytweaks.tweaks.GESTURE_TWEAKS
 import io.github.bluscream.displaytweaks.tweaks.NAVIGATION_MODE
 import io.github.bluscream.displaytweaks.tweaks.PRIVACY_TWEAKS
+import io.github.bluscream.displaytweaks.tweaks.Several
 import io.github.bluscream.displaytweaks.tweaks.TWEAK_SECTIONS
 import io.github.bluscream.displaytweaks.tweaks.Toggle
 import io.github.bluscream.displaytweaks.tweaks.Tweak
@@ -43,7 +44,8 @@ fun PrivacyPage(state: UiState, model: MainViewModel, onOpenAccess: () -> Unit) 
             Text(stringResource(R.string.policies_need_dhizuku))
             Button(onClick = onOpenAccess) { Text(stringResource(R.string.open_access)) }
         } else {
-            Policy.supported.forEach { policy ->
+            // One that Home Assistant switched on can always be lifted here.
+            Policy.supported.filter { it.inApp || it in policies }.forEach { policy ->
                 SwitchRow(stringResource(policy.label), policy in policies) { model.setPolicy(policy, it) }
             }
         }
@@ -66,13 +68,16 @@ private fun BlockRow(label: Int, blocked: Boolean?, onChange: (Boolean) -> Unit)
     SwitchRow(stringResource(label), blocked == true, enabled = blocked != null, onChange = onChange)
 
 @Composable
-fun TweaksPage(state: UiState, model: MainViewModel) = TWEAK_SECTIONS.forEach { (title, tweaks) ->
-    Section(stringResource(title)) {
-        Tweaks(tweaks, state, model)
-        if (title == R.string.tweaks_touch && state.tweaks[NAVIGATION_MODE] == GESTURES) {
-            Tweaks(GESTURE_TWEAKS, state, model)
+fun TweaksPage(state: UiState, model: MainViewModel) {
+    TWEAK_SECTIONS.forEach { (title, tweaks) ->
+        Section(stringResource(title)) {
+            Tweaks(tweaks, state, model)
+            if (title == R.string.tweaks_touch && state.tweaks[NAVIGATION_MODE] == GESTURES) {
+                Tweaks(GESTURE_TWEAKS, state, model)
+            }
         }
     }
+    PowerSection(state, model)
 }
 
 @Composable
@@ -85,6 +90,7 @@ fun Tweaks(tweaks: List<Tweak>, state: UiState, model: MainViewModel) = tweaks.f
         }
         is Choice -> Options(tweak, tweak.options, value, enabled, model)
         is Combination -> Options(tweak, tweak.options, value, enabled, model)
+        is Several -> SeveralOptions(tweak, value, enabled, model)
     }
 }
 
@@ -105,6 +111,21 @@ private fun Options(tweak: Tweak, options: List<Pair<String, String>>, value: St
             }
         }
     }
+
+@Composable
+private fun SeveralOptions(tweak: Several, value: String, enabled: Boolean, model: MainViewModel) = Column {
+    Text(stringResource(tweak.label))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        tweak.options.forEach { (text, entry) ->
+            FilterChip(
+                selected = entry in tweak.entries(value),
+                onClick = { model.changeTweak(tweak, tweak.switched(value, entry)) },
+                enabled = enabled,
+                label = { Text(text) },
+            )
+        }
+    }
+}
 
 /** "1" and "1.0" are the same, but not every value is a number. */
 private fun same(a: String, b: String) = a == b || a.toFloatOrNull().let { it != null && it == b.toFloatOrNull() }

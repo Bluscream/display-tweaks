@@ -51,7 +51,13 @@ class OverridesTest {
 
     @Test
     fun `an unconfirmed change is reverted`() {
-        assertEquals("size 1080x2340\ndensity reset\n", runScript { assertEquals("abc\n", it.readText()) })
+        val log = runScript { marker ->
+            assertEquals("abc\n", marker.readText())
+            // The script removes the marker last; a busy machine can take far longer than the timer.
+            val deadline = System.nanoTime() + 20_000_000_000
+            while (marker.exists() && System.nanoTime() < deadline) Thread.sleep(50)
+        }
+        assertEquals("size 1080x2340\ndensity reset\n", log)
         assertFalse(File(folder.root, "marker").exists())
     }
 

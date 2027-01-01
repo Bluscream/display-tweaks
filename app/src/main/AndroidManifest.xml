@@ -12,6 +12,18 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
+    <!-- The Apps page lists every app. Nothing about them leaves the device. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
+
+    <!-- Only for the MQTT broker that the user enters. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
+    <!-- An app that a shortcut thawed is frozen again when the screen turns off. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- For the titles of its adb prompts, in the language of the device. -->
     <queries>
         <package android:name="com.android.systemui" />
@@ -20,20 +32,65 @@
     <application
         android:name=".App"
         android:allowBackup="false"
+        android:banner="@drawable/banner"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
+        <!-- The Quest models it was made for. Other devices ignore this. -->
+        <meta-data
+            android:name="com.oculus.supportedDevices"
+            android:value="quest2|questpro|quest3|quest3s" />
+        <!--
+            Makes Lightning Launcher on a Quest list it with the VR apps and show the banner. As meta-data only:
+            as a category of the activity's filter it would tell Horizon OS to start an immersive app.
+        -->
+        <meta-data
+            android:name="com.oculus.intent.category.VR"
+            android:value="false" />
+
         <activity
             android:name=".ui.MainActivity"
             android:exported="true">
+            <!-- The first size of its window on a Quest and on desktops. -->
+            <layout
+                android:defaultWidth="1024dp"
+                android:defaultHeight="640dp"
+                android:minWidth="360dp"
+                android:minHeight="500dp" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Only the home screen's shortcuts open it, in the name of this app. -->
+        <activity
+            android:name=".apps.OpenAppActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <service
+            android:name=".apps.RefreezeService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Freezes an app again, which the user opened from a shortcut, when the screen turns off" />
+        </service>
+
+        <service
+            android:name=".mqtt.MqttService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the connection to the user's own MQTT broker, so that their smart home can change settings" />
+        </service>
 
         <!-- Direct boot: an unconfirmed screen size must be undone before the PIN has to be typed on it. -->
         <receiver
@@ -43,6 +100,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
 
@@ -91,6 +149,41 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/adb_prompt_service" />
         </service>
+
+        <service
+            android:name=".apps.FirewallGuide"
+            android:exported="false"
+            android:label="@string/firewall_guide"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/firewall_guide" />
+        </service>
+
+        <service
+            android:name=".power.PowerMenuService"
+            android:exported="false"
+            android:label="@string/power_service"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/power_menu_service" />
+        </service>
+
+        <!-- Not exported: any app could cover the screen with it otherwise. Shortcuts open it in the name of this app. -->
+        <activity
+            android:name=".power.PowerMenuActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/power_menu"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <service
             android:name=".overlay.TouchLockTile"

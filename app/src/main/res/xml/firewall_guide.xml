@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only sees Shizuku's own windows, and only for the seconds that it takes to open a page there. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/firewall_guide_description"
+    android:packageNames="moe.shizuku.privileged.api"
+    android:settingsActivity="io.github.bluscream.displaytweaks.ui.MainActivity" />

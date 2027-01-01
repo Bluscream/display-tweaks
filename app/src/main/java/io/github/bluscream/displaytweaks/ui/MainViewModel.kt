@@ -7,10 +7,17 @@ import android.util.Log
 import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.bluscream.displaytweaks.R
 import io.github.bluscream.displaytweaks.adb.AccessPoint
 import io.github.bluscream.displaytweaks.adb.AdbGuardStore
 import io.github.bluscream.displaytweaks.adb.AdbPromptService
 import io.github.bluscream.displaytweaks.adb.Wifi
+import io.github.bluscream.displaytweaks.apps.AppShortcut
+import io.github.bluscream.displaytweaks.apps.AppState
+import io.github.bluscream.displaytweaks.apps.AppTweaks
+import io.github.bluscream.displaytweaks.apps.FirewallGuide
+import io.github.bluscream.displaytweaks.apps.InstalledApp
+import io.github.bluscream.displaytweaks.apps.InstalledApps
 import io.github.bluscream.displaytweaks.automation.AutomationSettings
 import io.github.bluscream.displaytweaks.automation.AutomationStore
 import io.github.bluscream.displaytweaks.automation.CommandReceiver
@@ -31,13 +38,18 @@ import io.github.bluscream.displaytweaks.light.LightController
 import io.github.bluscream.displaytweaks.light.LightState
 import io.github.bluscream.displaytweaks.light.setPreset
 import io.github.bluscream.displaytweaks.light.withPreset
+import io.github.bluscream.displaytweaks.mqtt.MqttService
+import io.github.bluscream.displaytweaks.mqtt.MqttSettings
+import io.github.bluscream.displaytweaks.mqtt.MqttStore
 import io.github.bluscream.displaytweaks.night.NightMode
 import io.github.bluscream.displaytweaks.night.NightPart
 import io.github.bluscream.displaytweaks.overlay.Effects
 import io.github.bluscream.displaytweaks.overlay.EffectsStore
 import io.github.bluscream.displaytweaks.overlay.ServiceAccess
 import io.github.bluscream.displaytweaks.overlay.ZoomFrame
+import io.github.bluscream.displaytweaks.overlay.ZoomTrial
 import io.github.bluscream.displaytweaks.panic.Panic
+import io.github.bluscream.displaytweaks.power.PowerMenuService
 import io.github.bluscream.displaytweaks.privacy.Policy
 import io.github.bluscream.displaytweaks.privacy.PolicyController
 import io.github.bluscream.displaytweaks.privacy.PrivacyController
@@ -54,6 +66,7 @@ import io.github.bluscream.displaytweaks.tweaks.PRIVACY_TWEAKS
 import io.github.bluscream.displaytweaks.tweaks.TWEAKS
 import io.github.bluscream.displaytweaks.tweaks.Tweak
 import io.github.bluscream.displaytweaks.vr.PROPERTY
+import io.github.bluscream.displaytweaks.vr.VR_SETTING_KEYS
 import io.github.bluscream.displaytweaks.vr.VrController
 import io.github.bluscream.displaytweaks.vr.VrShortcut
 import io.github.bluscream.displaytweaks.vr.VrState
@@ -76,6 +89,10 @@ data class AccessState(
     val secureSettings: Boolean = false,
 ) {
     val hasRoot get() = shizukuIsRoot || root == BackendState.READY
+    val canFreeze get() = canRunCommands || dhizuku == BackendState.READY
+
+    /** Its own accessibility services, that is. */
+    val canStartServices get() = canRunCommands || secureSettings
     val canRunCommands get() = shizuku == BackendState.READY || root == BackendState.READY
 }
 
@@ -106,6 +123,8 @@ data class UiState(
     /** Device owner policies in force, or null without Dhizuku. */
     val policies: Set<Policy>? = null,
     val tweaks: Map<SettingKey, String> = emptyMap(),
+    /** The app whose details are open. */
+    val app: AppState? = null,
     /** Null on everything that isn't a Quest. */
     val vr: VrState? = null,
     /** Seconds left to keep a display change, or null when none is waiting. */
@@ -126,17 +145,26 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private var trial: Trial = controller
     private val settings = SystemSettings(app)
     private val zoomFrame = ZoomFrame(settings)
-    private val rotation = RotationController(settings)
+    private val rotation = RotationController(app, settings)
     private val light = LightController(settings)
     private val privacy = PrivacyController(app)
     private val policies = PolicyController(app)
     private val vr = VrController.of(app)
+    private val appTweaks = AppTweaks.of(app)
+    private val installedApps = InstalledApps(app)
+    private val mutableApps = MutableStateFlow<List<InstalledApp>?>(null)
+
+    /** Null until the list is loaded for the first time. */
+    val apps = mutableApps.asStateFlow()
     private val nightMode = NightMode.of(app)
     val night = nightMode.state
     private val automationStore = AutomationStore.of(app)
     val automation = automationStore.settings
+    private val mqttStore = MqttStore.of(app)
+    val mqtt = mqttStore.settings
     private val store = EffectsStore.of(app)
     val effects = store.effects
+    private val zoomTrial = ZoomTrial(store)
     private val guard = AdbGuardStore.of(app)
     val adbGuard = guard.settings
     private val wifi = Wifi(app)
@@ -160,6 +188,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         Shizuku.addBinderDeadListener(shizukuStopped)
         Shizuku.addRequestPermissionResultListener(shizukuAnswered)
         viewModelScope.launch { CommandReceiver.finished.collect { refresh() } }
+        viewModelScope.launch { MqttService.changed.collect { refresh() } }
         // The app was closed while a change waited: the timer may have run, but only a revert is certain.
         if (controller.hasPendingChange) {
             run {
@@ -203,13 +232,21 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun confirm() {
         stopCountdown()
-        run { if (!trial.confirm()) show("Too late: the change was already undone.") }
+        // At once: behind other commands it could come too late, and it runs none itself.
+        if (trial === zoomTrial) keepTrial() else run(::keepTrial)
+    }
+
+    private fun keepTrial() {
+        if (!trial.confirm()) show("Too late: the change was already undone.")
     }
 
     fun undo() {
         stopCountdown()
-        run { trial.revert() }
+        revertTrial()
     }
+
+    /** Apart, because in a coroutine `run` means Kotlin's own function, which reads nothing again. */
+    private fun revertTrial() = run { trial.revert() }
 
     fun enableService() = run { ServiceAccess.enable(app)?.let(::show) }
 
@@ -242,6 +279,39 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun changeVr(change: VrController.() -> String?) = run { vr.change()?.let(::show) }
+
+    fun listApps() {
+        viewModelScope.launch(Dispatchers.IO) {
+            mutableApps.value = installedApps.list()
+            AppShortcut.update(app)
+        }
+    }
+
+    fun openApp(chosen: InstalledApp) {
+        mutableState.update { it.copy(app = AppState(chosen)) }
+        refresh()
+    }
+
+    fun freeze(name: String, on: Boolean) = run {
+        appTweaks.freeze(name, on)?.let(::show)
+        listApps()
+    }
+
+    /** Shizuku-Next starts anew, because the guide knows the way from its first page only. */
+    fun openFirewall(chosen: InstalledApp, firewall: Intent) = run {
+        FirewallGuide.prepare(app, chosen.packageName)?.let(::show)
+        app.startActivity(Intent(firewall).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+    }
+
+    fun createShortcut(chosen: InstalledApp) = run { AppShortcut.create(app, chosen) }
+
+    fun closeApp() = mutableState.update { it.copy(app = null) }
+
+    fun changeApp(change: AppTweaks.() -> String?) = run { appTweaks.change()?.let(::show) }
+
+    fun replacePowerMenu(on: Boolean) = run {
+        if (on) ServiceAccess.enable(app, PowerMenuService::class.java)?.let(::show) else PowerMenuService.stop()
+    }
 
     fun openPage(url: String) = try {
         app.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -282,9 +352,17 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
                     zoomFrame.hide()?.let(::show)
                     Thread.sleep(FRAME_MILLIS)
                 }
-                store.update { it.copy(zoomPercent = percent) }
+                tryZoom { it.copy(zoomPercent = percent) }
             }
         }
+    }
+
+    fun moveZoom(change: Effects.() -> Effects) = tryZoom(change)
+
+    private fun tryZoom(change: (Effects) -> Effects) {
+        // A little longer than the countdown on the screen, which normally ends it.
+        zoomTrial.start((CONFIRM_SECONDS + 1) * 1000L, change)
+        startCountdown(zoomTrial)
     }
 
     fun changeColor(change: ColorAdjustment.() -> ColorAdjustment) {
@@ -325,6 +403,13 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun changeAutomation(change: AutomationSettings.() -> AutomationSettings) = automationStore.update(change)
 
+    fun setMqtt(wanted: MqttSettings) {
+        mqttStore.update { wanted }
+        MqttService.update(app)
+    }
+
+    fun removeFromHomeAssistant() = run { show(MqttService.remove(mqtt.value) ?: app.getString(R.string.mqtt_removed)) }
+
     fun newToken() = automationStore.newToken()
 
     fun messageShown() = mutableState.update { it.copy(message = null) }
@@ -336,6 +421,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     private fun startCountdown(waiting: Trial) {
+        countdown?.cancel()
         trial = waiting
         countdown = viewModelScope.launch {
             for (second in CONFIRM_SECONDS downTo 1) {
@@ -344,7 +430,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
             }
             mutableState.update { it.copy(secondsLeft = null) }
             // Same result as the shell's timer, and it also clears the pending record.
-            run { waiting.revert() }
+            revertTrial()
         }
     }
 
@@ -358,6 +444,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             commands.withLock {
                 action()
+                MqttService.refresh()
                 val access = AccessState(
                     shizuku = ShizukuBackend.state(),
                     shizukuIsRoot = ShizukuBackend.isRoot(),
@@ -371,14 +458,20 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
                 val privacy = if (access.canRunCommands) privacy.read() else PrivacyState()
                 val policies = policies.read()
                 val tweaks =
-                    if (access.canRunCommands) settings.read(TWEAK_KEYS) else emptyMap()
+                    if (access.canRunCommands) settings.read(TWEAK_KEYS + VR_SETTING_KEYS) else emptyMap()
                 val vr = vr.read()
+                val opened = state.value.app?.app
+                val current = opened?.let { installedApps.find(it.packageName) } ?: opened
+                val details = current?.let { if (access.canRunCommands) appTweaks.read(it) else AppState(it) }
+                    ?.let { it.copy(info = installedApps.info(it.app.packageName)) }
                 val rotation = if (access.canRunCommands) rotation.read() else Rotation()
                 mutableState.update {
                     it.copy(
                         access = access, display = display, borders = borders, rotation = rotation,
                         light = light, privacy = privacy, policies = policies,
                         tweaks = tweaks + vr?.properties.orEmpty(), vr = vr,
+                        // Unless another app was opened meanwhile, or none.
+                        app = if (it.app?.app?.packageName == opened?.packageName) details else it.app,
                         mayLookForWifi = wifi.mayLook(),
                     )
                 }

@@ -15,8 +15,8 @@ android {
         applicationId = "io.github.bluscream.displaytweaks"
         minSdk = 31 // Extra Dim and the camera/microphone toggles exist from Android 12
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     // Release key from keystore.properties (storeFile, storePassword, keyAlias, keyPassword), kept out of git.
@@ -85,7 +85,10 @@ dependencies {
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
     implementation("io.github.iamr0s:Dhizuku-API:2.8.0")
+    implementation("org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5")
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.2")
 
     testImplementation("junit:junit:4.13.2")
+    // Android's own is only a stub in unit tests.
+    testImplementation("org.json:json:20250517")
 }

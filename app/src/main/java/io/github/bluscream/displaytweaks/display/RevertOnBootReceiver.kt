@@ -7,14 +7,21 @@ import android.content.Intent
 import android.os.IBinder
 import android.util.Log
 import android.view.Display
+import io.github.bluscream.displaytweaks.apps.RefreezeService
+import io.github.bluscream.displaytweaks.mqtt.MqttService
 import io.github.bluscream.displaytweaks.panic.BootGuard
 import io.github.bluscream.displaytweaks.panic.Panic
 
 /** Undoes a size or density nobody confirmed: Android keeps both across a reboot, the revert timer doesn't. */
 class RevertOnBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // An update stops the app.
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) return startServices(context)
         val guard = BootGuard(context)
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) guard.finishPanic()
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            guard.finishPanic()
+            startServices(context)
+        }
         if (intent.action != Intent.ACTION_LOCKED_BOOT_COMPLETED) return
         if (guard.countBoot(System.currentTimeMillis())) {
             Log.w(TAG, "Restarted too often, turning everything off")
@@ -23,6 +30,11 @@ class RevertOnBootReceiver : BroadcastReceiver() {
             return
         }
         PendingChange(context).previous?.let { undo(context, it) }
+    }
+
+    private fun startServices(context: Context) {
+        MqttService.update(context)
+        RefreezeService.resume(context)
     }
 
     private fun undo(context: Context, previous: Overrides) {

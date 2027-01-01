@@ -19,6 +19,13 @@ object ServiceAccess {
             context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
         )
         val list = withService(enabled, service)
+        // The app's own permission lasts across restarts, when Shizuku may not be running yet.
+        if (Privileges.canWriteSecureSettings(context)) {
+            val resolver = context.contentResolver
+            val written = Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, list) &&
+                Settings.Secure.putString(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, "1")
+            if (written) return null
+        }
         val result = Privileges.exec("settings", "put", "secure", Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, list)
         if (!result.ok) return "The service can't be switched on: ${result.output}"
         Privileges.exec("settings", "put", "secure", Settings.Secure.ACCESSIBILITY_ENABLED, "1")

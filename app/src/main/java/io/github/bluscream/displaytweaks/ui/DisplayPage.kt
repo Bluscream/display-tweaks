@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -37,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import io.github.bluscream.displaytweaks.R
 import io.github.bluscream.displaytweaks.display.DisplayState
 import io.github.bluscream.displaytweaks.display.MIN_SMALLEST_WIDTH_DP
@@ -110,7 +112,7 @@ private fun DisplayPage(
     }
     RotationSection(state.rotation, state.access.canRunCommands, model)
     Underscan(state.borders, state.access.hasRoot, model)
-    Overscan(effects, state.access.hasRoot, service, model)
+    if (state.vr == null) Overscan(effects, state.access.hasRoot, service, model)
     RefreshRates()
 }
 
@@ -200,6 +202,10 @@ private fun RotationSection(rotation: Rotation, enabled: Boolean, model: MainVie
             model.setRotation(rotation.copy(forced = it))
         }
         Text(stringResource(R.string.rotation_hint), style = MaterialTheme.typography.bodySmall)
+        SwitchRow(stringResource(R.string.rotation_ignore), rotation.ignoringApps, enabled) {
+            model.setRotation(rotation.copy(ignoringApps = it))
+        }
+        Text(stringResource(R.string.rotation_ignore_text), style = MaterialTheme.typography.bodySmall)
     }
 
 @Composable
@@ -234,7 +240,9 @@ fun Section(title: String, content: @Composable ColumnScope.() -> Unit) = Card(M
 }
 
 @Composable
-fun ConfirmDialog(secondsLeft: Int, onKeep: () -> Unit, onUndo: () -> Unit) = AlertDialog(
+fun ConfirmDialog(secondsLeft: Int, visible: PaddingValues, onKeep: () -> Unit, onUndo: () -> Unit) = AlertDialog(
+    modifier = Modifier.padding(visible),
+    properties = DialogProperties(usePlatformDefaultWidth = false),
     // Only the buttons decide: a stray tap must not keep an unusable size.
     onDismissRequest = {},
     title = { Text(stringResource(R.string.keep_title)) },

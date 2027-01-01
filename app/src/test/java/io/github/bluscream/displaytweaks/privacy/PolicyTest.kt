@@ -9,6 +9,6 @@ class PolicyTest {
         assertEquals(emptyList<Policy>(), Policy.entries.filter { it.restriction in FORBIDDEN_RESTRICTIONS })
 
     @Test
-    fun `only camera and screenshots lack a restriction, because they have their own calls`() =
-        assertEquals(listOf(Policy.CAMERA, Policy.SCREENSHOTS), Policy.entries.filter { it.restriction == null })
+    fun `only these lack a restriction, because they have their own calls`() =
+        assertEquals(listOf(Policy.CAMERA, Policy.SCREENSHOTS, Policy.STATUS_BAR), Policy.entries.filter { it.restriction == null })
 }

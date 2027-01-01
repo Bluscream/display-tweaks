@@ -86,12 +86,12 @@ fun Overscan(effects: Effects, hasRoot: Boolean, service: EffectsService.Status,
         LabelledSlider(
             label = { stringResource(R.string.shift_x, (it * 100).roundToInt()) },
             value = effects.shiftX, range = -1f..1f, default = 0f, enabled = zoomed,
-            onDone = { model.changeEffects { copy(shiftX = it) } },
+            onDone = { model.moveZoom { copy(shiftX = it) } },
         )
         LabelledSlider(
             label = { stringResource(R.string.shift_y, (it * 100).roundToInt()) },
             value = effects.shiftY, range = -1f..1f, default = 0f, enabled = zoomed,
-            onDone = { model.changeEffects { copy(shiftY = it) } },
+            onDone = { model.moveZoom { copy(shiftY = it) } },
         )
         OutlinedButton(
             onClick = { model.setZoom(0) },

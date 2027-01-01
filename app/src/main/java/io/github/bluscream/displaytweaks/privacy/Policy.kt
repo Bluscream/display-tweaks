@@ -12,6 +12,8 @@ enum class Policy(
     @param:StringRes val label: Int,
     val restriction: String?,
     val minSdk: Int = Build.VERSION_CODES.S,
+    /** The others are only offered in Home Assistant. */
+    val inApp: Boolean = true,
 ) {
     CAMERA(R.string.policy_camera, null),
     MICROPHONE(R.string.policy_microphone, "no_unmute_microphone"),
@@ -21,6 +23,10 @@ enum class Policy(
     NFC(R.string.policy_nfc, "no_near_field_communication_radio", Build.VERSION_CODES.VANILLA_ICE_CREAM),
     USB_FILES(R.string.policy_usb, "no_usb_file_transfer"),
     CONTENT_CAPTURE(R.string.policy_content, "no_content_capture"),
+    SOUND(R.string.policy_sound, "no_adjust_volume", inApp = false),
+
+    /** Android only tells since version 14 whether it is on. */
+    STATUS_BAR(R.string.policy_status_bar, null, Build.VERSION_CODES.UPSIDE_DOWN_CAKE, inApp = false),
     ;
 
     companion object {

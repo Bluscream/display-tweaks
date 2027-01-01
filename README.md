@@ -76,12 +76,17 @@ Requires Android 12 (API 31) or newer.
 - **Resolution and density**, undone after a few seconds unless you confirm, even if the app is closed or the device restarts.
 - **Brightness** from below the minimum (Extra Dim, dark overlay) to above the maximum (colour boost, white overlay).
 - **Saturation** from 0 to 200 %, also without root. Contrast and colour channels with root.
+- **Zoom (overscan)** to hide a damaged edge. It goes back by itself unless you keep it. Not on headsets, where it would move windows out of view.
 - **Rotation** for every app, including ones that refuse to turn.
 - **Night mode** in one tap: dark theme, night light, Extra Dim, Do Not Disturb, and torch and LEDs kept off.
 - **Touch lock** for videos, cleaning the screen or small children.
 - **Privacy:** block all sensors, camera, microphone and location. The strict blocks stay on after a restart.
 - **ADB requests** answered for you: accepted on Wi-Fi you trust, rejected everywhere else. Off by default.
 - **Hidden settings** such as an endless display timeout, lock delay, back gesture width and what airplane mode turns off.
+- **Apps page:** every app with its details, freezing, home screen shortcuts that thaw an app and freeze it again when the
+  screen turns off, and settings per app such as sound.
+- **Power menu** with recovery, bootloader and restarting the launcher or SystemUI, if you like in place of Android's own.
+- **Home Assistant** through your own MQTT broker: the settings appear there as one device.
 - **VR page** on Meta Quest headsets: render resolution, refresh rate, performance levels, boundary, sensor and more.
 - **Reset circles** next to every slider.
 - **Quick Settings tiles**, a **Tasker / Locale plugin** (tested with Automate) and broadcasts.
@@ -96,6 +101,11 @@ Requires Android 12 (API 31) or newer.
 | **Dhizuku** (device owner) | The strict privacy blocks |
 | **Overlay service** (accessibility) | Overlays, touch lock, panic keys and most saturation levels. It reads nothing from other apps. |
 | **ADB requests service** (accessibility) | Automatic answers to adb prompts. Reads only those prompts. |
+| **Power menu service** (accessibility) | Opens this app's power menu in place of Android's. Reads only which window opens. |
+| **Firewall guide** (accessibility) | Finds an app in Shizuku-Next's firewall. Reads only Shizuku, and switches itself off. |
+
+It can also see which apps are installed, for the Apps page, and use the network, only for the broker you enter. Nothing else
+leaves the device. Notifications show a running connection and apps that a shortcut thawed.
 
 ### Saturation without root
 
@@ -115,6 +125,14 @@ on any other Wi-Fi, or without Wi-Fi. It answers through root, else through Shiz
 - Requests wait while the device is locked. If the Wi-Fi changed in the meantime, they are rejected.
 - Computers you accepted earlier don't ask again, so they aren't blocked on other networks.
 - Without root and Shizuku, it needs the location permission and location switched on to recognise the Wi-Fi.
+
+### Home Assistant
+
+Under **Settings → MQTT**, enter your broker. The device then appears in Home Assistant by itself. Off by default.
+
+- Whoever can write to the broker can control the device, including locking, restarting and lifting blocks. Use a login and TLS where you can.
+- What Home Assistant's own app already shows starts disabled there if that app is installed.
+- **Remove from Home Assistant** deletes the device there. It appears once the connection is off.
 
 ### VR page for Meta Quest
 
@@ -139,6 +157,8 @@ Only shows up on a Quest 2, Pro, 3 or 3S. Shizuku is enough for everything excep
 - **Updates:** newer versions of Horizon OS protect Meta's updater. If updates are blocked there, the app keeps them
   blocked, because it couldn't block them again. A panic never allows updates; **Restore everything** does if this app
   blocked them and could do it again.
+- **In the library**, Meta puts apps from outside its store under *Unknown sources* and shows only their icon.
+  [Lightning Launcher](https://github.com/threethan/LightningLauncher) lists this app with the VR apps, with its wide banner.
 - Other tools, such as Quest Games Optimizer, can overwrite the same settings when a game starts.
 
 ## Good to know

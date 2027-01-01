@@ -32,6 +32,7 @@ fun SettingsPage(access: AccessState, serviceRunning: Boolean, automation: Autom
     AccessRows(access, serviceRunning, model)
     PanicSection(automation, serviceRunning, model)
     Automation(automation, model)
+    MqttSection(model)
     Section(stringResource(R.string.restore)) {
         Text(stringResource(R.string.restore_text))
         OutlinedButton(onClick = model::restoreEverything, enabled = access.canRunCommands) {

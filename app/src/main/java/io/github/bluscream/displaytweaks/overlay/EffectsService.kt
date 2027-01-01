@@ -32,6 +32,7 @@ import io.github.bluscream.displaytweaks.panic.KeyChord
 import io.github.bluscream.displaytweaks.panic.Panic
 import io.github.bluscream.displaytweaks.privilege.Privileges
 import io.github.bluscream.displaytweaks.tasker.QueryReceiver
+import io.github.bluscream.displaytweaks.vr.Headset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -95,7 +96,9 @@ class EffectsService : AccessibilityService() {
             IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) },
         )
         scope.launch { store.effects.collect(::showTint) }
-        scope.launch { store.effects.collect(zoom::set) }
+        // A headset shows apps as windows in a room, and the magnifier moves them out of view.
+        if (Headset.of(this) == null) scope.launch { store.effects.collect(zoom::set) }
+        else store.update { it.copy(zoomPercent = 0, shiftX = 0f, shiftY = 0f) }
         Shizuku.addBinderReceivedListenerSticky(shizukuStarted)
         scope.launch(Dispatchers.IO) {
             combine(store.effects.map { it.mirrorSaturation }.distinctUntilChanged(), shizukuStarts) { saturation, _ -> saturation }

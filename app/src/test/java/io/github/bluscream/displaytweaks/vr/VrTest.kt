@@ -61,7 +61,9 @@ class VrTest {
         val tweaks = vrSections(headset).flatMap { it.second } + BOUNDARY
         val keys = tweaks.flatMap { it.keys }
         assertEquals(keys.distinct(), keys)
-        assertTrue(keys.all { it.namespace == PROPERTY && it.name.startsWith("debug.") })
+        val (properties, rows) = keys.partition { it.namespace == PROPERTY }
+        assertTrue(properties.all { it.name.startsWith("debug.") })
+        assertEquals("rows the page doesn't read would never show their value", VR_SETTING_KEYS, rows)
         tweaks.filterIsInstance<Choice>().forEach { tweak -> assertTrue(tweak.default in tweak.options.map { it.second }) }
     }
 }

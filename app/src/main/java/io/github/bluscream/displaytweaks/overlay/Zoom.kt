@@ -14,6 +14,27 @@ const val MAX_ZOOM_PERCENT = 25
 /** The point to keep in the middle, along one axis, for a [shift] from -1 (start) to 1 (end). */
 fun zoomCenter(length: Int, scale: Float, shift: Float): Float = length / 2f + shift * (length - length / scale) / 2f
 
+/** Which share of the screen's width or height a zoom cuts off at each side. */
+data class HiddenEdges(val left: Float = 0f, val top: Float = 0f, val right: Float = 0f, val bottom: Float = 0f)
+
+/** With [pinned], Android shows the top left corner whatever the position says. */
+fun hiddenEdges(effects: Effects, pinned: Boolean): HiddenEdges {
+    val hidden = 1 - 1 / effects.scale
+    fun start(shift: Float) = if (pinned) 0f else hidden * (1 + shift) / 2
+    val left = start(effects.shiftX)
+    val top = start(effects.shiftY)
+    return HiddenEdges(left, top, hidden - left, hidden - top)
+}
+
+/**
+ * How many pixels of a window are hidden at its start and end, along one axis of a [screen] that hides the shares
+ * [before] and [after]. The window begins at [start] and is [length] long.
+ */
+fun coveredEnds(screen: Int, before: Float, after: Float, start: Int, length: Int): Pair<Float, Float> = Pair(
+    (screen * before - start).coerceIn(0f, length / 2f),
+    (start + length - screen * (1 - after)).coerceIn(0f, length / 2f),
+)
+
 /**
  * Overscan: enlarges the picture past the edges of the screen with Android's magnifier, which keeps touches
  * matching. Android zooms out again when another app opens, so this zooms back in.

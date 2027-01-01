@@ -76,7 +76,7 @@ class NightMode private constructor(private val context: Context) {
                 NightPart.NIGHT_LIGHT -> settings.write(LightKeys.NIGHT_LIGHT, "1")
                 NightPart.EXTRA_DIM -> settings.write(LightKeys.EXTRA_DIM, "1")
                 NightPart.DO_NOT_DISTURB -> run("cmd", "notification", "set_dnd", "priority")
-                NightPart.LEDS_OFF -> if (Privileges.hasRoot()) leds.block() else "Turning off the LEDs needs root."
+                NightPart.LEDS_OFF -> if (Privileges.hasRoot()) leds.block() else null // Its switch says that it needs root.
                 // The service watches the torch for as long as night mode is on.
                 NightPart.TORCH_OFF -> null
             }

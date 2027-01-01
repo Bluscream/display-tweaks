@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only hears that a window of Android's system UI opens and what kind it is. It can't read what windows show. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/power_service_description"
+    android:notificationTimeout="0"
+    android:packageNames="com.android.systemui"
+    android:settingsActivity="io.github.bluscream.displaytweaks.ui.MainActivity" />

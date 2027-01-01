@@ -41,6 +41,15 @@ fun VrPage(vr: VrState, state: UiState, model: MainViewModel, onOpenAccess: () -
         Text(stringResource(R.string.vr_sensor_text), style = MaterialTheme.typography.bodySmall)
         Tweaks(listOf(BOUNDARY), state, model)
         Text(stringResource(R.string.vr_boundary_text), style = MaterialTheme.typography.bodySmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { model.changeVr { forceBoundary(stationary = true) } }, enabled = enabled) {
+                Text(stringResource(R.string.vr_stationary))
+            }
+            OutlinedButton(onClick = { model.changeVr { forceBoundary(stationary = false) } }, enabled = enabled) {
+                Text(stringResource(R.string.vr_roomscale))
+            }
+        }
+        Text(stringResource(R.string.vr_boundary_switch_text), style = MaterialTheme.typography.bodySmall)
         SwitchRow(stringResource(R.string.vr_updates), vr.updatesBlocked == false, enabled && vr.updatesBlocked != null) {
             model.changeVr { blockUpdates(!it) }
         }
@@ -48,6 +57,12 @@ fun VrPage(vr: VrState, state: UiState, model: MainViewModel, onOpenAccess: () -
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { model.changeVr { togglePassthrough() } }, enabled = enabled) {
                 Text(stringResource(R.string.vr_passthrough))
+            }
+            OutlinedButton(onClick = { model.changeVr { toggleMenu() } }, enabled = enabled) {
+                Text(stringResource(R.string.vr_menu))
+            }
+            OutlinedButton(onClick = { model.changeVr { toggleWindows() } }, enabled = enabled) {
+                Text(stringResource(R.string.vr_windows))
             }
             OutlinedButton(onClick = { model.changeVr { sleepNow() } }, enabled = enabled) {
                 Text(stringResource(R.string.vr_sleep))

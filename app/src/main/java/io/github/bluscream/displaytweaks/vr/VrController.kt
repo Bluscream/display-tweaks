@@ -89,10 +89,30 @@ class VrController(
     /** Apart from [restore], because a panic must not let updates in: any app may cause one. */
     fun restoreUpdates(): String? = if (headset == null) null else updater.restore()
 
-    /** Horizon OS only offers a switch-over, no "on" or "off". */
-    fun togglePassthrough(): String? = run(
-        "am", "broadcast", "-a", "com.oculus.vrshell.intent.action.UPDATE_FULL_PASSTHROUGH",
-        "-n", "com.oculus.vrshell/.ShellControlBroadcastReceiver", "--es", "toggle_point", "QuickActionMenu",
+    /**
+     * Snaps the current boundary to stationary or back to roomscale. It needs a boundary that already exists;
+     * with none, Horizon OS does nothing. A broadcast, so the result isn't read back.
+     */
+    fun forceBoundary(stationary: Boolean): String? {
+        val which = if (stationary) "force_stationary" else "force_roomscale"
+        return run(
+            "am", "broadcast", "-a", "com.oculus.vrguardianservice.JsonCmdUserBroadcast",
+            "--es", "cmd", """{"automation":{"guardian":{"$which":{}}}}""",
+        ).let { if (it.ok) null else it.output }
+    }
+
+    /** Horizon OS only offers a switch-over for these three, no "on" or "off". */
+    fun togglePassthrough(): String? = toggle("UPDATE_FULL_PASSTHROUGH", "--es", "toggle_point", "QuickActionMenu")
+
+    /** The menu bar that the Meta button opens. */
+    fun toggleMenu(): String? = toggle("TOGGLE_NAVIGATOR_VISIBILITY")
+
+    /** All flat windows at once. */
+    fun toggleWindows(): String? = toggle("TOGGLE_DESKTOP_VISIBILITY")
+
+    private fun toggle(action: String, vararg extra: String) = run(
+        "am", "broadcast", "-a", "com.oculus.vrshell.intent.action.$action",
+        "-n", "com.oculus.vrshell/.ShellControlBroadcastReceiver", *extra,
     ).let { if (it.ok) null else it.output }
 
     fun sleepNow(): String? = run("input", "keyevent", "KEYCODE_SLEEP").let { if (it.ok) null else it.output }

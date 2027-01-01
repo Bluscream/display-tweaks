@@ -1,6 +1,7 @@
 package io.github.bluscream.displaytweaks.overlay
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,8 @@ data class Effects(
 ) {
     val scale get() = 1 + zoomPercent / 100f
 
+    fun withZoomOf(other: Effects) = copy(zoomPercent = other.zoomPercent, shiftX = other.shiftX, shiftY = other.shiftY)
+
     /** Without a key the button is the only way out, so it can't be turned off. */
     val showsButton get() = floatingButton || unlockKey == 0
 }
@@ -37,13 +40,33 @@ const val MAX_DARK_PERCENT = 90
 const val MAX_WHITE_PERCENT = 60
 
 /** The one copy of [Effects], shared by the app and the service, which run in the same process. */
-class EffectsStore private constructor(context: Context) {
-    private val prefs = context.getSharedPreferences("effects", Context.MODE_PRIVATE)
+class EffectsStore internal constructor(private val prefs: SharedPreferences) {
     private val mutable = MutableStateFlow(load())
     val effects = mutable.asStateFlow()
 
+    /** The zoom to go back to while another one is being tried. That one isn't saved until it is confirmed. */
+    private var beforeTrial: Effects? = null
+
+    fun tryZoom(change: (Effects) -> Effects) = synchronized(this) {
+        if (beforeTrial == null) beforeTrial = mutable.value
+        update(change)
+    }
+
+    /** Returns false when no zoom was being tried any more. */
+    fun endZoomTrial(keep: Boolean): Boolean {
+        synchronized(this) {
+            val before = beforeTrial ?: return false
+            beforeTrial = null
+            update { if (keep) it else it.withZoomOf(before) }
+            return true
+        }
+    }
+
     fun update(change: (Effects) -> Effects) = synchronized(this) {
         val next = change(mutable.value)
+        // Zooming out needs no confirmation.
+        if (next.zoomPercent == 0) beforeTrial = null
+        val saved = next.withZoomOf(beforeTrial ?: next)
         prefs.edit {
             putInt(DARK, next.darkPercent)
             putInt(WHITE, next.whitePercent)
@@ -54,9 +77,9 @@ class EffectsStore private constructor(context: Context) {
             putFloat(GREEN, next.color.green)
             putFloat(BLUE, next.color.blue)
             putFloat(MIRROR_SATURATION, next.mirrorSaturation)
-            putInt(ZOOM, next.zoomPercent)
-            putFloat(SHIFT_X, next.shiftX)
-            putFloat(SHIFT_Y, next.shiftY)
+            putInt(ZOOM, saved.zoomPercent)
+            putFloat(SHIFT_X, saved.shiftX)
+            putFloat(SHIFT_Y, saved.shiftY)
             putInt(UNLOCK_KEY, next.unlockKey)
             putStringSet(SEEN_KEYS, next.seenKeys.map { it.toString() }.toSet())
             putBoolean(BUTTON, next.floatingButton)
@@ -108,7 +131,8 @@ class EffectsStore private constructor(context: Context) {
         private var instance: EffectsStore? = null
 
         fun of(context: Context): EffectsStore = instance ?: synchronized(this) {
-            instance ?: EffectsStore(context.applicationContext).also { instance = it }
+            instance ?: EffectsStore(context.applicationContext.getSharedPreferences("effects", Context.MODE_PRIVATE))
+                .also { instance = it }
         }
     }
 }

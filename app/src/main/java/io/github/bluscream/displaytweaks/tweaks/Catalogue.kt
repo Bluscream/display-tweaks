@@ -54,6 +54,25 @@ data class Combination(
     override fun read(stored: Map<SettingKey, String>) = keys.joinToString(",") { stored[it].orEmpty() }
 }
 
+/**
+ * Any number of [options] at once, stored as a list with commas. [options] maps the text on the button to the entry.
+ * Entries that were stored elsewhere and have no button are kept.
+ */
+data class Several(
+    @param:StringRes override val label: Int,
+    val key: SettingKey,
+    override val default: String,
+    val options: List<Pair<String, String>>,
+) : Tweak {
+    override val keys get() = listOf(key)
+
+    fun entries(value: String): List<String> = value.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+
+    /** [value] with [entry] added, or removed if it was there. */
+    fun switched(value: String, entry: String): String =
+        entries(value).let { if (entry in it) it - entry else it + entry }.joinToString(",")
+}
+
 private fun global(name: String) = SettingKey("global", name)
 private fun secure(name: String) = SettingKey("secure", name)
 private fun system(name: String) = SettingKey("system", name)
@@ -104,6 +123,16 @@ private val SCREEN_TWEAKS = listOf(
         listOf(global("window_animation_scale"), global("transition_animation_scale"), global("animator_duration_scale")),
         "1", listOf("Off" to "0", "0.5×" to "0.5", "1×" to "1", "1.5×" to "1.5", "2×" to "2"),
     ),
+    Toggle(R.string.tweak_seconds, secure("clock_seconds"), "0"),
+    // What Android hides by itself while the key is missing.
+    Several(
+        R.string.tweak_icons, secure("icon_blacklist"), "rotate,headset",
+        listOf(
+            "Rotation" to "rotate", "Headset" to "headset", "Volume" to "volume", "Alarm" to "alarm_clock",
+            "Bluetooth" to "bluetooth", "NFC" to "nfc", "VPN" to "vpn", "Location" to "location", "Cast" to "cast",
+            "Hotspot" to "hotspot", "Do not disturb" to "zen", "Wi-Fi" to "wifi", "Mobile" to "mobile",
+        ),
+    ),
     Toggle(R.string.tweak_blur, global("disable_window_blurs"), "0", on = "0", off = "1"),
 )
 
@@ -127,10 +156,28 @@ private val NOTIFICATION_TWEAKS = listOf(
     ),
 )
 
+private val SOUND_TWEAKS = listOf(
+    Toggle(R.string.tweak_mono, system("master_mono"), "0"),
+    Choice(
+        R.string.tweak_balance, listOf(system("master_balance")), "0.0",
+        listOf("Left" to "-1.0", "More left" to "-0.5", "Centre" to "0.0", "More right" to "0.5", "Right" to "1.0"),
+    ),
+    Toggle(R.string.tweak_charging_sound, secure("charging_sounds_enabled"), "1"),
+    Toggle(R.string.tweak_charging_vibration, secure("charging_vibration_enabled"), "1"),
+)
+
 private val POWER_TWEAKS = listOf(
     Choice(
         R.string.tweak_saver_level, listOf(global("low_power_trigger_level")), "0",
         listOf("Never" to "0", "10%" to "10", "15%" to "15", "20%" to "20", "30%" to "30"),
+    ),
+    Choice(
+        R.string.tweak_saver_limits, listOf(global("battery_saver_constants")), "",
+        listOf(
+            "Everything" to "",
+            "Not animations and vibration" to "disable_animation=false,disable_vibration=false",
+            "Also not the colours" to "disable_animation=false,disable_vibration=false,enable_night_mode=false",
+        ),
     ),
     Choice(
         R.string.tweak_airplane, listOf(global("airplane_mode_radios")), ALL_RADIOS,
@@ -157,6 +204,7 @@ val TWEAK_SECTIONS: List<Pair<Int, List<Tweak>>> = listOf(
     R.string.tweaks_screen to SCREEN_TWEAKS,
     R.string.tweaks_touch to TOUCH_TWEAKS,
     R.string.tweaks_notifications to NOTIFICATION_TWEAKS,
+    R.string.tweaks_sound to SOUND_TWEAKS,
     R.string.tweaks_power to POWER_TWEAKS,
     R.string.tweaks_apps to APP_TWEAKS,
 )
