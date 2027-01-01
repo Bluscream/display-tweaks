@@ -3,7 +3,6 @@ package io.github.bluscream.displaytweaks.automation
 import android.content.Context
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.color.SaturationController
-import io.github.bluscream.displaytweaks.display.DisplayController
 import io.github.bluscream.displaytweaks.light.LightController
 import io.github.bluscream.displaytweaks.light.LightKeys
 import io.github.bluscream.displaytweaks.light.brightnessSetting
@@ -15,19 +14,48 @@ import io.github.bluscream.displaytweaks.overlay.MAX_WHITE_PERCENT
 import io.github.bluscream.displaytweaks.panic.Panic
 import io.github.bluscream.displaytweaks.privacy.PrivacyController
 import io.github.bluscream.displaytweaks.privilege.Privileges
+import io.github.bluscream.displaytweaks.safety.Guard
+import io.github.bluscream.displaytweaks.safety.Safeguard
 import io.github.bluscream.displaytweaks.settings.SystemSettings
+import io.github.bluscream.displaytweaks.vr.Headset
+
+/** With "true", a command that can make the screen unusable asks whether to keep it, and goes back without an answer. */
+private const val CONFIRM = "confirm"
 
 /** Carries out a [Command] that was already allowed. Blocks on shell commands. */
 class CommandRunner(private val context: Context) {
     private val store = EffectsStore.of(context)
     private val settings = SystemSettings(context)
+    private val safeguard = Safeguard.of(context)
     private val light = LightController(settings)
 
     /** [extra] looks up a value sent along with the command. Returns the errors. */
-    fun run(command: Command, liftPrivacy: Boolean, extra: (String) -> String?): List<String> = when (command) {
+    fun run(command: Command, liftPrivacy: Boolean, extra: (String) -> String?): List<String> {
+        val kind = command.guard?.takeIf { extra(CONFIRM).toBoolean() }
+        // Refused rather than made for good: the sender counts on it going back.
+        if (kind != null && !mayAsk()) return listOf("$CONFIRM needs the overlay service, and doesn't work on a headset.")
+        // Whoever sends commands can't see a question on the screen, so an open one is answered with "no" first.
+        if (kind == null) return safeguard.revert() + carryOut(command, liftPrivacy, extra)
+        return listOfNotNull(safeguard.tryOut(kind) { carryOut(command, liftPrivacy, extra).joinToString(" ").ifEmpty { null } })
+    }
+
+    /** Without the service there is nothing to ask with while another app is open. */
+    private fun mayAsk() = EffectsService.status.value.running && Headset.of(context) == null
+
+    private val Command.guard
+        get() = when (this) {
+            Command.BRIGHTNESS -> Guard.BRIGHTNESS
+            Command.EXTRA_DIM -> Guard.EXTRA_DIM
+            Command.DARK_OVERLAY, Command.WHITE_OVERLAY -> Guard.TINT
+            Command.COLORS -> Guard.COLOR.takeIf { Privileges.hasRoot() }
+            else -> null
+        }
+
+    private fun carryOut(command: Command, liftPrivacy: Boolean, extra: (String) -> String?): List<String> = when (command) {
         Command.PANIC -> Panic(context).run(liftPrivacy)
         Command.UNLOCK_TOUCHES -> none { EffectsService.unlockTouches() }
-        Command.UNDO_DISPLAY -> none { DisplayController(context).revert() }
+        // Done already, before any command.
+        Command.UNDO_DISPLAY -> emptyList()
         Command.LOCK_TOUCHES ->
             if (EffectsService.lockTouches()) emptyList() else listOf("The overlay service isn't running.")
         Command.NIGHT_MODE -> {

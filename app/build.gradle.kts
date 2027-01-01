@@ -15,8 +15,8 @@ android {
         applicationId = "io.github.bluscream.displaytweaks"
         minSdk = 31 // Extra Dim and the camera/microphone toggles exist from Android 12
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
 
     // Release key from keystore.properties (storeFile, storePassword, keyAlias, keyPassword), kept out of git.

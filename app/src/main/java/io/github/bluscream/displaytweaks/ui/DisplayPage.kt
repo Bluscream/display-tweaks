@@ -171,11 +171,11 @@ private fun SizeAndDensity(display: DisplayState, model: MainViewModel) {
     }
     if (problem != null) Text(problem, color = MaterialTheme.colorScheme.error)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { model.tryOut(wanted) }, enabled = problem == null && wanted != display.overrides) {
+        Button(onClick = { model.setScreen(wanted) }, enabled = problem == null && wanted != display.overrides) {
             Text(stringResource(R.string.try_out))
         }
         OutlinedButton(
-            onClick = { model.tryOut(Overrides(null, null)) },
+            onClick = { model.setScreen(Overrides(null, null)) },
             enabled = display.overrides != Overrides(null, null),
         ) { Text(stringResource(R.string.reset)) }
     }

@@ -1,5 +1,6 @@
 package io.github.bluscream.displaytweaks.display
 
+import io.github.bluscream.displaytweaks.safety.revertScript
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -8,6 +9,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+
+private const val TIMER_SECONDS = 4
 
 class OverridesTest {
     @get:Rule
@@ -38,21 +41,22 @@ class OverridesTest {
             writeText("#!/bin/sh\necho \"\$@\" >> ${log.path}\n")
             setExecutable(true)
         }
-        val script = revertScript(restoreCommand(Overrides(phone, null)), marker.path, "abc", 1)
+        val script = revertScript(restoreCommand(Overrides(phone, null)), marker.path, "abc", TIMER_SECONDS)
         val process = ProcessBuilder("sh", "-c", script)
             .apply { environment()["PATH"] = folder.root.path + ":" + System.getenv("PATH") }
             .start()
         // Like the app: if the timer held this pipe open, the change would only be applied after its own revert.
         assertEquals("", process.inputStream.bufferedReader().use { it.readText() })
+        // On a busy machine the timer could be over before the test has done anything.
+        assertEquals("abc\n", marker.readText())
         whileWaiting(marker)
-        Thread.sleep(2000)
+        Thread.sleep((TIMER_SECONDS + 2) * 1000L)
         return log.readText()
     }
 
     @Test
     fun `an unconfirmed change is reverted`() {
         val log = runScript { marker ->
-            assertEquals("abc\n", marker.readText())
             // The script removes the marker last; a busy machine can take far longer than the timer.
             val deadline = System.nanoTime() + 20_000_000_000
             while (marker.exists() && System.nanoTime() < deadline) Thread.sleep(50)

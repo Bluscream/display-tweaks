@@ -22,6 +22,8 @@ data class Effects(
     val shiftY: Float = 0f,
     /** Key code that ends the touch lock when held, or 0 for none. */
     val unlockKey: Int = 0,
+    /** The last key that unlocked the touch lock. */
+    val provenKey: Int = 0,
     /** Hardware keys that were pressed at least once. */
     val seenKeys: Set<Int> = emptySet(),
     val floatingButton: Boolean = true,
@@ -29,10 +31,8 @@ data class Effects(
 ) {
     val scale get() = 1 + zoomPercent / 100f
 
-    fun withZoomOf(other: Effects) = copy(zoomPercent = other.zoomPercent, shiftX = other.shiftX, shiftY = other.shiftY)
-
-    /** Without a key the button is the only way out, so it can't be turned off. */
-    val showsButton get() = floatingButton || unlockKey == 0
+    /** Without a key that has worked, the button is the only sure way out, so it can't be turned off. */
+    val showsButton get() = floatingButton || unlockKey == 0 || unlockKey != provenKey
 }
 
 /** Above this the screen would be too dark to find the slider again. */
@@ -44,29 +44,16 @@ class EffectsStore internal constructor(private val prefs: SharedPreferences) {
     private val mutable = MutableStateFlow(load())
     val effects = mutable.asStateFlow()
 
-    /** The zoom to go back to while another one is being tried. That one isn't saved until it is confirmed. */
-    private var beforeTrial: Effects? = null
+    /** Shows a [change] without saving it, while a finger still moves a slider. */
+    fun preview(change: (Effects) -> Effects) = synchronized(this) { mutable.value = change(mutable.value) }
 
-    fun tryZoom(change: (Effects) -> Effects) = synchronized(this) {
-        if (beforeTrial == null) beforeTrial = mutable.value
-        update(change)
-    }
+    fun endPreview() = synchronized(this) { mutable.value = load() }
 
-    /** Returns false when no zoom was being tried any more. */
-    fun endZoomTrial(keep: Boolean): Boolean {
-        synchronized(this) {
-            val before = beforeTrial ?: return false
-            beforeTrial = null
-            update { if (keep) it else it.withZoomOf(before) }
-            return true
-        }
-    }
+    /** What the next start of the app would show. */
+    fun saved(): Effects = load()
 
     fun update(change: (Effects) -> Effects) = synchronized(this) {
         val next = change(mutable.value)
-        // Zooming out needs no confirmation.
-        if (next.zoomPercent == 0) beforeTrial = null
-        val saved = next.withZoomOf(beforeTrial ?: next)
         prefs.edit {
             putInt(DARK, next.darkPercent)
             putInt(WHITE, next.whitePercent)
@@ -77,10 +64,11 @@ class EffectsStore internal constructor(private val prefs: SharedPreferences) {
             putFloat(GREEN, next.color.green)
             putFloat(BLUE, next.color.blue)
             putFloat(MIRROR_SATURATION, next.mirrorSaturation)
-            putInt(ZOOM, saved.zoomPercent)
-            putFloat(SHIFT_X, saved.shiftX)
-            putFloat(SHIFT_Y, saved.shiftY)
+            putInt(ZOOM, next.zoomPercent)
+            putFloat(SHIFT_X, next.shiftX)
+            putFloat(SHIFT_Y, next.shiftY)
             putInt(UNLOCK_KEY, next.unlockKey)
+            putInt(PROVEN_KEY, next.provenKey)
             putStringSet(SEEN_KEYS, next.seenKeys.map { it.toString() }.toSet())
             putBoolean(BUTTON, next.floatingButton)
             putString(AT_TIMEOUT, next.atTimeout.name)
@@ -104,6 +92,7 @@ class EffectsStore internal constructor(private val prefs: SharedPreferences) {
         shiftX = prefs.getFloat(SHIFT_X, 0f).coerceIn(-1f, 1f),
         shiftY = prefs.getFloat(SHIFT_Y, 0f).coerceIn(-1f, 1f),
         unlockKey = prefs.getInt(UNLOCK_KEY, 0),
+        provenKey = prefs.getInt(PROVEN_KEY, 0),
         seenKeys = prefs.getStringSet(SEEN_KEYS, null).orEmpty().mapNotNull { it.toIntOrNull() }.toSet(),
         floatingButton = prefs.getBoolean(BUTTON, true),
         atTimeout = AtTimeout.entries.firstOrNull { it.name == prefs.getString(AT_TIMEOUT, null) } ?: AtTimeout.DIM,
@@ -123,6 +112,7 @@ class EffectsStore internal constructor(private val prefs: SharedPreferences) {
         private const val SHIFT_X = "shift_x"
         private const val SHIFT_Y = "shift_y"
         private const val UNLOCK_KEY = "unlock_key"
+        private const val PROVEN_KEY = "proven_key"
         private const val SEEN_KEYS = "seen_keys"
         private const val BUTTON = "button"
         private const val AT_TIMEOUT = "at_timeout"

@@ -22,8 +22,8 @@
     <string name="refresh_rate">Refresh rate</string>
     <string name="single_rate">This panel only runs at %1$d Hz, so there is nothing to choose.</string>
     <string name="several_rates">This panel can run at %1$s Hz. Choosing one is not built yet.</string>
-    <string name="keep_title">Keep this display setting?</string>
-    <string name="keep_text">It goes back to the previous one in %1$d s.</string>
+    <string name="keep_title">Can you see and use the screen?</string>
+    <string name="keep_text">Without an answer, the change is undone in %1$d s.</string>
     <string name="keep">Keep</string>
     <string name="undo">Undo</string>
 
@@ -96,6 +96,7 @@
     <string name="press_key">Press the key you want…</string>
     <string name="clear_key">Clear</string>
     <string name="floating_button">Floating button</string>
+    <string name="floating_button_until">The button stays until your key has unlocked the screen once, so you can\'t lock yourself out.</string>
     <string name="floating_button_required">Always on while no key is chosen.</string>
     <string name="at_timeout">At the display timeout</string>
     <string name="timeout_keep">Keep brightness</string>

@@ -1,7 +1,9 @@
 package io.github.bluscream.displaytweaks.display
 
+import android.content.Context
+import android.hardware.display.DisplayManager
+import android.view.Display
 import io.github.bluscream.displaytweaks.privilege.Privileges
-import java.util.UUID
 
 /** Black borders in pixels, seen with the device held in its natural orientation. */
 data class Borders(val left: Int = 0, val top: Int = 0, val right: Int = 0, val bottom: Int = 0) {
@@ -51,36 +53,16 @@ fun bordersCommand(borders: Borders, panel: ScreenSize): String = if (borders.is
  * Underscan: shrinks the picture and leaves black borders. Android removed `wm overscan` in version 11, but it
  * can still mask the edges of a panel to hide a notch, and touches keep matching the picture. Needs root.
  */
-class UnderscanController : Trial {
-    private var previous: Pair<Borders, ScreenSize>? = null
-
+class UnderscanController {
     fun read(): Borders {
         val masked = lookup("bool/config_maskMainBuiltInDisplayCutout") == "true"
         return if (masked) parseBorders(lookup("string/config_mainBuiltInDisplayCutout")) else Borders()
     }
 
-    /** Returns an error, or null when the change waits for confirmation. */
-    fun tryOut(wanted: Borders, panel: ScreenSize): String? {
-        val before = read()
-        val restore = bordersCommand(before, panel)
-        val timer = shell(revertScript(restore, MARKER, UUID.randomUUID().toString(), CONFIRM_SECONDS))
-        if (!timer.ok) return "The revert timer can't be started: ${timer.output}"
-        previous = before to panel
+    /** Returns an error, or null on success. */
+    fun set(wanted: Borders, panel: ScreenSize): String? {
         val result = shell(bordersCommand(wanted, panel))
-        if (read() == wanted) return null
-        revert()
-        return "Android didn't accept the borders. ${result.output.lineSequence().firstOrNull().orEmpty()}"
-    }
-
-    override fun confirm(): Boolean {
-        previous = null
-        return shell("rm $MARKER").ok
-    }
-
-    override fun revert() {
-        previous?.let { (borders, panel) -> shell(bordersCommand(borders, panel)) }
-        shell("rm -f $MARKER")
-        previous = null
+        return if (read() == wanted) null else "Android didn't accept the borders. ${result.output.lineSequence().firstOrNull().orEmpty()}"
     }
 
     fun reset() {
@@ -90,8 +72,8 @@ class UnderscanController : Trial {
     private fun lookup(resource: String) = shell("cmd overlay lookup android android:$resource").output
 
     private fun shell(script: String) = Privileges.execAsRoot(listOf("sh", "-c", script))
-
-    private companion object {
-        const val MARKER = "/data/local/tmp/displaytweaks.borders"
-    }
 }
+
+/** The panel's own size, whatever size is set. */
+fun panelSize(context: Context): ScreenSize =
+    context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).mode.run { ScreenSize(physicalWidth, physicalHeight) }

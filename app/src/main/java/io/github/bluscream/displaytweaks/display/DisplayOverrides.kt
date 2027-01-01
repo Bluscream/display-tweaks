@@ -51,11 +51,3 @@ fun densityCommand(density: Int?) = listOf("wm", "density", density?.toString() 
 
 fun restoreCommand(previous: Overrides) =
     (sizeCommand(previous.size) + ";" + densityCommand(previous.density)).joinToString(" ")
-
-/** Runs in its own session after [seconds] and runs [restore], unless [marker] is gone or was replaced. */
-fun revertScript(restore: String, marker: String, token: String, seconds: Int): String {
-    val check = "[ \"\$(cat $marker 2>/dev/null)\" = $token ]"
-    // Not `echo && setsid &`: that backgrounds a subshell which keeps the caller's pipe open until the timer ends.
-    return "echo $token > $marker || exit 1; setsid sh -c 'sleep $seconds; if $check; then $restore; rm -f $marker; fi' " +
-        "</dev/null >/dev/null 2>&1 &"
-}

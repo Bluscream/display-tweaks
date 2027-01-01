@@ -73,10 +73,12 @@ Requires Android 12 (API 31) or newer.
 
 ## Features
 
-- **Resolution and density**, undone after a few seconds unless you confirm, even if the app is closed or the device restarts.
+- **Nothing locks you out:** a change that could make the screen unusable asks *Can you see and use the screen?* and is undone
+  after 15 seconds without an answer, also if the app crashes, the screen turns off or the device restarts.
+- **Resolution and density** of the screen.
 - **Brightness** from below the minimum (Extra Dim, dark overlay) to above the maximum (colour boost, white overlay).
 - **Saturation** from 0 to 200 %, also without root. Contrast and colour channels with root.
-- **Zoom (overscan)** to hide a damaged edge. It goes back by itself unless you keep it. Not on headsets, where it would move windows out of view.
+- **Zoom (overscan)** to hide a damaged edge. Not on headsets, where it would move windows out of view.
 - **Rotation** for every app, including ones that refuse to turn.
 - **Night mode** in one tap: dark theme, night light, Extra Dim, Do Not Disturb, and torch and LEDs kept off.
 - **Touch lock** for videos, cleaning the screen or small children.
@@ -106,6 +108,18 @@ Requires Android 12 (API 31) or newer.
 
 It can also see which apps are installed, for the Apps page, and use the network, only for the broker you enter. Nothing else
 leaves the device. Notifications show a running connection and apps that a shortcut thawed.
+
+### Changes that ask
+
+Resolution, density, borders, zoom, a fixed rotation, letting Android ignore the rotation apps ask for, inverted colours, strong
+colours and overlays, and anything that leaves the picture almost black. Everything else applies at once, and so does going
+back to normal.
+
+- Only **Keep** keeps a change. Changing the value again starts the time again and still goes back to what you kept last.
+- After a restart, screen size, density, inverted colours, Extra Dim and the app's own overlays go back by themselves. Rotation,
+  brightness and borders go back as soon as Shizuku or root is available again.
+- A touch lock that only opens with a key shows its button until that key has worked once.
+- Not covered: render resolution and refresh rate on a Quest, because they only affect the next game you start.
 
 ### Saturation without root
 
@@ -189,6 +203,11 @@ Send broadcasts to `io.github.bluscream.displaytweaks/.automation.CommandReceive
 | `BLOCK` | `what`: `sensors`, `camera`, `microphone`, `location`; `on` | yes |
 
 Send the token from Settings as the extra `token`.
+
+Commands apply at once and without a question, because nobody may be there to answer. With the extra `confirm` set to `true`,
+`BRIGHTNESS`, `EXTRA_DIM`, both overlays and, with root, `COLORS` ask on the screen and go back after 15 seconds without an
+answer. That needs the overlay service and is refused on headsets. Every other command first undoes a change that still waits
+for an answer; `UNDO_DISPLAY` does only that.
 
 ```sh
 am broadcast -n io.github.bluscream.displaytweaks/.automation.CommandReceiver \

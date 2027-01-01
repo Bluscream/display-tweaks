@@ -20,6 +20,7 @@ import io.github.bluscream.displaytweaks.R
 import io.github.bluscream.displaytweaks.apps.InstalledApps
 import io.github.bluscream.displaytweaks.night.NightMode
 import io.github.bluscream.displaytweaks.overlay.EffectsStore
+import io.github.bluscream.displaytweaks.safety.Safeguard
 import io.github.bluscream.displaytweaks.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -198,6 +199,8 @@ class MqttService : Service() {
             }
             val entity = entities[topic.removePrefix("$base/").removeSuffix("/set")] ?: return
             try {
+                // Home Assistant can't answer the question on the screen, so its command starts from what was confirmed.
+                Safeguard.of(this@MqttService).revert()
                 entity.command(payload)?.let { Log.w(TAG, "${entity.id}: $it") }
             } catch (e: RuntimeException) {
                 // Whatever a command runs into, a message from the network must not end the app.

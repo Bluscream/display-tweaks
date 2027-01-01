@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.database.ContentObserver
 import android.graphics.Color
 import android.os.Handler
@@ -31,6 +32,7 @@ import io.github.bluscream.displaytweaks.panic.BootGuard
 import io.github.bluscream.displaytweaks.panic.KeyChord
 import io.github.bluscream.displaytweaks.panic.Panic
 import io.github.bluscream.displaytweaks.privilege.Privileges
+import io.github.bluscream.displaytweaks.safety.Safeguard
 import io.github.bluscream.displaytweaks.tasker.QueryReceiver
 import io.github.bluscream.displaytweaks.vr.Headset
 import kotlinx.coroutines.CoroutineScope
@@ -58,13 +60,20 @@ class EffectsService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val windows by lazy { getSystemService(WindowManager::class.java) }
     private val store by lazy { EffectsStore.of(this) }
-    private val lock by lazy { TouchLock(this, onEnd = { mutableStatus.update { it.copy(locked = false) } }) }
+    private val lock by lazy { TouchLock(this, onKeyWorked = { key -> store.update { it.copy(provenKey = key) } }, onEnd = { mutableStatus.update { it.copy(locked = false) } }) }
     private val night by lazy { NightMode.of(this) }
     private val torch by lazy {
         TorchGuard(this) { night.state.value.run { active && NightPart.TORCH_OFF in parts } }
     }
     private val zoom by lazy { Zoom(this) { pinned -> mutableStatus.update { it.copy(zoomPinned = pinned) } } }
     private val mirror by lazy { MirrorFilter(this) }
+    private val prompt by lazy {
+        KeepPrompt(
+            this,
+            onKeep = { Safeguard.inBackground(this) { if (keep()) emptyList() else listOf("Too late, the change was already undone.") } },
+            onUndo = { Safeguard.inBackground(this) { revert() } },
+        )
+    }
     private var tint: View? = null
     private var connected = false
     private var reapply: Job? = null
@@ -86,6 +95,8 @@ class EffectsService : AccessibilityService() {
 
     override fun onServiceConnected() {
         connected = true
+        // After a restart, Android may start the service before it tells the app about the unlock.
+        Safeguard.of(this).restoreAtStart()
         BootGuard(this).finishPanic()
         mutableStatus.value = Status(running = true)
         LightKeys.COLOR_TRANSFORMS.forEach {
@@ -99,6 +110,13 @@ class EffectsService : AccessibilityService() {
         // A headset shows apps as windows in a room, and the magnifier moves them out of view.
         if (Headset.of(this) == null) scope.launch { store.effects.collect(zoom::set) }
         else store.update { it.copy(zoomPercent = 0, shiftX = 0f, shiftY = 0f) }
+        // On a headset, nothing shows windows of a service. The app asks by itself there.
+        if (Headset.of(this) == null) {
+            scope.launch { Safeguard.of(this@EffectsService).secondsLeft.collect(prompt::show) }
+            scope.launch {
+                combine(store.effects, status) { effects, status -> hiddenEdges(effects, status.zoomPinned) }.collect(prompt::setHidden)
+            }
+        }
         Shizuku.addBinderReceivedListenerSticky(shizukuStarted)
         scope.launch(Dispatchers.IO) {
             combine(store.effects.map { it.mirrorSaturation }.distinctUntilChanged(), shizukuStarts) { saturation, _ -> saturation }
@@ -133,6 +151,7 @@ class EffectsService : AccessibilityService() {
         lock.end()
         tint?.let(windows::removeView)
         scope.cancel()
+        prompt.hide()
         mirror.stop()
         super.onDestroy()
     }
@@ -176,6 +195,12 @@ class EffectsService : AccessibilityService() {
         performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
         lock.start(store.effects.value)
         mutableStatus.update { it.copy(locked = true) }
+        prompt.rebuild()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        prompt.rebuild()
     }
 
     private fun showTint(effects: Effects) {
@@ -192,6 +217,8 @@ class EffectsService : AccessibilityService() {
             windows.addView(it, overlayParams(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE))
             tint = it
+            // The newest window is on top, and this must not darken the question.
+            prompt.rebuild()
         }
         view.setBackgroundColor(color)
     }

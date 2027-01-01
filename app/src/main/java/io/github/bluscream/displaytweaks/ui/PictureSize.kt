@@ -49,10 +49,10 @@ fun Underscan(borders: Borders, hasRoot: Boolean, model: MainViewModel) = Sectio
         Border(R.string.border_bottom, draft.bottom, tallest) { draft = draft.copy(bottom = it) }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { model.tryBorders(draft, panel) }, enabled = draft != borders) {
+        Button(onClick = { model.setBorders(draft, panel) }, enabled = draft != borders) {
             Text(stringResource(R.string.try_out))
         }
-        OutlinedButton(onClick = { model.tryBorders(Borders(), panel) }, enabled = !borders.isNone) {
+        OutlinedButton(onClick = { model.setBorders(Borders(), panel) }, enabled = !borders.isNone) {
             Text(stringResource(R.string.reset))
         }
     }

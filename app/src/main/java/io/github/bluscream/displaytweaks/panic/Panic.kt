@@ -20,6 +20,7 @@ import io.github.bluscream.displaytweaks.overlay.ZoomFrame
 import io.github.bluscream.displaytweaks.privacy.PolicyController
 import io.github.bluscream.displaytweaks.privacy.PrivacyController
 import io.github.bluscream.displaytweaks.privilege.Privileges
+import io.github.bluscream.displaytweaks.safety.Safeguard
 import io.github.bluscream.displaytweaks.settings.SystemSettings
 import io.github.bluscream.displaytweaks.tweaks.PRIVACY_TWEAKS
 import io.github.bluscream.displaytweaks.vr.VrController
@@ -50,11 +51,12 @@ class Panic(private val context: Context) {
 
     /** Puts back everything this app changed, for a panic or before it is uninstalled. */
     fun restore(liftPrivacy: Boolean): List<String> {
-        clearOverlays(context)
-        DisplayController(context).run {
+        Safeguard.of(context).run {
             revert()
-            resetToPanel()
+            forgetAll()
         }
+        clearOverlays(context)
+        DisplayController().resetToPanel()
         ZoomFrame(settings).restore()
         RotationController(context, settings).restore()
         val errors = NightMode.of(context).set(false).toMutableList()

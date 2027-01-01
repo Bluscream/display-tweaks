@@ -44,11 +44,13 @@ fun LockPage(effects: Effects, service: EffectsService.Status, model: MainViewMo
                 Text(stringResource(R.string.clear_key))
             }
         }
-        SwitchRow(stringResource(R.string.floating_button), effects.showsButton, enabled = effects.unlockKey != 0) {
+        SwitchRow(stringResource(R.string.floating_button), effects.floatingButton || effects.unlockKey == 0, enabled = effects.unlockKey != 0) {
             model.changeEffects { copy(floatingButton = it) }
         }
         if (effects.unlockKey == 0) {
             Text(stringResource(R.string.floating_button_required), style = MaterialTheme.typography.bodySmall)
+        } else if (!effects.floatingButton && effects.showsButton) {
+            Text(stringResource(R.string.floating_button_until), style = MaterialTheme.typography.bodySmall)
         }
     }
     Section(stringResource(R.string.at_timeout)) {

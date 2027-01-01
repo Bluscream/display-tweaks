@@ -71,6 +71,12 @@ class MainActivity : ComponentActivity() {
         MqttService.update(this)
     }
 
+    override fun onStop() {
+        super.onStop()
+        // A slider that was let go outside of the app.
+        model.endPreview()
+    }
+
     /** Not when it starts: a prompt over the app, such as Dhizuku's, only pauses it. */
     override fun onResume() {
         super.onResume()
@@ -175,5 +181,6 @@ private fun AppRoot(model: MainViewModel) {
             }
         }
     }
-    state.secondsLeft?.let { ConfirmDialog(it, visible, onKeep = model::confirm, onUndo = model::undo) }
+    // Otherwise the service asks, above its own overlays and also outside of the app.
+    if (!service.running || state.vr != null) state.secondsLeft?.let { ConfirmDialog(it, visible, onKeep = model::confirm, onUndo = model::undo) }
 }

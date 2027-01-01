@@ -25,16 +25,15 @@ import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.color.SaturationController
 import io.github.bluscream.displaytweaks.display.Borders
-import io.github.bluscream.displaytweaks.display.CONFIRM_SECONDS
 import io.github.bluscream.displaytweaks.display.DisplayController
 import io.github.bluscream.displaytweaks.display.DisplayState
 import io.github.bluscream.displaytweaks.display.Rotation
 import io.github.bluscream.displaytweaks.display.RotationController
 import io.github.bluscream.displaytweaks.display.Overrides
 import io.github.bluscream.displaytweaks.display.ScreenSize
-import io.github.bluscream.displaytweaks.display.Trial
 import io.github.bluscream.displaytweaks.display.UnderscanController
 import io.github.bluscream.displaytweaks.light.LightController
+import io.github.bluscream.displaytweaks.light.LightKeys
 import io.github.bluscream.displaytweaks.light.LightState
 import io.github.bluscream.displaytweaks.light.setPreset
 import io.github.bluscream.displaytweaks.light.withPreset
@@ -47,7 +46,6 @@ import io.github.bluscream.displaytweaks.overlay.Effects
 import io.github.bluscream.displaytweaks.overlay.EffectsStore
 import io.github.bluscream.displaytweaks.overlay.ServiceAccess
 import io.github.bluscream.displaytweaks.overlay.ZoomFrame
-import io.github.bluscream.displaytweaks.overlay.ZoomTrial
 import io.github.bluscream.displaytweaks.panic.Panic
 import io.github.bluscream.displaytweaks.power.PowerMenuService
 import io.github.bluscream.displaytweaks.privacy.Policy
@@ -59,6 +57,12 @@ import io.github.bluscream.displaytweaks.privilege.DhizukuAccess
 import io.github.bluscream.displaytweaks.privilege.Privileges
 import io.github.bluscream.displaytweaks.privilege.ShizukuBackend
 import io.github.bluscream.displaytweaks.privilege.SuBackend
+import io.github.bluscream.displaytweaks.safety.Guard
+import io.github.bluscream.displaytweaks.safety.Safeguard
+import io.github.bluscream.displaytweaks.safety.isRisky
+import io.github.bluscream.displaytweaks.safety.isTooDark
+import io.github.bluscream.displaytweaks.safety.isTooWhite
+import io.github.bluscream.displaytweaks.safety.visibleLight
 import io.github.bluscream.displaytweaks.settings.SettingKey
 import io.github.bluscream.displaytweaks.settings.SystemSettings
 import io.github.bluscream.displaytweaks.tweaks.NAVIGATION_MODE
@@ -71,7 +75,6 @@ import io.github.bluscream.displaytweaks.vr.VrController
 import io.github.bluscream.displaytweaks.vr.VrShortcut
 import io.github.bluscream.displaytweaks.vr.VrState
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -140,9 +143,9 @@ private val TWEAK_KEYS = (PRIVACY_TWEAKS + TWEAKS).flatMap { it.keys } + NAVIGAT
 private const val FRAME_MILLIS = 700L
 
 class MainViewModel(private val app: Application) : AndroidViewModel(app) {
-    private val controller = DisplayController(app)
+    private val controller = DisplayController()
+    private val safeguard = Safeguard.of(app)
     private val underscan = UnderscanController()
-    private var trial: Trial = controller
     private val settings = SystemSettings(app)
     private val zoomFrame = ZoomFrame(settings)
     private val rotation = RotationController(app, settings)
@@ -164,7 +167,6 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     val mqtt = mqttStore.settings
     private val store = EffectsStore.of(app)
     val effects = store.effects
-    private val zoomTrial = ZoomTrial(store)
     private val guard = AdbGuardStore.of(app)
     val adbGuard = guard.settings
     private val wifi = Wifi(app)
@@ -177,7 +179,6 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** Commands run one at a time, so that a refresh never sees a half-applied change. */
     private val commands = Mutex()
-    private var countdown: Job? = null
 
     private val shizukuStarted = Shizuku.OnBinderReceivedListener { refresh() }
     private val shizukuStopped = Shizuku.OnBinderDeadListener { refresh() }
@@ -189,10 +190,11 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         Shizuku.addRequestPermissionResultListener(shizukuAnswered)
         viewModelScope.launch { CommandReceiver.finished.collect { refresh() } }
         viewModelScope.launch { MqttService.changed.collect { refresh() } }
-        // The app was closed while a change waited: the timer may have run, but only a revert is certain.
-        if (controller.hasPendingChange) {
-            run {
-                if (Privileges.active() != null) controller.revert()
+        viewModelScope.launch {
+            safeguard.secondsLeft.collect { seconds ->
+                val ended = seconds == null && state.value.secondsLeft != null
+                mutableState.update { it.copy(secondsLeft = seconds) }
+                if (ended) refresh()
             }
         }
     }
@@ -220,33 +222,25 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         if (!result.ok) show(result.output)
     }
 
-    fun tryOut(wanted: Overrides) = run {
-        val error = controller.tryOut(wanted)
-        if (error != null) show(error) else startCountdown(controller)
+    /**
+     * A [change] of the kind [id] that goes back by itself if it [isRisky] and nobody confirms it. One that [isNeutral]
+     * is how every device starts, and ends the question.
+     */
+    private fun guarded(id: String, isRisky: Boolean, isNeutral: Boolean = !isRisky, change: () -> String?) = run {
+        (if (isRisky) safeguard.tryOut(id, change) else safeguard.direct(id, isNeutral, change))?.let(::show)
     }
 
-    fun tryBorders(wanted: Borders, panel: ScreenSize) = run {
-        val error = underscan.tryOut(wanted, panel)
-        if (error != null) show(error) else startCountdown(underscan)
-    }
+    fun setScreen(wanted: Overrides) = guarded(Guard.SCREEN, wanted != Overrides(null, null)) { controller.set(wanted) }
+
+    fun setBorders(wanted: Borders, panel: ScreenSize) = guarded(Guard.BORDERS, !wanted.isNone) { underscan.set(wanted, panel) }
 
     fun confirm() {
-        stopCountdown()
-        // At once: behind other commands it could come too late, and it runs none itself.
-        if (trial === zoomTrial) keepTrial() else run(::keepTrial)
-    }
-
-    private fun keepTrial() {
-        if (!trial.confirm()) show("Too late: the change was already undone.")
+        viewModelScope.launch(Dispatchers.IO) { if (!safeguard.keep()) show("Too late: the change was already undone.") }
     }
 
     fun undo() {
-        stopCountdown()
-        revertTrial()
+        viewModelScope.launch(Dispatchers.IO) { showAll(safeguard.revert()) }
     }
-
-    /** Apart, because in a coroutine `run` means Kotlin's own function, which reads nothing again. */
-    private fun revertTrial() = run { trial.revert() }
 
     fun enableService() = run { ServiceAccess.enable(app)?.let(::show) }
 
@@ -254,7 +248,11 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun setBrightnessPreset(preset: Int) = run {
         val now = light.read() ?: return@run show("The brightness can't be read.")
-        light.setPreset(preset, now)?.let { return@run show(it) }
+        val effects = store.effects.value
+        val wanted = now.copy(auto = false, brightness = minOf(preset, 100) / 100f)
+        val isRisky = isTooDark(visibleLight(now, effects), visibleLight(wanted, effects))
+        val set = { light.setPreset(preset, now) }
+        (if (isRisky) safeguard.tryOut(Guard.BRIGHTNESS, set) else safeguard.direct(Guard.BRIGHTNESS, change = set))?.let { return@run show(it) }
         val before = store.effects.value.color
         store.update { it.withPreset(preset, Privileges.hasRoot()) }
         val color = store.effects.value.color
@@ -323,11 +321,25 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     fun open(shortcut: VrShortcut) = run { shortcut.open(app)?.let(::show) }
 
     fun setRotation(wanted: Rotation) {
+        val before = state.value.rotation
         mutableState.update { it.copy(rotation = wanted) }
-        run { rotation.set(wanted)?.let(::show) }
+        guarded(Guard.ROTATION, isRisky(before, wanted), isNeutral = wanted == Rotation()) { rotation.set(wanted) }
     }
 
-    fun setNightMode(on: Boolean) = run { showAll(nightMode.set(on)) }
+    fun setNightMode(on: Boolean) = run {
+        val now = light.read()
+        val effects = store.effects.value
+        val dims = on && NightPart.EXTRA_DIM in night.value.parts
+        if (now != null && dims && isTooDark(visibleLight(now, effects), visibleLight(now.copy(extraDim = true), effects))) {
+            safeguard.tryOut(Guard.EXTRA_DIM) {
+                // Parts that fail don't undo the others.
+                showAll(nightMode.set(true))
+                null
+            }?.let(::show)
+        } else {
+            showAll(nightMode.set(on))
+        }
+    }
 
     fun setNightPart(part: NightPart, on: Boolean) = nightMode.setPart(part, on)
 
@@ -341,33 +353,58 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun changeEffects(change: Effects.() -> Effects) = store.update(change)
 
-    fun setZoom(percent: Int) {
+    fun setZoom(percent: Int) = guarded(Guard.ZOOM, percent > 0) {
         if (percent == 0) {
             store.update { it.copy(zoomPercent = 0, shiftX = 0f, shiftY = 0f) }
-            run { zoomFrame.restore() }
-        } else {
-            run {
-                // First, because Android picks the frame's colour when the zoom starts.
-                if (store.effects.value.zoomPercent == 0) {
-                    zoomFrame.hide()?.let(::show)
-                    Thread.sleep(FRAME_MILLIS)
-                }
-                tryZoom { it.copy(zoomPercent = percent) }
-            }
+            zoomFrame.restore()
+            return@guarded null
+        }
+        // First, because Android picks the frame's colour when the zoom starts.
+        if (store.effects.value.zoomPercent == 0) {
+            zoomFrame.hide()?.let(::show)
+            Thread.sleep(FRAME_MILLIS)
+        }
+        store.update { it.copy(zoomPercent = percent) }
+        null
+    }
+
+    fun moveZoom(change: Effects.() -> Effects) = guarded(Guard.ZOOM, isRisky = true) {
+        store.update(change)
+        null
+    }
+
+    /** While a finger moves the slider of an overlay. [setTint] follows when it lifts. */
+    fun previewTint(change: Effects.() -> Effects) = store.preview(change)
+
+    fun endPreview() = store.endPreview()
+
+    fun setTint(change: Effects.() -> Effects) {
+        val before = store.saved()
+        val wanted = before.change()
+        val light = state.value.light
+        val isRisky = isTooDark(visibleLight(light, before), visibleLight(light, wanted)) || isTooWhite(wanted)
+        guarded(Guard.TINT, isRisky, isNeutral = wanted.darkPercent == 0 && wanted.whitePercent == 0) {
+            store.update(change)
+            null
         }
     }
 
-    fun moveZoom(change: Effects.() -> Effects) = tryZoom(change)
-
-    private fun tryZoom(change: (Effects) -> Effects) {
-        // A little longer than the countdown on the screen, which normally ends it.
-        zoomTrial.start((CONFIRM_SECONDS + 1) * 1000L, change)
-        startCountdown(zoomTrial)
+    /** [dimmed] is what the light would be afterwards. */
+    fun changeLight(id: String, dimmed: LightState.() -> LightState, change: LightController.() -> String?) {
+        val effects = store.effects.value
+        val now = state.value.light
+        val isRisky = now != null && isTooDark(visibleLight(now, effects), visibleLight(now.dimmed(), effects))
+        guarded(id, isRisky, isNeutral = false) { light.change() }
     }
 
+    fun setInverted(on: Boolean) = guarded(Guard.INVERSION, on) { light.set(LightKeys.INVERSION, on) }
+
     fun changeColor(change: ColorAdjustment.() -> ColorAdjustment) {
-        store.update { it.copy(color = it.color.change()) }
-        run { ColorEngine(app).apply(store.effects.value.color)?.let(::show) }
+        val wanted = store.effects.value.color.change()
+        guarded(Guard.COLOR, isRisky(wanted), isNeutral = wanted == ColorAdjustment()) {
+            store.update { it.copy(color = wanted) }
+            ColorEngine(app).apply(wanted)
+        }
     }
 
     /** For devices without root; with root the saturation is part of [changeColor]. */
@@ -418,25 +455,6 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private fun showAll(errors: List<String>) {
         if (errors.isNotEmpty()) show(errors.joinToString("\n"))
-    }
-
-    private fun startCountdown(waiting: Trial) {
-        countdown?.cancel()
-        trial = waiting
-        countdown = viewModelScope.launch {
-            for (second in CONFIRM_SECONDS downTo 1) {
-                mutableState.update { it.copy(secondsLeft = second) }
-                delay(1000)
-            }
-            mutableState.update { it.copy(secondsLeft = null) }
-            // Same result as the shell's timer, and it also clears the pending record.
-            revertTrial()
-        }
-    }
-
-    private fun stopCountdown() {
-        countdown?.cancel()
-        mutableState.update { it.copy(secondsLeft = null) }
     }
 
     /** Runs [action] off the main thread, then reads everything again. */

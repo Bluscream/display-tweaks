@@ -23,6 +23,14 @@ data class Rotation(val degrees: Int? = null, val forced: Boolean = false, val i
     }
 }
 
+/** The same as [RotationController.set], for a shell. */
+fun rotationCommand(rotation: Rotation): String = listOfNotNull(
+    rotation.degrees?.let { "settings put system user_rotation ${it / 90}" },
+    "settings put system accelerometer_rotation ${if (rotation.degrees == null) 1 else 0}",
+    "wm fixed-to-user-rotation ${if (rotation.forced && rotation.degrees != null) "enabled" else "default"}",
+    "wm set-ignore-orientation-request ${rotation.ignoringApps}",
+).joinToString("; ")
+
 class RotationController(context: Context, private val settings: SystemSettings) {
     /** What the device did before; some tablets ignore the apps from the start. */
     private val prefs = context.getSharedPreferences("rotation", Context.MODE_PRIVATE)

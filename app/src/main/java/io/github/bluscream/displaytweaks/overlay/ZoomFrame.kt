@@ -20,9 +20,10 @@ class ZoomFrame(private val settings: SystemSettings) {
         return settings.write(CAPABILITY, FULL_SCREEN_ONLY)
     }
 
-    fun restore() {
+    /** Returns an error, or null on success. */
+    fun restore(): String? {
         if (Privileges.hasRoot()) shell("cmd overlay disable $OVERLAY")
-        settings.restore(CAPABILITY)
+        return settings.restore(CAPABILITY)
     }
 
     private fun shell(script: String) = Privileges.execAsRoot(listOf("sh", "-c", script))

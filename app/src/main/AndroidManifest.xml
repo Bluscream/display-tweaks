@@ -104,6 +104,12 @@
             </intent-filter>
         </receiver>
 
+        <!-- Started by the revert timer in the shell, when the app is gone. It checks the timer's token itself. -->
+        <receiver
+            android:name=".safety.RevertReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver" />
+
         <!-- Open to every app on purpose: CommandReceiver checks the token itself. -->
         <receiver
             android:name=".automation.CommandReceiver"

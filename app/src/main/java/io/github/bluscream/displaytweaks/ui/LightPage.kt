@@ -34,6 +34,7 @@ import io.github.bluscream.displaytweaks.overlay.Effects
 import io.github.bluscream.displaytweaks.overlay.EffectsService
 import io.github.bluscream.displaytweaks.overlay.MAX_DARK_PERCENT
 import io.github.bluscream.displaytweaks.overlay.MAX_WHITE_PERCENT
+import io.github.bluscream.displaytweaks.safety.Guard
 import kotlin.math.roundToInt
 
 @Composable
@@ -59,15 +60,15 @@ private fun Brightness(
     canBoost: Boolean,
     model: MainViewModel,
 ) = Section(stringResource(R.string.brightness)) {
-    SwitchRow(stringResource(R.string.brightness_auto), light.auto) {
-        model.changeLight { set(LightKeys.AUTO_BRIGHTNESS, it) }
+    SwitchRow(stringResource(R.string.brightness_auto), light.auto) { on ->
+        model.changeLight(Guard.BRIGHTNESS, { copy(auto = on) }) { set(LightKeys.AUTO_BRIGHTNESS, on) }
     }
     LabelledSlider(
         label = { stringResource(R.string.percent, (it * 100).roundToInt()) },
         value = light.brightness,
         range = 0f..1f,
         default = DEFAULT_BRIGHTNESS,
-        onDone = { model.changeLight { set(LightKeys.BRIGHTNESS, brightnessSetting(it)) } },
+        onDone = { to -> model.changeLight(Guard.BRIGHTNESS, { copy(brightness = to) }) { set(LightKeys.BRIGHTNESS, brightnessSetting(to)) } },
     )
     val current = currentPreset(light, effects)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -87,18 +88,22 @@ private fun Brightness(
 private fun Darker(light: LightState?, effects: Effects, serviceRunning: Boolean, model: MainViewModel) =
     Section(stringResource(R.string.darker)) {
         if (light != null) {
-            SwitchRow(stringResource(R.string.extra_dim), light.extraDim) {
-                model.changeLight { set(LightKeys.EXTRA_DIM, it) }
+            SwitchRow(stringResource(R.string.extra_dim), light.extraDim) { on ->
+                model.changeLight(Guard.EXTRA_DIM, { copy(extraDim = on) }) { set(LightKeys.EXTRA_DIM, on) }
             }
             LabelledSlider(
                 percentLabel(R.string.intensity), light.extraDimLevel.toFloat(), 0f..100f, DEFAULT_EXTRA_DIM.toFloat(), enabled = light.extraDim,
-                onDone = { model.changeLight { set(LightKeys.EXTRA_DIM_LEVEL, it.roundToInt()) } },
+                onDone = { to ->
+                    val level = to.roundToInt()
+                    model.changeLight(Guard.EXTRA_DIM, { copy(extraDimLevel = level) }) { set(LightKeys.EXTRA_DIM_LEVEL, level) }
+                },
             )
         }
         LabelledSlider(
             percentLabel(R.string.dark_overlay), effects.darkPercent.toFloat(), 0f..MAX_DARK_PERCENT.toFloat(), default = 0f,
             enabled = serviceRunning,
-            onDrag = { model.changeEffects { copy(darkPercent = it.roundToInt(), whitePercent = 0) } },
+            onDrag = { model.previewTint { copy(darkPercent = it.roundToInt(), whitePercent = 0) } },
+            onDone = { model.setTint { copy(darkPercent = it.roundToInt(), whitePercent = 0) } },
         )
         ServiceHint(serviceRunning)
     }
@@ -111,7 +116,8 @@ private fun Brighter(effects: Effects, hasRoot: Boolean, serviceRunning: Boolean
         LabelledSlider(
             percentLabel(R.string.white_overlay), effects.whitePercent.toFloat(), 0f..MAX_WHITE_PERCENT.toFloat(), default = 0f,
             enabled = serviceRunning,
-            onDrag = { model.changeEffects { copy(whitePercent = it.roundToInt(), darkPercent = 0) } },
+            onDrag = { model.previewTint { copy(whitePercent = it.roundToInt(), darkPercent = 0) } },
+            onDone = { model.setTint { copy(whitePercent = it.roundToInt(), darkPercent = 0) } },
         )
         Text(stringResource(R.string.white_hint), style = MaterialTheme.typography.bodySmall)
         ServiceHint(serviceRunning)
@@ -236,6 +242,6 @@ private fun SystemColors(light: LightState, model: MainViewModel) {
                 )
             }
         }
-        SwitchRow(stringResource(R.string.invert), light.inverted) { model.changeLight { set(LightKeys.INVERSION, it) } }
+        SwitchRow(stringResource(R.string.invert), light.inverted, onChange = model::setInverted)
     }
 }

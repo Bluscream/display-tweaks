@@ -30,11 +30,19 @@ fun overlayParams(flags: Int) = WindowManager.LayoutParams(
 ).apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
 
 /** Keeps the screen on and swallows touches until the unlock key or the floating button is held. */
-class TouchLock(private val service: AccessibilityService, private val onEnd: () -> Unit) {
+class TouchLock(
+    private val service: AccessibilityService,
+    private val onKeyWorked: (Int) -> Unit,
+    private val onEnd: () -> Unit,
+) {
     private val windows = service.getSystemService(WindowManager::class.java)
     // Not "handler": inside a View that name means the view's own, which is null until it is attached.
     private val timers = Handler(Looper.getMainLooper())
     private val unlock = Runnable(::end)
+    private val unlockByKey = Runnable {
+        onKeyWorked(effects.unlockKey)
+        end()
+    }
     private val dim = Runnable { setBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_OFF) }
     private var cover: Cover? = null
     private var effects = Effects()
@@ -62,8 +70,8 @@ class TouchLock(private val service: AccessibilityService, private val onEnd: ()
         restartTimeout()
         if (effects.unlockKey == 0 || event.keyCode != effects.unlockKey) return false
         when (event.action) {
-            KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) timers.postDelayed(unlock, HOLD_MILLIS)
-            KeyEvent.ACTION_UP -> timers.removeCallbacks(unlock)
+            KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) timers.postDelayed(unlockByKey, HOLD_MILLIS)
+            KeyEvent.ACTION_UP -> timers.removeCallbacks(unlockByKey)
         }
         return true
     }

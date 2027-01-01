@@ -28,11 +28,14 @@ class SystemSettings(context: Context) {
     val changedKeys: Set<String> get() = journal.all.keys
 
     /** The current values, in one command; unset keys are missing. */
-    fun read(keys: List<SettingKey>): Map<SettingKey, String> {
+    fun read(keys: List<SettingKey>): Map<SettingKey, String> = readOrNull(keys).orEmpty()
+
+    /** Like [read], but null when nothing can be read. */
+    fun readOrNull(keys: List<SettingKey>): Map<SettingKey, String>? {
         // Whole tables, because every call of `settings` starts a process and there are dozens of keys.
         val script = keys.map { it.namespace }.distinct().joinToString("; ") { "settings list $it | sed 's|^|$it/|'" }
         val result = Privileges.exec("sh", "-c", script)
-        return if (result.ok) parseTables(result.output, keys) else emptyMap()
+        return if (result.ok) parseTables(result.output, keys) else null
     }
 
     /** Writes [value], or removes the key when it is null. Returns an error, or null on success. */
