@@ -22,6 +22,7 @@ fun AudioPage(state: UiState, model: MainViewModel) {
         var isMore by rememberSaveable { mutableStateOf(false) }
         val problem by model.boostProblem.collectAsStateWithLifecycle()
         val gain = state.gain ?: 0
+        if (state.gain == null) Text(stringResource(R.string.gain_unknown), color = MaterialTheme.colorScheme.error)
         val loudest = if (isMore || gain > USUAL_BOOST) LOUDEST_BOOST else USUAL_BOOST
         // Quieter needs a shell, louder doesn't.
         val quietest = if (state.access.canRunCommands) QUIETEST_GAIN else 0

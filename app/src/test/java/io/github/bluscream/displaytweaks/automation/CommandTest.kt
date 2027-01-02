@@ -1,9 +1,11 @@
 package io.github.bluscream.displaytweaks.automation
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.File
 
 class CommandTest {
     private val rescue = setOf(Command.PANIC, Command.UNLOCK_TOUCHES, Command.UNDO_DISPLAY)
@@ -61,5 +63,11 @@ class CommandTest {
     fun `percentages outside the range are refused`() {
         assertEquals(90, percentIn("90", 0..90))
         listOf("91", "-1", "abc", "", null).forEach { assertNull(percentIn(it, 0..90)) }
+    }
+
+    @Test
+    fun `Android lets every command through`() {
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        Command.entries.forEach { assertTrue("$it", "\"$ACTION_PREFIX${it.name}\"" in manifest) }
     }
 }

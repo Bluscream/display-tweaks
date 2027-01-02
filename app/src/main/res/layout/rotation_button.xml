@@ -9,5 +9,5 @@
     android:layout_weight="1"
     android:background="?android:attr/selectableItemBackgroundBorderless"
     android:scaleType="center"
-    android:tint="?android:attr/textColorPrimary"
+    android:tint="@color/notification_icon"
     tools:ignore="ContentDescription,Overdraw,UseAppTint" />

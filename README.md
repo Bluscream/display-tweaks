@@ -73,7 +73,7 @@ Requires Android 12 (API 31) or newer.
 
 ## Features
 
-- **Nothing locks you out:** a change that could make the screen unusable asks *Can you see and use the screen?* and is undone
+- **Nothing locks you out:** a change that could make the screen unusable asks *Keep this change?* and is undone
   after 15 seconds without an answer, also if the app crashes, the screen turns off or the device restarts.
 - **Resolution and density** of the screen.
 - **Brightness** from below the minimum (Extra Dim, dark overlay) to above the maximum (colour boost, white overlay).
@@ -91,6 +91,7 @@ Requires Android 12 (API 31) or newer.
 - **Apps page:** every app with its details, freezing, home screen shortcuts that thaw an app and freeze it again when the
   screen turns off, and settings per app such as sound.
 - **Accessibility button** that opens any app, or lets you choose between several, also frozen ones.
+- **Shortcuts** and that button can also open what an app offers inside: its own shortcuts, its pages, and what its shortcut wizard makes.
 - **Power menu** with recovery, bootloader and restarting the launcher or SystemUI, if you like in place of Android's own.
 - **Home Assistant** through your own MQTT broker: the settings appear there as one device.
 - **Windows from other devices:** Home Assistant or adb can show a message with buttons and a picture over any app, and hears
@@ -220,6 +221,7 @@ Only shows up on a Quest 2, Pro, 3 or 3S. Shizuku is enough for everything excep
 ## Good to know
 
 - Tested on a rooted Redmi Note 7 (Android 17) and an unrooted Unisoc T616 tablet (Android 14). Other devices may differ.
+- Sound that you made quieter than Android's lowest step stays that quiet until you change it or restart the device, even without the app.
 - Use **Restore everything** before you uninstall. Android doesn't let apps clean up after themselves.
 
 > [!NOTE]

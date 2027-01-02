@@ -2,4 +2,6 @@
 <resources>
     <color name="ic_launcher_background">#1B1035</color>
     <color name="lock_button">#B3000000</color>
+    <!-- In the notification shade, which follows the dark theme. -->
+    <color name="notification_icon">#303036</color>
 </resources>

@@ -153,6 +153,8 @@
                 <action android:name="io.github.bluscream.displaytweaks.action.DARK_OVERLAY" />
                 <action android:name="io.github.bluscream.displaytweaks.action.WHITE_OVERLAY" />
                 <action android:name="io.github.bluscream.displaytweaks.action.COLORS" />
+                <action android:name="io.github.bluscream.displaytweaks.action.KEEP_AWAKE" />
+                <action android:name="io.github.bluscream.displaytweaks.action.ROTATION" />
                 <action android:name="io.github.bluscream.displaytweaks.action.BLOCK" />
             </intent-filter>
         </receiver>

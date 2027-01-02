@@ -64,7 +64,8 @@ class SystemSettings(context: Context) {
         return error
     }
 
-    private fun put(key: SettingKey, value: String?): String? {
+    /** Like [write], but without a record of what was there. For rows that others share, where an old value would harm them. */
+    fun put(key: SettingKey, value: String?): String? {
         if (value == null) {
             Privileges.exec("settings", "delete", key.namespace, key.name)
         } else {

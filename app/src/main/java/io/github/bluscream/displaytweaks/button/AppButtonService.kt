@@ -33,7 +33,7 @@ class AppButtonService : AccessibilityService() {
     }
 
     private fun open() {
-        val apps = ButtonApps.of(this).apps.value
+        val apps = ButtonApps.of(this).links.value
         val intent = when (apps.size) {
             0 -> Intent(this, MainActivity::class.java)
             1 -> OpenAppActivity.intent(this, apps.single())

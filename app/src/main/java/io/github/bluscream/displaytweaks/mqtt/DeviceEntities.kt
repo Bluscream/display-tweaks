@@ -163,7 +163,7 @@ class DeviceEntities(private val context: Context) {
             "rotation", text(R.string.rotation),
             listOf(text(R.string.rotation_auto) to AUTO) + Rotation.ANGLES.map { "$it°" to "$it" },
             read = { state -> state.rotation?.let { "${it.degrees ?: AUTO}" } },
-        ) { angle -> rotation.set(rotation.read().copy(degrees = angle.toIntOrNull())) },
+        ) { angle -> rotation.set(rotation.read().copy(degrees = angle.toIntOrNull(), sensor = null)) },
         Entity.switch("rotation_ignore_apps", text(R.string.rotation_ignore), read = { it.rotation?.ignoringApps }) {
             rotation.set(rotation.read().copy(ignoringApps = it))
         },

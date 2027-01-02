@@ -3,6 +3,7 @@ package io.github.bluscream.displaytweaks.button
 import android.content.ComponentName
 import android.content.Context
 import androidx.core.content.edit
+import io.github.bluscream.displaytweaks.apps.AppLink
 import io.github.bluscream.displaytweaks.overlay.ServiceAccess
 import io.github.bluscream.displaytweaks.overlay.withService
 import io.github.bluscream.displaytweaks.settings.SettingKey
@@ -17,21 +18,27 @@ fun withoutService(list: String?, service: String): String? =
 /** The apps behind Android's accessibility button, the one that was opened last first. */
 class ButtonApps private constructor(context: Context) {
     private val prefs = context.getSharedPreferences("app_button", Context.MODE_PRIVATE)
-    private val mutable = MutableStateFlow(prefs.getString(APPS, null).orEmpty().split(' ').filter { it.isNotEmpty() })
-    val apps = mutable.asStateFlow()
+    private val mutable = MutableStateFlow(prefs.getString(LINKS, null).orEmpty().lines().filter { it.isNotEmpty() }.map(AppLink::of))
+    val links = mutable.asStateFlow()
 
-    fun add(app: String) = save { listOf(app) + (it - app) }
+    /** What the button opened before. */
+    val owner get() = prefs.getString(OWNER, null)
 
-    fun remove(app: String) = save { it - app }
+    fun rememberOwner(component: String) = prefs.edit(commit = true) { putString(OWNER, component) }
 
-    private fun save(change: (List<String>) -> List<String>) = synchronized(this) {
+    fun add(link: AppLink) = save { listOf(link) + (it - link) }
+
+    fun remove(link: AppLink) = save { it - link }
+
+    private fun save(change: (List<AppLink>) -> List<AppLink>) = synchronized(this) {
         val next = change(mutable.value)
-        prefs.edit(commit = true) { putString(APPS, next.joinToString(" ")) }
+        prefs.edit(commit = true) { putString(LINKS, next.joinToString("\n")) }
         mutable.value = next
     }
 
     companion object {
-        private const val APPS = "apps"
+        private const val LINKS = "links"
+        private const val OWNER = "owner"
 
         @Volatile
         private var instance: ButtonApps? = null
@@ -47,27 +54,31 @@ class AppButton(private val context: Context, private val settings: SystemSettin
     private val apps = ButtonApps.of(context)
     private val service = ComponentName(context, AppButtonService::class.java).flattenToString()
 
-    fun set(app: String, on: Boolean): String? {
+    fun set(link: AppLink, on: Boolean): String? {
         if (!on) {
-            apps.remove(app)
-            return if (apps.apps.value.isEmpty()) release() else null
+            apps.remove(link)
+            return if (apps.links.value.isEmpty()) release() else null
         }
-        val error = if (AppButtonService.running.value) null else take()
-        if (error == null) apps.add(app)
+        val isReady = AppButtonService.running.value && service in settings.read(listOf(TARGETS))[TARGETS].orEmpty().split(':')
+        val error = if (isReady) null else take()
+        if (error == null) apps.add(link)
         return error
     }
 
     /** The service comes first, because Android drops buttons of services that don't run. */
-    private fun take(): String? = ServiceAccess.enable(context, AppButtonService::class.java)
-        ?: settings.write(TARGETS, withService(settings.read(listOf(TARGETS))[TARGETS], service))
-        ?: settings.write(CHOSEN, service)
+    private fun take(): String? {
+        val now = settings.read(listOf(TARGETS, CHOSEN))
+        now[CHOSEN]?.takeIf { it != service }?.let(apps::rememberOwner)
+        return ServiceAccess.enable(context, AppButtonService::class.java)
+            ?: settings.put(TARGETS, withService(now[TARGETS], service)) ?: settings.put(CHOSEN, service)
+    }
 
-    /** The app that had the button before gets it back. Others that use it too are left alone. */
-    private fun release(): String? {
-        val left = withoutService(settings.read(listOf(TARGETS))[TARGETS], service)
-        val error = settings.restore(CHOSEN) ?: settings.write(TARGETS, left)
-        AppButtonService.stop()
-        return error
+    /** Gives the button back to whatever had it before, unless something else has it by now. Others are left alone. */
+    fun release(): String? {
+        val now = settings.read(listOf(TARGETS, CHOSEN))
+        if (service !in now[TARGETS].orEmpty() && now[CHOSEN] != service) return null
+        val error = if (now[CHOSEN] == service) settings.put(CHOSEN, apps.owner) else null
+        return (error ?: settings.put(TARGETS, withoutService(now[TARGETS], service))).also { AppButtonService.stop() }
     }
 
     private companion object {

@@ -19,7 +19,8 @@ private const val MUCH_COLOR = 50
 fun visibleLight(light: LightState?, effects: Effects): Float {
     val backlight = light?.takeIf { !it.auto }?.brightness ?: ORDINARY_BRIGHTNESS
     val dim = light?.takeIf { it.extraDim }?.extraDimLevel ?: 0
-    return (LOWEST_LIGHT + (1 - LOWEST_LIGHT) * backlight) * (1 - EXTRA_DIM_SHARE * dim / 100) * (1 - effects.darkPercent / 100f)
+    return (LOWEST_LIGHT + (1 - LOWEST_LIGHT) * backlight) * (1 - EXTRA_DIM_SHARE * dim / 100) * (1 - effects.darkPercent / 100f) *
+        (1 - effects.filterPercent / 100f)
 }
 
 /** Whether a change makes the picture darker and leaves it hard to see. */

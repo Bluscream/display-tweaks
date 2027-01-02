@@ -67,7 +67,6 @@ import io.github.bluscream.displaytweaks.apps.AppState
 import io.github.bluscream.displaytweaks.apps.GameLimits
 import io.github.bluscream.displaytweaks.apps.InstalledApp
 import io.github.bluscream.displaytweaks.apps.InstalledApps
-import io.github.bluscream.displaytweaks.apps.OwnShortcuts
 import io.github.bluscream.displaytweaks.vr.Headset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -193,15 +192,19 @@ fun AppDetails(state: AppState, access: AccessState, model: MainViewModel, onOpe
     }
 }
 
+/** What the list of targets is open for. */
+private enum class Picking { SHORTCUT, BUTTON }
+
 @Composable
 private fun AppButtons(state: AppState, access: AccessState, model: MainViewModel) {
     val app = state.app
     val context = LocalContext.current
     val firewall = remember { InstalledApps(context).firewallApp() }
-    val onButton by model.buttonApps.collectAsStateWithLifecycle()
+    val onButton by model.buttonLinks.collectAsStateWithLifecycle()
+    var picking by remember { mutableStateOf<Picking?>(null) }
     var asking by remember { mutableStateOf(false) }
     // The shortcut works either way; the permission only shows what is thawed at the moment.
-    val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { model.createShortcut(app) }
+    val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { picking = Picking.SHORTCUT }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (state.info?.mayFreeze == true) {
             Button(
@@ -220,28 +223,29 @@ private fun AppButtons(state: AppState, access: AccessState, model: MainViewMode
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                     } else {
-                        model.createShortcut(app)
+                        picking = Picking.SHORTCUT
                     }
                 },
             ) { Text(stringResource(R.string.app_shortcut)) }
         }
         if (remember { Headset.of(context) } == null) {
             FilterChip(
-                app.packageName in onButton, onClick = { model.putOnButton(app.packageName, app.packageName !in onButton) },
+                onButton.any { it.app == app.packageName }, onClick = { picking = Picking.BUTTON },
                 enabled = access.canStartServices, label = { Text(stringResource(R.string.app_button)) },
             )
         }
     }
     Text(stringResource(R.string.app_shortcut_text), style = MaterialTheme.typography.bodySmall)
-    val own = remember(app.packageName) { OwnShortcuts(context).of(app.packageName) }
-    if (own.isNotEmpty() && remember { AppShortcut.isSupported(context) }) {
-        Text(stringResource(R.string.app_own_shortcuts))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            own.forEach { page -> OutlinedButton(onClick = { model.createShortcut(app, page) }) { Text(page.label) } }
-        }
-    }
     Text(stringResource(R.string.app_button_text), style = MaterialTheme.typography.bodySmall)
     if (firewall != null) Text(stringResource(R.string.app_firewall_text), style = MaterialTheme.typography.bodySmall)
+    when (picking) {
+        Picking.SHORTCUT -> TargetDialog(app, chosen = null, onPick = {
+            picking = null
+            model.createShortcut(app, it.target)
+        }, onClose = { picking = null })
+        Picking.BUTTON -> TargetDialog(app, onButton.toSet(), onPick = { model.putOnButton(it, it !in onButton) }, onClose = { picking = null })
+        null -> Unit
+    }
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },

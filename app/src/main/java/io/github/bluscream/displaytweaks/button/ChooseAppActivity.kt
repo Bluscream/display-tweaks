@@ -31,21 +31,22 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
-import io.github.bluscream.displaytweaks.apps.InstalledApp
-import io.github.bluscream.displaytweaks.apps.InstalledApps
+import io.github.bluscream.displaytweaks.apps.AppLink
+import io.github.bluscream.displaytweaks.apps.AppTargets
 import io.github.bluscream.displaytweaks.apps.OpenAppActivity
 import io.github.bluscream.displaytweaks.ui.DisplayTweaksTheme
 
 private const val ICON_PIXELS = 128
+
+private data class Choice(val link: AppLink, val label: String, val icon: ImageBitmap?)
 
 /** Which app to open, when several are behind the accessibility button. */
 class ChooseAppActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val installed = InstalledApps(this)
-        val choices = ButtonApps.of(this).apps.value.mapNotNull(installed::find)
-            .map { it to installed.icon(it.packageName)?.toBitmap(ICON_PIXELS, ICON_PIXELS)?.asImageBitmap() }
+        val targets = AppTargets(this)
+        val choices = ButtonApps.of(this).links.value.mapNotNull { link -> targets.find(link)?.let { Choice(link, it.label, it.icon?.toBitmap(ICON_PIXELS, ICON_PIXELS)?.asImageBitmap()) } }
         setContent { DisplayTweaksTheme { Choices(choices, ::open, ::finish) } }
     }
 
@@ -55,16 +56,16 @@ class ChooseAppActivity : ComponentActivity() {
         if (!isChangingConfigurations) finish()
     }
 
-    private fun open(app: InstalledApp) {
+    private fun open(link: AppLink) {
         // First next time.
-        ButtonApps.of(this).add(app.packageName)
-        startActivity(OpenAppActivity.intent(this, app.packageName))
+        ButtonApps.of(this).add(link)
+        startActivity(OpenAppActivity.intent(this, link))
         finish()
     }
 }
 
 @Composable
-private fun Choices(apps: List<Pair<InstalledApp, ImageBitmap?>>, onOpen: (InstalledApp) -> Unit, onClose: () -> Unit) = Box(
+private fun Choices(choices: List<Choice>, onOpen: (AppLink) -> Unit, onClose: () -> Unit) = Box(
     Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClose).systemBarsPadding().padding(24.dp),
     // Close to the button, which sits at the bottom.
@@ -72,13 +73,13 @@ private fun Choices(apps: List<Pair<InstalledApp, ImageBitmap?>>, onOpen: (Insta
 ) {
     Surface(Modifier.widthIn(max = 360.dp), MaterialTheme.shapes.extraLarge, tonalElevation = 6.dp) {
         LazyColumn(Modifier.padding(vertical = 12.dp)) {
-            items(apps, key = { it.first.packageName }) { (app, icon) ->
+            items(choices, key = { "${it.link}" }) { (link, label, icon) ->
                 Row(
-                    Modifier.fillMaxWidth().clickable { onOpen(app) }.padding(horizontal = 20.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().clickable { onOpen(link) }.padding(horizontal = 20.dp, vertical = 10.dp),
                     Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
                 ) {
                     if (icon != null) Image(icon, contentDescription = null, Modifier.size(40.dp))
-                    Text(app.label, style = MaterialTheme.typography.bodyLarge)
+                    Text(label, style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }

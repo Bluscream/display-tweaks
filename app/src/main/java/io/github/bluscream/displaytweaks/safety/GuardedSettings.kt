@@ -57,8 +57,10 @@ fun guardedSettings(context: Context): List<Guarded> {
         GuardedEffects(Guard.ZOOM, store, { listOf(zoomPercent.toFloat(), shiftX, shiftY) }, { (zoom, x, y) ->
             copy(zoomPercent = zoom.toInt(), shiftX = x, shiftY = y)
         }) { if (it.zoomPercent == 0 && Privileges.active() != null) ZoomFrame(settings.value).restore() else null },
-        GuardedEffects(Guard.TINT, store, { listOf(darkPercent, whitePercent, filterPercent, filterHue).map(Int::toFloat) }, { (dark, white, filter, hue) ->
-            copy(darkPercent = dark.toInt(), whitePercent = white.toInt(), filterPercent = filter.toInt(), filterHue = hue.toInt())
+        GuardedEffects(Guard.TINT, store, { listOf(darkPercent, whitePercent, filterPercent, filterHue).map(Int::toFloat) }, { saved ->
+            // Older versions wrote down only the first two.
+            fun at(index: Int) = saved.getOrNull(index)?.toInt() ?: 0
+            copy(darkPercent = at(0), whitePercent = at(1), filterPercent = at(2), filterHue = at(3))
         }),
         GuardedEffects(Guard.COLOR, store, { color.run { listOf(gain, contrast, saturation, red, green, blue) } }, {
             copy(color = ColorAdjustment(it[0], it[1], it[2], it[3], it[4], it[5]))

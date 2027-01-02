@@ -21,7 +21,8 @@ import io.github.bluscream.displaytweaks.apps.InstalledApps
 import io.github.bluscream.displaytweaks.automation.AutomationSettings
 import io.github.bluscream.displaytweaks.automation.AutomationStore
 import io.github.bluscream.displaytweaks.automation.CommandReceiver
-import io.github.bluscream.displaytweaks.apps.OwnShortcut
+import io.github.bluscream.displaytweaks.apps.AppLink
+import io.github.bluscream.displaytweaks.apps.AppTarget
 import io.github.bluscream.displaytweaks.audio.AudioRange
 import io.github.bluscream.displaytweaks.audio.VERY_QUIET
 import io.github.bluscream.displaytweaks.button.AppButton
@@ -164,7 +165,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private val settings = SystemSettings(app)
     private val zoomFrame = ZoomFrame(settings)
     private val appButton = AppButton(app, settings)
-    val buttonApps = ButtonApps.of(app).apps
+    val buttonLinks = ButtonApps.of(app).links
     private val rotation = RotationController(app, settings)
     private val rotationStore = RotationStore.of(app)
     val rotationButtons = rotationStore.settings
@@ -324,9 +325,9 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         app.startActivity(Intent(firewall).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
     }
 
-    fun createShortcut(chosen: InstalledApp, own: OwnShortcut? = null) = run { AppShortcut.create(app, chosen, own) }
+    fun createShortcut(chosen: InstalledApp, target: AppTarget) = run { AppShortcut.create(app, chosen, target) }
 
-    fun putOnButton(app: String, on: Boolean) = run { appButton.set(app, on)?.let(::show) }
+    fun putOnButton(link: AppLink, on: Boolean) = run { appButton.set(link, on)?.let(::show) }
 
     fun closeApp() = mutableState.update { it.copy(app = null) }
 

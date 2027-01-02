@@ -6,6 +6,7 @@ import android.util.Log
 import io.github.bluscream.displaytweaks.adb.AdbGuardStore
 import io.github.bluscream.displaytweaks.apps.AppTweaks
 import io.github.bluscream.displaytweaks.audio.AudioRange
+import io.github.bluscream.displaytweaks.button.AppButton
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.dialog.DialogQueue
@@ -18,10 +19,12 @@ import io.github.bluscream.displaytweaks.light.brightnessSetting
 import io.github.bluscream.displaytweaks.night.NightMode
 import io.github.bluscream.displaytweaks.overlay.EffectsService
 import io.github.bluscream.displaytweaks.overlay.EffectsStore
+import io.github.bluscream.displaytweaks.overlay.KeepAwake
 import io.github.bluscream.displaytweaks.overlay.ZoomFrame
 import io.github.bluscream.displaytweaks.privacy.PolicyController
 import io.github.bluscream.displaytweaks.privacy.PrivacyController
 import io.github.bluscream.displaytweaks.privilege.Privileges
+import io.github.bluscream.displaytweaks.rotation.RotationStore
 import io.github.bluscream.displaytweaks.safety.Safeguard
 import io.github.bluscream.displaytweaks.settings.SystemSettings
 import io.github.bluscream.displaytweaks.tweaks.PRIVACY_TWEAKS
@@ -41,6 +44,8 @@ class Panic(private val context: Context) {
         clearOverlays(context)
         if (Privileges.active() == null) {
             resetWithoutShell(context)
+            // The boost needs no shell, so it ends without one.
+            AudioRange.of(context).set(0)
             return listOf("Without Shizuku or root, only the overlays, the touch lock and the colours were reset.")
         }
         val light = LightController(settings)
@@ -60,10 +65,9 @@ class Panic(private val context: Context) {
         clearOverlays(context)
         DisplayController().resetToPanel()
         ZoomFrame(settings).restore()
-        // It outlives the app.
-        AudioRange.of(context).set(0)
         RotationController(context, settings).restore()
-        val errors = NightMode.of(context).set(false).toMutableList()
+        // The quiet side outlives the app.
+        val errors = (NightMode.of(context).set(false) + listOfNotNull(AudioRange.of(context).set(0), AppButton(context, settings).release())).toMutableList()
         if (Privileges.hasRoot()) {
             UnderscanController().reset()
             ColorEngine(context).apply(ColorAdjustment())?.let(errors::add)
@@ -88,6 +92,8 @@ class Panic(private val context: Context) {
             }
             EffectsService.unlockTouches()
             DialogQueue.shared.clear()
+            KeepAwake.set(false)
+            RotationStore.of(context).update { copy(sensor = null, forced = false) }
         }
 
         /** What the app's own WRITE_SECURE_SETTINGS can do, even before the device is unlocked after a restart. */

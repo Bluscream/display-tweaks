@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.edit
+import io.github.bluscream.displaytweaks.automation.textExtra
 import io.github.bluscream.displaytweaks.privilege.ExecResult
 import io.github.bluscream.displaytweaks.privilege.Privileges
 import java.util.UUID
@@ -66,7 +67,7 @@ class ShellTimer(private val context: Context) : Backup {
 /** Started by [ShellTimer]. Open to the shell and so to every app, hence the token. */
 class RevertReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (!ShellTimer.isToken(context, intent.getStringExtra("token"))) return
+        if (!ShellTimer.isToken(context, intent.textExtra("token"))) return
         val done = goAsync()
         Safeguard.inBackground(context) {
             try {

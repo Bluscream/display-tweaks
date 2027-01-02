@@ -22,7 +22,7 @@
     <string name="refresh_rate">Refresh rate</string>
     <string name="single_rate">This panel only runs at %1$d Hz, so there is nothing to choose.</string>
     <string name="several_rates">This panel can run at %1$s Hz. Choosing one is not built yet.</string>
-    <string name="keep_title">Can you see and use the screen?</string>
+    <string name="keep_title">Keep this change?</string>
     <string name="keep_text">Without an answer, the change is undone in %1$d s.</string>
     <string name="keep">Keep</string>
     <string name="undo">Undo</string>
@@ -454,7 +454,7 @@
     <string name="dialog_lost">Your answer didn’t arrive (%1$s).</string>
 
     <string name="app_button">Accessibility button</string>
-    <string name="app_button_text">“Accessibility button” opens this app with Android’s button in the navigation bar. With several apps on it, you choose each time, the last one first.</string>
+    <string name="app_button_text">Both can open the app, one of its shortcuts or a single page. “Accessibility button” uses Android’s button in the navigation bar; with several things on it, you choose each time, the last one first.</string>
     <string name="button_service">Display Tweaks: accessibility button</string>
     <string name="button_service_description">Opens the apps that you put on the accessibility button. It sees nothing of other apps.</string>
 
@@ -488,10 +488,15 @@
     <string name="rotation_notification_text">Turns the screen from the notification shade, at once and without a question. Choose the buttons above.</string>
     <string name="page_audio">Audio</string>
     <string name="gain_title">Beyond the volume</string>
-    <string name="gain_value">%1$+d dB</string>
+    <string name="gain_value">%1$d dB</string>
+    <string name="gain_unknown">The current value can’t be read without Shizuku or root.</string>
     <string name="gain_more">Allow up to +%1$d dB</string>
-    <string name="gain_text">Below 0 everything gets quieter than Android’s lowest step, alarms and ringtones too. Above 0 it gets louder than 100 %, mostly where it was quiet; some games don’t change. The boost ends when headphones or a speaker are connected, and with the app.</string>
+    <string name="gain_text">Below 0 everything gets quieter than Android’s lowest step, alarms and ringtones too. Above 0 it gets louder than 100 %, mostly where it was quiet; some games don’t change. The boost ends with the app and whenever the sound moves to another device. The quiet side stays until you change it or restart the device.</string>
     <string name="gain_warning">Loud sound can damage your hearing and small speakers. Start low, and don’t use a boost with headphones for long.</string>
     <string name="app_mute">Mute this app</string>
-    <string name="app_own_shortcuts">Shortcuts to pages of this app, which also work while it is frozen:</string>
+
+    <string name="target_title">What should it open?</string>
+    <string name="target_wizard">%1$s: let the app ask…</string>
+    <string name="target_unnamed">Shortcut</string>
+    <string name="target_done">Done</string>
 </resources>
