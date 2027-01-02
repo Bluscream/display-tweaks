@@ -44,7 +44,7 @@ data class Lamp(val isOn: Boolean, val brightness: Int = FULL, val color: List<I
 
         fun of(levels: Map<String, Int>): Lamp {
             val brightest = levels.values.maxOrNull() ?: 0
-            val color = COLORS.mapNotNull(levels::get).takeIf { it.size == COLORS.size && brightest > 0 }?.map { it * FULL / brightest }
+            val color = COLORS.mapNotNull(levels::get).takeIf { it.size == COLORS.size && brightest > 0 }?.map { (it * FULL / brightest.toFloat()).roundToInt() }
             return Lamp(brightest > 0, brightest.coerceAtLeast(1), color)
         }
     }
