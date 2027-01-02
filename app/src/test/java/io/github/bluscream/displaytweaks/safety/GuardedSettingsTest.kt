@@ -12,6 +12,8 @@ import io.github.bluscream.displaytweaks.light.ColorCorrection
 import io.github.bluscream.displaytweaks.light.LightState
 import io.github.bluscream.displaytweaks.overlay.Effects
 import io.github.bluscream.displaytweaks.overlay.EffectsStore
+import io.github.bluscream.displaytweaks.overlay.hueColor
+import io.github.bluscream.displaytweaks.overlay.tintLayer
 import io.github.bluscream.displaytweaks.overlay.visibleCentreOffset
 import io.github.bluscream.displaytweaks.settings.SettingKey
 import io.github.bluscream.displaytweaks.vr.FakePreferences
@@ -109,5 +111,29 @@ class GuardedSettingsTest {
         assertTrue(chosen.showsButton)
         assertFalse(chosen.copy(provenKey = 24).showsButton)
         assertTrue(chosen.copy(provenKey = 24, unlockKey = 25).showsButton)
+    }
+
+    @Test
+    fun `layers add up to one that looks the same`() {
+        assertEquals(null, tintLayer(Effects(filterHue = 120)))
+        assertEquals(listOf(0.5f, 0f, 0f, 0f), tintLayer(Effects(darkPercent = 50)))
+        assertEquals(listOf(0.5f, 1f, 1f, 1f), tintLayer(Effects(whitePercent = 50)))
+        assertEquals(listOf(0.4f, 0f, 1f, 0f), tintLayer(Effects(filterPercent = 40, filterHue = 120)))
+        // A white pixel below both: half dark first, then half red on top.
+        val (opacity, red, green) = tintLayer(Effects(darkPercent = 50, filterPercent = 50))!!
+        assertEquals(0.75f, 1 - (1 - opacity) * 1f, 0.001f)
+        assertEquals(0.5f + 0.25f, opacity * red + (1 - opacity), 0.001f)
+        assertEquals(0.25f, opacity * green + (1 - opacity), 0.001f)
+    }
+
+    @Test
+    fun `the colour wheel has red, yellow, green and blue where everyone expects them`() {
+        assertEquals(listOf(1f, 0f, 0f), hueColor(0))
+        assertEquals(listOf(1f, 1f, 0f), hueColor(60))
+        assertEquals(listOf(0f, 1f, 0f), hueColor(120))
+        assertEquals(listOf(0f, 0f, 1f), hueColor(240))
+        assertEquals(listOf(1f, 0f, 0.5f), hueColor(330))
+        assertTrue(isTooCovered(Effects(filterPercent = 70)))
+        assertFalse(isTooCovered(Effects(filterPercent = 30)))
     }
 }

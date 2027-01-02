@@ -1,14 +1,20 @@
 package io.github.bluscream.displaytweaks.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,7 +39,10 @@ import io.github.bluscream.displaytweaks.light.currentPreset
 import io.github.bluscream.displaytweaks.overlay.Effects
 import io.github.bluscream.displaytweaks.overlay.EffectsService
 import io.github.bluscream.displaytweaks.overlay.MAX_DARK_PERCENT
+import io.github.bluscream.displaytweaks.overlay.MAX_FILTER_PERCENT
+import io.github.bluscream.displaytweaks.overlay.MAX_HUE
 import io.github.bluscream.displaytweaks.overlay.MAX_WHITE_PERCENT
+import io.github.bluscream.displaytweaks.overlay.hueColor
 import io.github.bluscream.displaytweaks.safety.Guard
 import kotlin.math.roundToInt
 
@@ -43,6 +52,7 @@ fun LightPage(state: UiState, effects: Effects, serviceRunning: Boolean, model: 
     if (light == null) Text(stringResource(R.string.light_needs_access)) else Brightness(light, effects, state.access.hasRoot || serviceRunning, model)
     Darker(light, effects, serviceRunning, model)
     Brighter(effects, state.access.hasRoot, serviceRunning, model)
+    ColorFilter(effects, serviceRunning, model)
     light?.chipColor?.let { ChipColors(it, state.access.hasRoot, model) }
     if (light != null && !state.access.hasRoot) Saturation(light, effects, serviceRunning, model)
     Colors(effects.color, state.access.hasRoot, model)
@@ -122,6 +132,43 @@ private fun Brighter(effects: Effects, hasRoot: Boolean, serviceRunning: Boolean
         Text(stringResource(R.string.white_hint), style = MaterialTheme.typography.bodySmall)
         ServiceHint(serviceRunning)
     }
+
+/** Where the usual filters lie on the colour wheel. */
+private val FILTER_HUES = listOf(
+    R.string.filter_red to 0, R.string.filter_orange to 30, R.string.filter_yellow to 55, R.string.filter_green to 120,
+    R.string.filter_blue to 220, R.string.filter_purple to 280, R.string.filter_pink to 330,
+)
+
+@Composable
+private fun ColorFilter(effects: Effects, serviceRunning: Boolean, model: MainViewModel) = Section(stringResource(R.string.filter)) {
+    LabelledSlider(
+        percentLabel(R.string.intensity), effects.filterPercent.toFloat(), 0f..MAX_FILTER_PERCENT.toFloat(), default = 0f, enabled = serviceRunning,
+        onDrag = { model.previewTint { copy(filterPercent = it.roundToInt()) } },
+        onDone = { model.setTint { copy(filterPercent = it.roundToInt()) } },
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FILTER_HUES.forEach { (name, hue) ->
+            FilterChip(
+                effects.filterHue == hue, onClick = { model.setTint { copy(filterHue = hue) } }, enabled = serviceRunning,
+                label = { Text(stringResource(name)) }, leadingIcon = { Swatch(hue) },
+            )
+        }
+    }
+    LabelledSlider(
+        label = { stringResource(R.string.filter_hue, it.roundToInt()) },
+        value = effects.filterHue.toFloat(), range = 0f..MAX_HUE.toFloat(), default = 0f, enabled = serviceRunning,
+        onDrag = { model.previewTint { copy(filterHue = it.roundToInt()) } },
+        onDone = { model.setTint { copy(filterHue = it.roundToInt()) } },
+    )
+    Text(stringResource(R.string.filter_hint), style = MaterialTheme.typography.bodySmall)
+    ServiceHint(serviceRunning)
+}
+
+@Composable
+private fun Swatch(hue: Int) {
+    val (red, green, blue) = hueColor(hue)
+    Box(Modifier.size(16.dp).background(Color(red, green, blue), CircleShape))
+}
 
 @Composable
 fun ServiceHint(serviceRunning: Boolean) {

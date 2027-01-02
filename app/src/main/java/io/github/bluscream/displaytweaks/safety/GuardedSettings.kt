@@ -3,6 +3,8 @@ package io.github.bluscream.displaytweaks.safety
 import android.content.Context
 import android.provider.Settings
 import android.util.Log
+import io.github.bluscream.displaytweaks.audio.AudioRange
+import io.github.bluscream.displaytweaks.audio.gainFactor
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.display.Borders
@@ -22,6 +24,7 @@ import io.github.bluscream.displaytweaks.overlay.Effects
 import io.github.bluscream.displaytweaks.overlay.EffectsStore
 import io.github.bluscream.displaytweaks.overlay.ZoomFrame
 import io.github.bluscream.displaytweaks.privilege.Privileges
+import io.github.bluscream.displaytweaks.rotation.SensorMode
 import io.github.bluscream.displaytweaks.settings.SettingKey
 import io.github.bluscream.displaytweaks.settings.SystemSettings
 
@@ -36,6 +39,7 @@ object Guard {
     const val ZOOM = "zoom"
     const val TINT = "tint"
     const val COLOR = "color"
+    const val GAIN = "gain"
 }
 
 /** Everything is created late: before the device is unlocked, most of it can't be. */
@@ -46,14 +50,15 @@ fun guardedSettings(context: Context): List<Guarded> {
         GuardedScreen(context),
         GuardedBorders(context),
         GuardedRotation(lazy { RotationController(context, settings.value) }, settings),
+        GuardedGain(lazy { AudioRange.of(context) }),
         GuardedRows(Guard.BRIGHTNESS, listOf(LightKeys.BRIGHTNESS, LightKeys.AUTO_BRIGHTNESS), context, settings),
         GuardedRows(Guard.EXTRA_DIM, listOf(LightKeys.EXTRA_DIM, LightKeys.EXTRA_DIM_LEVEL), context, settings),
         GuardedRows(Guard.INVERSION, listOf(LightKeys.INVERSION), context, settings),
         GuardedEffects(Guard.ZOOM, store, { listOf(zoomPercent.toFloat(), shiftX, shiftY) }, { (zoom, x, y) ->
             copy(zoomPercent = zoom.toInt(), shiftX = x, shiftY = y)
         }) { if (it.zoomPercent == 0 && Privileges.active() != null) ZoomFrame(settings.value).restore() else null },
-        GuardedEffects(Guard.TINT, store, { listOf(darkPercent.toFloat(), whitePercent.toFloat()) }, { (dark, white) ->
-            copy(darkPercent = dark.toInt(), whitePercent = white.toInt())
+        GuardedEffects(Guard.TINT, store, { listOf(darkPercent, whitePercent, filterPercent, filterHue).map(Int::toFloat) }, { (dark, white, filter, hue) ->
+            copy(darkPercent = dark.toInt(), whitePercent = white.toInt(), filterPercent = filter.toInt(), filterHue = hue.toInt())
         }),
         GuardedEffects(Guard.COLOR, store, { color.run { listOf(gain, contrast, saturation, red, green, blue) } }, {
             copy(color = ColorAdjustment(it[0], it[1], it[2], it[3], it[4], it[5]))
@@ -120,18 +125,27 @@ private class GuardedBorders(private val context: Context) : Guarded {
 private class GuardedRotation(private val controller: Lazy<RotationController>, private val settings: Lazy<SystemSettings>) : Guarded {
     override val id = Guard.ROTATION
 
-    private fun parse(saved: String) = saved.split(' ').let { (degrees, forced, ignoring) ->
-        Rotation(degrees.toIntOrNull(), forced.toBoolean(), ignoring.toBoolean())
+    private fun parse(saved: String) = saved.split(' ').let { parts ->
+        // The last one is missing in what an older version wrote down.
+        Rotation(parts[0].toIntOrNull(), parts[1].toBoolean(), parts[2].toBoolean(), SensorMode.entries.firstOrNull { it.name == parts.getOrNull(3) })
     }
 
     override fun read(): String? {
         // What can't be read would look like a fixed rotation.
         settings.value.readOrNull(Rotation.KEYS) ?: return null
-        return controller.value.read().run { "${degrees ?: NONE} $forced $ignoringApps" }
+        return controller.value.read().run { "${degrees ?: NONE} $forced $ignoringApps ${sensor ?: NONE}" }
     }
 
     override fun restore(saved: String) = controller.value.set(parse(saved))
     override fun command(saved: String) = rotationCommand(parse(saved))
+}
+
+/** Going back is always to no change at all: what was loud before may be too loud now. The boost ends with the app anyway. */
+private class GuardedGain(private val range: Lazy<AudioRange>) : Guarded {
+    override val id = Guard.GAIN
+    override fun read() = "${range.value.read() ?: 0}"
+    override fun restore(saved: String) = range.value.set(saved.toInt().coerceAtMost(0))
+    override fun command(saved: String) = "service call media.audio_flinger 7 f ${gainFactor(saved.toInt().coerceAtMost(0))}"
 }
 
 /** One line for each row: "secure/name=1", without "=" where it isn't set. */

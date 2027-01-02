@@ -2,6 +2,7 @@ package io.github.bluscream.displaytweaks.automation
 
 import io.github.bluscream.displaytweaks.overlay.MAX_DARK_PERCENT
 import io.github.bluscream.displaytweaks.overlay.MAX_WHITE_PERCENT
+import io.github.bluscream.displaytweaks.rotation.RotationMode
 import java.security.MessageDigest
 
 const val ACTION_PREFIX = "io.github.bluscream.displaytweaks.action."
@@ -36,6 +37,8 @@ enum class Command(val needsAuth: Boolean = true, val params: List<Param> = empt
             Param.Percent("saturation", 0..200), Param.Percent("contrast", 50..150), Param.Percent("boost", 100..200),
         ),
     ),
+    KEEP_AWAKE(params = listOf(ON)),
+    ROTATION(params = listOf(Param.OneOf("mode", RotationMode.entries.map { it.name.lowercase() }))),
     BLOCK(params = listOf(Param.OneOf("what", listOf("sensors", "camera", "microphone", "location")), ON)),
     ;
 

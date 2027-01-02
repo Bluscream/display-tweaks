@@ -13,6 +13,7 @@ private const val LOWEST_LIGHT = 0.2f
 private const val EXTRA_DIM_SHARE = 0.9f
 private const val TOO_DARK = 0.12f
 private const val MUCH_WHITE = 40
+private const val MUCH_COLOR = 50
 
 /** Roughly how bright the picture looks, from 0 to 1, with everything that darkens it together. */
 fun visibleLight(light: LightState?, effects: Effects): Float {
@@ -24,7 +25,8 @@ fun visibleLight(light: LightState?, effects: Effects): Float {
 /** Whether a change makes the picture darker and leaves it hard to see. */
 fun isTooDark(before: Float, after: Float) = after < before && after < TOO_DARK
 
-fun isTooWhite(effects: Effects) = effects.whitePercent > MUCH_WHITE
+/** A layer that hides what is below it, in white or another colour. */
+fun isTooCovered(effects: Effects) = effects.whitePercent > MUCH_WHITE || effects.filterPercent > MUCH_COLOR
 
 /** Colours that can swallow text. The saturation alone never does. */
 fun isRisky(color: ColorAdjustment) = color.gain > 1.5f || color.contrast !in 0.7f..1.3f ||

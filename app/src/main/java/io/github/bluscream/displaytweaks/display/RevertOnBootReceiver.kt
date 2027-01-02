@@ -8,6 +8,7 @@ import io.github.bluscream.displaytweaks.apps.RefreezeService
 import io.github.bluscream.displaytweaks.mqtt.MqttService
 import io.github.bluscream.displaytweaks.panic.BootGuard
 import io.github.bluscream.displaytweaks.panic.Panic
+import io.github.bluscream.displaytweaks.rotation.RotationNotification
 import io.github.bluscream.displaytweaks.safety.Safeguard
 
 /** Undoes what nobody confirmed: Android keeps most of it across a restart, the revert timer doesn't. */
@@ -40,6 +41,7 @@ class RevertOnBootReceiver : BroadcastReceiver() {
     private fun startServices(context: Context) {
         MqttService.update(context)
         RefreezeService.resume(context)
+        RotationNotification.update(context)
     }
 
     private companion object {

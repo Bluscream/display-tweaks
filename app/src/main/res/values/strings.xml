@@ -146,9 +146,8 @@
     <string name="tweak_airplane">Airplane mode turns off</string>
     <string name="rotation">Rotation</string>
     <string name="rotation_auto">Auto</string>
-    <string name="degrees">%1$d°</string>
-    <string name="rotation_force">Force it on every app</string>
-    <string name="rotation_hint">Forcing also turns apps that only support one direction, such as the home screen. Some look odd or get cut off.</string>
+    <string name="rotation_force">Guard: apps can’t turn the screen</string>
+    <string name="rotation_hint">The guard also turns apps that only support one direction, such as the home screen. Some look odd or get cut off. Sensor directions always have it and need the overlay service.</string>
     <string name="rotation_ignore">Don’t let apps turn the screen</string>
     <string name="rotation_ignore_text">Apps that only support another direction get bars around them instead.</string>
     <string name="tweak_animations">Animation length</string>
@@ -453,4 +452,46 @@
     <string name="dialog_unnamed">an unnamed sender</string>
     <string name="dialog_close">Close</string>
     <string name="dialog_lost">Your answer didn’t arrive (%1$s).</string>
+
+    <string name="app_button">Accessibility button</string>
+    <string name="app_button_text">“Accessibility button” opens this app with Android’s button in the navigation bar. With several apps on it, you choose each time, the last one first.</string>
+    <string name="button_service">Display Tweaks: accessibility button</string>
+    <string name="button_service_description">Opens the apps that you put on the accessibility button. It sees nothing of other apps.</string>
+
+    <string name="filter">Colour filter</string>
+    <string name="filter_red">Red</string>
+    <string name="filter_orange">Orange</string>
+    <string name="filter_yellow">Yellow</string>
+    <string name="filter_green">Green</string>
+    <string name="filter_blue">Blue</string>
+    <string name="filter_purple">Purple</string>
+    <string name="filter_pink">Pink</string>
+    <string name="filter_hue">Any colour: %1$d°</string>
+    <string name="filter_hint">Lays a coloured film over the screen, without root. Black gets coloured too, so it looks best at low intensity.</string>
+
+    <string name="awake">Keep awake</string>
+    <string name="awake_tile">Add the keep awake tile</string>
+    <string name="awake_text">A tile keeps the screen on for 5 minutes. More taps in a row make it 10, 30 or endless. A later tap or turning the screen off ends it.</string>
+    <string name="awake_minutes">%1$d min</string>
+    <string name="awake_endless">No end</string>
+
+    <string name="rotation_guard">Guard</string>
+    <string name="rotation_portrait">Portrait</string>
+    <string name="rotation_portrait_reverse">Portrait, upside down</string>
+    <string name="rotation_portrait_sensor">Portrait by sensor</string>
+    <string name="rotation_landscape">Landscape</string>
+    <string name="rotation_landscape_reverse">Landscape, other way</string>
+    <string name="rotation_landscape_sensor">Landscape by sensor</string>
+    <string name="rotation_lock">Lock as it is</string>
+    <string name="rotation_notification">Rotation buttons</string>
+    <string name="rotation_notification_show">Buttons as a notification</string>
+    <string name="rotation_notification_text">Turns the screen from the notification shade, at once and without a question. Choose the buttons above.</string>
+    <string name="page_audio">Audio</string>
+    <string name="gain_title">Beyond the volume</string>
+    <string name="gain_value">%1$+d dB</string>
+    <string name="gain_more">Allow up to +%1$d dB</string>
+    <string name="gain_text">Below 0 everything gets quieter than Android’s lowest step, alarms and ringtones too. Above 0 it gets louder than 100 %, mostly where it was quiet; some games don’t change. The boost ends when headphones or a speaker are connected, and with the app.</string>
+    <string name="gain_warning">Loud sound can damage your hearing and small speakers. Start low, and don’t use a boost with headphones for long.</string>
+    <string name="app_mute">Mute this app</string>
+    <string name="app_own_shortcuts">Shortcuts to pages of this app, which also work while it is frozen:</string>
 </resources>

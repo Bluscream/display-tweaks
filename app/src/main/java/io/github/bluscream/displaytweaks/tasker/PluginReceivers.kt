@@ -16,6 +16,7 @@ import io.github.bluscream.displaytweaks.automation.textBundle
 import io.github.bluscream.displaytweaks.night.NightMode
 import io.github.bluscream.displaytweaks.overlay.EffectsService
 import io.github.bluscream.displaytweaks.overlay.EffectsStore
+import io.github.bluscream.displaytweaks.overlay.tintLayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -62,7 +63,7 @@ class QueryReceiver : BroadcastReceiver() {
         val met = when (condition) {
             Condition.NIGHT_MODE -> NightMode.of(context).state.value.active
             Condition.TOUCHES_LOCKED -> EffectsService.status.value.locked
-            Condition.OVERLAY_ACTIVE -> EffectsStore.of(context).effects.value.run { darkPercent > 0 || whitePercent > 0 }
+            Condition.OVERLAY_ACTIVE -> EffectsStore.of(context).effects.value.let(::tintLayer) != null
         }
         setResultCode(if (met) Plugin.RESULT_SATISFIED else Plugin.RESULT_UNSATISFIED)
     }

@@ -16,13 +16,14 @@ data class AppState(
     val app: InstalledApp,
     val info: AppInfo? = null,
     val mayPauseOthers: Boolean? = null,
+    val muted: Boolean? = null,
     val notifications: Boolean? = null,
     val game: GameLimits? = null,
 )
 
-/** The mode in the answer of `appops get`, which names the default when nothing is set for the app. */
-fun audioFocusMode(answer: String): String? =
-    listOf("""TAKE_AUDIO_FOCUS: (\w+)""", """Default mode: (\w+)""").firstNotNullOfOrNull {
+/** The mode of [op] in the answer of `appops get`, which names the default when nothing is set for the app. */
+fun opMode(op: String, answer: String): String? =
+    listOf("""$op: (\w+)""", """Default mode: (\w+)""").firstNotNullOfOrNull {
         Regex(it).find(answer)?.groupValues?.get(1)
     }
 
@@ -52,7 +53,8 @@ class AppTweaks(
         val name = app.packageName
         return AppState(
             app,
-            mayPauseOthers = focusMode(name)?.let { it != IGNORE },
+            mayPauseOthers = mode(FOCUS_OP, name)?.let { it != IGNORE },
+            muted = mode(PLAY_OP, name)?.let { it == IGNORE || it == "deny" },
             notifications = if (isQuest) notifications(name) != "false" else null,
             game = if (hasGameCommand) gameLimits(gameList("modes", name), gameList("configs", name)) else null,
         )
@@ -60,10 +62,17 @@ class AppTweaks(
 
     /** Without the right to pause others, an app's sound plays along with theirs. */
     fun allowPausingOthers(app: String, allowed: Boolean): String? {
-        val before = focusMode(app) ?: return "Android doesn't tell who may pause other sound."
-        if (allowed) return restore(FOCUS, app) ?: if (focusMode(app) == IGNORE) setFocusMode(app, "allow") else null
-        remember(FOCUS, app, before)
-        return setFocusMode(app, IGNORE)
+        return allow(FOCUS, FOCUS_OP, app, allowed)
+    }
+
+    /** The app goes on playing, but nothing can be heard of it. */
+    fun mute(app: String, on: Boolean): String? = allow(MUTE, PLAY_OP, app, !on)
+
+    private fun allow(kind: String, op: String, app: String, allowed: Boolean): String? {
+        val before = mode(op, app) ?: return "Android doesn't tell what this app may do with sound."
+        if (allowed) return restore(kind, app) ?: if (mode(op, app) == IGNORE) setMode(op, app, "allow") else null
+        remember(kind, app, before)
+        return setMode(op, app, IGNORE)
     }
 
     /** Only Horizon OS has this row; it is the one that its own settings write. */
@@ -97,7 +106,8 @@ class AppTweaks(
         val before = journal.getString(id, null) ?: return null
         // Nothing to put back once the app is gone.
         val error = if (!isInstalled(app)) null else when (kind) {
-            FOCUS -> setFocusMode(app, before)
+            FOCUS -> setMode(FOCUS_OP, app, before)
+            MUTE -> setMode(PLAY_OP, app, before)
             NOTIFICATIONS -> setNotifications(app, before)
             // Never frozen again: by now the device may depend on it, for example as the keyboard.
             FROZEN -> if (before == "true") null else setFrozen(app, false)
@@ -111,12 +121,12 @@ class AppTweaks(
         if (!journal.contains("$kind/$app")) journal.edit(commit = true) { putString("$kind/$app", before) }
     }
 
-    private fun focusMode(app: String) = audioFocusMode(run("cmd", "appops", "get", app, "TAKE_AUDIO_FOCUS").output)
+    private fun mode(op: String, app: String) = opMode(op, run("cmd", "appops", "get", app, op).output)
 
     /** Never "default": Android then refuses the app, although its real default may be to allow it. */
-    private fun setFocusMode(app: String, mode: String): String? {
-        val result = run("cmd", "appops", "set", app, "TAKE_AUDIO_FOCUS", mode)
-        return if (result.ok && focusMode(app) == mode) null else "Android didn't accept it: ${result.output}"
+    private fun setMode(op: String, app: String, mode: String): String? {
+        val result = run("cmd", "appops", "set", app, op, mode)
+        return if (result.ok && mode(op, app) == mode) null else "Android didn't accept it: ${result.output}"
     }
 
     private fun notifications(app: String) = run("settings", "get", "package", app, ROW).output
@@ -137,6 +147,9 @@ class AppTweaks(
 
     companion object {
         private const val FOCUS = "focus"
+        private const val MUTE = "mute"
+        private const val FOCUS_OP = "TAKE_AUDIO_FOCUS"
+        private const val PLAY_OP = "PLAY_AUDIO"
         private const val NOTIFICATIONS = "notifications"
         private const val GAME = "game"
         private const val FROZEN = "frozen"

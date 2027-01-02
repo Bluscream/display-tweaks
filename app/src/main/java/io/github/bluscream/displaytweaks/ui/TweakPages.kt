@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.bluscream.displaytweaks.R
+import io.github.bluscream.displaytweaks.overlay.KeepAwakeTile
 import io.github.bluscream.displaytweaks.privacy.CameraTile
 import io.github.bluscream.displaytweaks.privacy.MicrophoneTile
 import io.github.bluscream.displaytweaks.privacy.Policy
@@ -72,6 +73,10 @@ fun TweaksPage(state: UiState, model: MainViewModel) {
     TWEAK_SECTIONS.forEach { (title, tweaks) ->
         Section(stringResource(title)) {
             Tweaks(tweaks, state, model)
+            if (title == R.string.tweaks_screen) {
+                Text(stringResource(R.string.awake_text), style = MaterialTheme.typography.bodySmall)
+                TileButton(KeepAwakeTile::class.java, R.string.awake_tile, R.drawable.ic_awake)
+            }
             if (title == R.string.tweaks_touch && state.tweaks[NAVIGATION_MODE] == GESTURES) {
                 Tweaks(GESTURE_TWEAKS, state, model)
             }

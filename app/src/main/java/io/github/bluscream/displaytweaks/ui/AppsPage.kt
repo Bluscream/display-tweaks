@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.graphics.drawable.toBitmap
 import io.github.bluscream.displaytweaks.R
 import io.github.bluscream.displaytweaks.apps.AppInfo
@@ -66,6 +67,8 @@ import io.github.bluscream.displaytweaks.apps.AppState
 import io.github.bluscream.displaytweaks.apps.GameLimits
 import io.github.bluscream.displaytweaks.apps.InstalledApp
 import io.github.bluscream.displaytweaks.apps.InstalledApps
+import io.github.bluscream.displaytweaks.apps.OwnShortcuts
+import io.github.bluscream.displaytweaks.vr.Headset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Date
@@ -195,6 +198,7 @@ private fun AppButtons(state: AppState, access: AccessState, model: MainViewMode
     val app = state.app
     val context = LocalContext.current
     val firewall = remember { InstalledApps(context).firewallApp() }
+    val onButton by model.buttonApps.collectAsStateWithLifecycle()
     var asking by remember { mutableStateOf(false) }
     // The shortcut works either way; the permission only shows what is thawed at the moment.
     val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { model.createShortcut(app) }
@@ -221,8 +225,22 @@ private fun AppButtons(state: AppState, access: AccessState, model: MainViewMode
                 },
             ) { Text(stringResource(R.string.app_shortcut)) }
         }
+        if (remember { Headset.of(context) } == null) {
+            FilterChip(
+                app.packageName in onButton, onClick = { model.putOnButton(app.packageName, app.packageName !in onButton) },
+                enabled = access.canStartServices, label = { Text(stringResource(R.string.app_button)) },
+            )
+        }
     }
     Text(stringResource(R.string.app_shortcut_text), style = MaterialTheme.typography.bodySmall)
+    val own = remember(app.packageName) { OwnShortcuts(context).of(app.packageName) }
+    if (own.isNotEmpty() && remember { AppShortcut.isSupported(context) }) {
+        Text(stringResource(R.string.app_own_shortcuts))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            own.forEach { page -> OutlinedButton(onClick = { model.createShortcut(app, page) }) { Text(page.label) } }
+        }
+    }
+    Text(stringResource(R.string.app_button_text), style = MaterialTheme.typography.bodySmall)
     if (firewall != null) Text(stringResource(R.string.app_firewall_text), style = MaterialTheme.typography.bodySmall)
     if (asking) {
         AlertDialog(
@@ -262,6 +280,7 @@ private fun AppControls(state: AppState, model: MainViewModel) {
         SwitchRow(stringResource(R.string.app_focus), allowed) { on -> model.changeApp { allowPausingOthers(name, on) } }
         Text(stringResource(R.string.app_focus_text), style = MaterialTheme.typography.bodySmall)
     }
+    state.muted?.let { muted -> SwitchRow(stringResource(R.string.app_mute), muted) { on -> model.changeApp { mute(name, on) } } }
     state.game?.let { limits ->
         fun set(wanted: GameLimits) = model.changeApp { limitGame(name, wanted) }
         val scales = SCALES.associateWith { it?.let { scale -> "${(scale.toFloat() * 100).toInt()}%" } }

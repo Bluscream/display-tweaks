@@ -5,6 +5,7 @@ import android.provider.Settings
 import android.util.Log
 import io.github.bluscream.displaytweaks.adb.AdbGuardStore
 import io.github.bluscream.displaytweaks.apps.AppTweaks
+import io.github.bluscream.displaytweaks.audio.AudioRange
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.dialog.DialogQueue
@@ -59,6 +60,8 @@ class Panic(private val context: Context) {
         clearOverlays(context)
         DisplayController().resetToPanel()
         ZoomFrame(settings).restore()
+        // It outlives the app.
+        AudioRange.of(context).set(0)
         RotationController(context, settings).restore()
         val errors = NightMode.of(context).set(false).toMutableList()
         if (Privileges.hasRoot()) {
@@ -79,7 +82,7 @@ class Panic(private val context: Context) {
         fun clearOverlays(context: Context) {
             EffectsStore.of(context).update {
                 it.copy(
-                    darkPercent = 0, whitePercent = 0, color = ColorAdjustment(), mirrorSaturation = 1f,
+                    darkPercent = 0, whitePercent = 0, filterPercent = 0, color = ColorAdjustment(), mirrorSaturation = 1f,
                     zoomPercent = 0, shiftX = 0f, shiftY = 0f,
                 )
             }

@@ -31,6 +31,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- For sound that is louder than 100 %. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
     <!-- For the titles of its adb prompts, in the language of the device. -->
     <queries>
         <package android:name="com.android.systemui" />
@@ -111,6 +114,11 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Hears the buttons of its own notification. -->
+        <receiver
+            android:name=".rotation.RotationReceiver"
+            android:exported="false" />
 
         <!-- Open to every app on purpose, for Home Assistant: DialogReceiver checks the key itself. -->
         <receiver
@@ -201,6 +209,27 @@
                 android:resource="@xml/power_menu_service" />
         </service>
 
+        <service
+            android:name=".button.AppButtonService"
+            android:exported="false"
+            android:label="@string/button_service"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/app_button_service" />
+        </service>
+
+        <activity
+            android:name=".button.ChooseAppActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/app_button"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- Not exported: any app could cover the screen with it otherwise. Shortcuts open it in the name of this app. -->
         <activity
             android:name=".power.PowerMenuActivity"
@@ -219,6 +248,20 @@
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
+        </service>
+
+        <service
+            android:name=".overlay.KeepAwakeTile"
+            android:exported="true"
+            android:icon="@drawable/ic_awake"
+            android:label="@string/awake"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
         </service>
 
         <service

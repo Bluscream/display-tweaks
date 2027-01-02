@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PrivacyTip
@@ -91,6 +92,7 @@ private enum class Page(@param:StringRes val title: Int, val icon: ImageVector) 
     LOCK(R.string.page_lock, Icons.Rounded.Lock),
     PRIVACY(R.string.page_privacy, Icons.Rounded.PrivacyTip),
     TWEAKS(R.string.page_tweaks, Icons.Rounded.Tune),
+    AUDIO(R.string.page_audio, Icons.AutoMirrored.Rounded.VolumeUp),
     APPS(R.string.page_apps, Icons.Rounded.Apps),
     /** Only on a Quest. */
     VR(R.string.page_vr, Icons.Rounded.ViewInAr),
@@ -171,6 +173,7 @@ private fun AppRoot(model: MainViewModel) {
                         Page.LOCK -> CardGrid { LockPage(effects, service, model) }
                         Page.PRIVACY -> CardGrid { PrivacyPage(state, model) { page = Page.SETTINGS } }
                         Page.TWEAKS -> CardGrid { TweaksPage(state, model) }
+                        Page.AUDIO -> CardGrid { AudioPage(state, model) }
                         Page.APPS -> app?.let {
                             AppDetails(it, state.access, model) { page = Page.SETTINGS }
                         }

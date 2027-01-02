@@ -156,7 +156,8 @@ private val NOTIFICATION_TWEAKS = listOf(
     ),
 )
 
-private val SOUND_TWEAKS = listOf(
+/** On the Audio page. */
+val SOUND_TWEAKS = listOf(
     Toggle(R.string.tweak_mono, system("master_mono"), "0"),
     Choice(
         R.string.tweak_balance, listOf(system("master_balance")), "0.0",
@@ -204,12 +205,11 @@ val TWEAK_SECTIONS: List<Pair<Int, List<Tweak>>> = listOf(
     R.string.tweaks_screen to SCREEN_TWEAKS,
     R.string.tweaks_touch to TOUCH_TWEAKS,
     R.string.tweaks_notifications to NOTIFICATION_TWEAKS,
-    R.string.tweaks_sound to SOUND_TWEAKS,
     R.string.tweaks_power to POWER_TWEAKS,
     R.string.tweaks_apps to APP_TWEAKS,
 )
 
-val TWEAKS: List<Tweak> = TWEAK_SECTIONS.flatMap { it.second } + GESTURE_TWEAKS
+val TWEAKS: List<Tweak> = TWEAK_SECTIONS.flatMap { it.second } + SOUND_TWEAKS + GESTURE_TWEAKS
 
 /** Settings that could cut off adb, and with it the way back. No tweak may touch them. */
 val FORBIDDEN_KEYS = setOf(

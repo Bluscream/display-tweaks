@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlin.math.abs
 
 enum class AtTimeout { KEEP, DIM }
 
@@ -13,6 +14,9 @@ enum class AtTimeout { KEEP, DIM }
 data class Effects(
     val darkPercent: Int = 0,
     val whitePercent: Int = 0,
+    /** A coloured layer over the picture. Its colour is a place on the colour wheel, in degrees. */
+    val filterPercent: Int = 0,
+    val filterHue: Int = 0,
     val color: ColorAdjustment = ColorAdjustment(),
     /** Saturation shown by a mirror of the screen, for devices without root. 1 is off. */
     val mirrorSaturation: Float = 1f,
@@ -38,6 +42,23 @@ data class Effects(
 /** Above this the screen would be too dark to find the slider again. */
 const val MAX_DARK_PERCENT = 90
 const val MAX_WHITE_PERCENT = 60
+const val MAX_FILTER_PERCENT = 80
+const val MAX_HUE = 359
+
+/** The fully saturated colour at [hue], as red, green and blue from 0 to 1. */
+fun hueColor(hue: Int): List<Float> = listOf(0, 120, 240).map { centre ->
+    val distance = abs(hue - centre).let { minOf(it, 360 - it) }
+    (2 - distance / 60f).coerceIn(0f, 1f)
+}
+
+/** One layer that looks like the dark or white one with the coloured one on top: opacity, red, green and blue from 0 to 1. Null for none. */
+fun tintLayer(effects: Effects): List<Float>? {
+    val (below, shade) = if (effects.darkPercent > 0) effects.darkPercent / 100f to 0f else effects.whitePercent / 100f to 1f
+    val above = effects.filterPercent / 100f
+    val opacity = above + below * (1 - above)
+    if (opacity == 0f) return null
+    return listOf(opacity) + hueColor(effects.filterHue).map { (it * above + shade * below * (1 - above)) / opacity }
+}
 
 /** The one copy of [Effects], shared by the app and the service, which run in the same process. */
 class EffectsStore internal constructor(private val prefs: SharedPreferences) {
@@ -57,6 +78,8 @@ class EffectsStore internal constructor(private val prefs: SharedPreferences) {
         prefs.edit {
             putInt(DARK, next.darkPercent)
             putInt(WHITE, next.whitePercent)
+            putInt(FILTER, next.filterPercent)
+            putInt(FILTER_HUE, next.filterHue)
             putFloat(GAIN, next.color.gain)
             putFloat(CONTRAST, next.color.contrast)
             putFloat(SATURATION, next.color.saturation)
@@ -79,6 +102,8 @@ class EffectsStore internal constructor(private val prefs: SharedPreferences) {
     private fun load() = Effects(
         darkPercent = prefs.getInt(DARK, 0).coerceIn(0, MAX_DARK_PERCENT),
         whitePercent = prefs.getInt(WHITE, 0).coerceIn(0, MAX_WHITE_PERCENT),
+        filterPercent = prefs.getInt(FILTER, 0).coerceIn(0, MAX_FILTER_PERCENT),
+        filterHue = prefs.getInt(FILTER_HUE, 0).coerceIn(0, MAX_HUE),
         color = ColorAdjustment(
             gain = prefs.getFloat(GAIN, 1f),
             contrast = prefs.getFloat(CONTRAST, 1f),
@@ -101,6 +126,8 @@ class EffectsStore internal constructor(private val prefs: SharedPreferences) {
     companion object {
         private const val DARK = "dark"
         private const val WHITE = "white"
+        private const val FILTER = "filter"
+        private const val FILTER_HUE = "filter_hue"
         private const val GAIN = "gain"
         private const val CONTRAST = "contrast"
         private const val SATURATION = "saturation"

@@ -1,5 +1,6 @@
 package io.github.bluscream.displaytweaks.apps
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -25,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val PACKAGE = "package"
+private const val OWN = "own"
 private const val ID = "app_"
 private const val ICON_PIXELS = 192
 
@@ -33,23 +35,30 @@ object AppShortcut {
     fun isSupported(context: Context) = ShortcutManagerCompat.isRequestPinShortcutSupported(context)
 
     /** The home screen asks the user where to put it. */
-    fun create(context: Context, app: InstalledApp) {
-        ShortcutManagerCompat.requestPinShortcut(context, shortcut(context, app), null)
+    fun create(context: Context, app: InstalledApp, own: OwnShortcut? = null) {
+        ShortcutManagerCompat.requestPinShortcut(context, shortcut(context, app, own), null)
     }
 
     /** Shows in the icons on the home screen what is frozen now: for [only] one app, or for all, which others may have changed. */
     fun update(context: Context, only: String? = null) {
         val pinned = ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_PINNED).map { it.id }.toSet()
-        val names = pinned.filter { it.startsWith(ID) }.map { it.removePrefix(ID) }.filter { only == null || it == only }
-        val current = names.mapNotNull(InstalledApps(context)::find).map { shortcut(context, it) }
+        val apps = InstalledApps(context)
+        val current = pinned.filter { it.startsWith(ID) }.mapNotNull { id ->
+            // An app's own shortcut follows after a slash.
+            val name = id.removePrefix(ID).substringBefore('/')
+            val own = id.substringAfter('/', "")
+            val app = name.takeIf { only == null || it == only }?.let(apps::find) ?: return@mapNotNull null
+            if (own.isEmpty()) shortcut(context, app, null) else OwnShortcuts(context).of(name).firstOrNull { it.id == own }?.let { shortcut(context, app, it) }
+        }
         if (current.isNotEmpty() && !ShortcutManagerCompat.updateShortcuts(context, current)) Log.w("AppShortcut", "Android refused new icons")
     }
 
-    private fun shortcut(context: Context, app: InstalledApp): ShortcutInfoCompat {
-        val open = Intent(context, OpenAppActivity::class.java).setAction(Intent.ACTION_VIEW).putExtra(PACKAGE, app.packageName)
-        val icon = InstalledApps(context).icon(app.packageName)?.toBitmap(ICON_PIXELS, ICON_PIXELS)?.let { if (app.frozen) grey(it) else it }
-        return ShortcutInfoCompat.Builder(context, ID + app.packageName)
-            .setShortLabel(app.label)
+    private fun shortcut(context: Context, app: InstalledApp, own: OwnShortcut?): ShortcutInfoCompat {
+        val open = OpenAppActivity.intent(context, app.packageName, own?.id)
+        val picture = own?.icon ?: InstalledApps(context).icon(app.packageName)
+        val icon = picture?.toBitmap(ICON_PIXELS, ICON_PIXELS)?.let { if (app.frozen) grey(it) else it }
+        return ShortcutInfoCompat.Builder(context, ID + app.packageName + own?.let { "/${it.id}" }.orEmpty())
+            .setShortLabel(own?.label ?: app.label)
             .setIntent(open)
             .setIcon(icon?.let(IconCompat::createWithBitmap) ?: IconCompat.createWithResource(context, R.mipmap.ic_launcher))
             .build()
@@ -61,18 +70,19 @@ object AppShortcut {
     }
 }
 
-/** What a shortcut opens: thaws the app if it is frozen, starts it, and leaves [RefreezeService] to freeze it again. */
+/** What a shortcut and the accessibility button open: thaws the app if it is frozen, starts it, and leaves [RefreezeService] to freeze it again. */
 class OpenAppActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = intent.getStringExtra(PACKAGE) ?: return finish()
+        val own = intent.getStringExtra(OWN)
         lifecycleScope.launch {
-            open(app)?.let { Toast.makeText(this@OpenAppActivity, it, Toast.LENGTH_LONG).show() }
+            open(app, own)?.let { Toast.makeText(this@OpenAppActivity, it, Toast.LENGTH_LONG).show() }
             finish()
         }
     }
 
-    private suspend fun open(name: String): String? {
+    private suspend fun open(name: String, own: String?): String? {
         val app = InstalledApps(this).find(name) ?: return getString(R.string.shortcut_gone)
         if (app.frozen) {
             withContext(Dispatchers.IO) { thaw(name) }?.let { return it }
@@ -81,12 +91,24 @@ class OpenAppActivity : ComponentActivity() {
         // Android needs a moment until a thawed app can be started.
         repeat(START_TRIES) {
             packageManager.getLaunchIntentForPackage(name)?.let { start ->
-                startActivity(start.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                return null
+                val page = own?.let { id -> OwnShortcuts(this).of(name).firstOrNull { it.id == id }?.intent }
+                return start((page ?: start).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), app.label)
             }
             delay(TRY_MILLIS)
         }
         return getString(R.string.shortcut_no_screen, app.label)
+    }
+
+    private fun start(intent: Intent, label: String): String? = try {
+        startActivity(intent)
+        null
+    } catch (e: ActivityNotFoundException) {
+        Log.w("OpenAppActivity", "Nothing to open", e)
+        getString(R.string.shortcut_no_screen, label)
+    } catch (e: SecurityException) {
+        // Some apps open their pages only to the home screen.
+        Log.w("OpenAppActivity", "Not allowed to open", e)
+        getString(R.string.shortcut_no_screen, label)
     }
 
     private suspend fun thaw(name: String): String? {
@@ -97,9 +119,13 @@ class OpenAppActivity : ComponentActivity() {
         return AppTweaks.of(this).setFrozen(name, false)?.also { Log.w("OpenAppActivity", "$name: $it") }
     }
 
-    private companion object {
-        const val TRY_MILLIS = 100L
-        const val START_TRIES = 20
-        const val ACCESS_TRIES = 30
+    companion object {
+        private const val TRY_MILLIS = 100L
+        private const val START_TRIES = 20
+        private const val ACCESS_TRIES = 30
+
+        /** [own] is one of the app's own shortcuts, instead of its first page. */
+        fun intent(context: Context, app: String, own: String? = null): Intent =
+            Intent(context, OpenAppActivity::class.java).setAction(Intent.ACTION_VIEW).putExtra(PACKAGE, app).putExtra(OWN, own)
     }
 }

@@ -11,6 +11,7 @@ import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.provider.Settings
@@ -33,6 +34,9 @@ import io.github.bluscream.displaytweaks.panic.BootGuard
 import io.github.bluscream.displaytweaks.panic.KeyChord
 import io.github.bluscream.displaytweaks.panic.Panic
 import io.github.bluscream.displaytweaks.privilege.Privileges
+import io.github.bluscream.displaytweaks.rotation.RotationNotification
+import io.github.bluscream.displaytweaks.rotation.RotationStore
+import io.github.bluscream.displaytweaks.rotation.SensorMode
 import io.github.bluscream.displaytweaks.safety.Safeguard
 import io.github.bluscream.displaytweaks.tasker.QueryReceiver
 import io.github.bluscream.displaytweaks.vr.Headset
@@ -46,6 +50,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -77,6 +82,8 @@ class EffectsService : AccessibilityService() {
         )
     }
     private var tint: View? = null
+    private var awake: View? = null
+    private var turner: View? = null
     private var connected = false
     private var reapply: Job? = null
     private var chordHeld: Job? = null
@@ -89,9 +96,15 @@ class EffectsService : AccessibilityService() {
     private val settingsObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) = reapplyColors()
     }
+    private val rotationObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) = RotationNotification.update(this@EffectsService)
+    }
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_SCREEN_OFF) lock.end() else reapplyColors()
+            if (intent.action != Intent.ACTION_SCREEN_OFF) return reapplyColors()
+            lock.end()
+            // Whoever turns the screen off is done with it.
+            KeepAwake.set(false)
         }
     }
 
@@ -129,6 +142,10 @@ class EffectsService : AccessibilityService() {
                     mutableStatus.update { it.copy(mirrorError = error) }
                 }
         }
+        scope.launch { KeepAwake.state.collectLatest(::keepAwake) }
+        scope.launch { RotationStore.of(this@EffectsService).settings.map { it.sensor }.distinctUntilChanged().collect(::turn) }
+        ROTATION_SETTINGS.forEach { contentResolver.registerContentObserver(Settings.System.getUriFor(it), false, rotationObserver) }
+        scope.launch { RotationStore.of(this@EffectsService).settings.collect { RotationNotification.update(this@EffectsService) } }
         scope.launch { lockRequests.collect { if (it) startLock() else lock.end() } }
         torch.start()
         scope.launch { night.state.collect { torch.check() } }
@@ -136,7 +153,7 @@ class EffectsService : AccessibilityService() {
         scope.launch {
             // Automation apps only look again when they are told that something changed.
             combine(night.state, status, store.effects) { night, status, effects ->
-                Triple(night.active, status.locked, effects.darkPercent > 0 || effects.whitePercent > 0)
+                Triple(night.active, status.locked, tintLayer(effects) != null)
             }.distinctUntilChanged().collect { QueryReceiver.changed(this@EffectsService) }
         }
         reapplyColors()
@@ -146,6 +163,7 @@ class EffectsService : AccessibilityService() {
         if (connected) {
             mutableStatus.value = Status()
             contentResolver.unregisterContentObserver(settingsObserver)
+            contentResolver.unregisterContentObserver(rotationObserver)
             unregisterReceiver(screenReceiver)
             torch.stop()
             zoom.stop()
@@ -154,6 +172,9 @@ class EffectsService : AccessibilityService() {
         lock.end()
         tint?.let(windows::removeView)
         scope.cancel()
+        awake?.let(windows::removeView)
+        turner?.let(windows::removeView)
+        KeepAwake.set(false)
         prompt.hide()
         dialogs.stop()
         mirror.stop()
@@ -207,16 +228,46 @@ class EffectsService : AccessibilityService() {
         prompt.rebuild()
     }
 
-    private fun showTint(effects: Effects) {
-        val color = when {
-            effects.darkPercent > 0 -> Color.argb(effects.darkPercent * 255 / 100, 0, 0, 0)
-            effects.whitePercent > 0 -> Color.argb(effects.whitePercent * 255 / 100, 255, 255, 255)
-            else -> {
-                tint?.let(windows::removeView)
-                tint = null
-                return
-            }
+    /** Android has no switch for this that ends by itself, but leaves the screen on for a window that asks for it. */
+    private suspend fun keepAwake(wanted: Awake?) {
+        if (wanted == null) {
+            awake?.let(windows::removeView)
+            awake = null
+            return
         }
+        if (awake == null) {
+            val flags = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            awake = View(this).also { windows.addView(it, overlayParams(flags).apply { width = 1; height = 1 }) }
+        }
+        wanted.endsAt?.let {
+            delay(it - SystemClock.elapsedRealtime())
+            KeepAwake.set(false)
+        }
+    }
+
+    /** Android turns the screen the way its topmost windows ask for, so an invisible one is enough. */
+    private fun turn(mode: SensorMode?) {
+        turner?.let(windows::removeView)
+        turner = null
+        if (mode == null) return
+        val params = overlayParams(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE).apply {
+            width = 0
+            height = 0
+            screenOrientation = mode.orientation
+        }
+        turner = View(this).also { windows.addView(it, params) }
+    }
+
+    private fun showTint(effects: Effects) {
+        val layer = tintLayer(effects)
+        if (layer == null) {
+            tint?.let(windows::removeView)
+            tint = null
+            return
+        }
+        val (opacity, red, green, blue) = layer
+        val color = Color.argb(opacity, red, green, blue)
         val view = tint ?: View(this).also {
             windows.addView(it, overlayParams(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE))
@@ -257,6 +308,7 @@ class EffectsService : AccessibilityService() {
         /** Long enough not to happen by accident, and shorter than Android's own 3 second shortcut. */
         private const val CHORD_MILLIS = 1000L
         private const val CHORD_BUZZ_MILLIS = 300L
+        private val ROTATION_SETTINGS = listOf(Settings.System.ACCELEROMETER_ROTATION, Settings.System.USER_ROTATION)
         private val REAPPLY_AFTER_MILLIS = longArrayOf(700, 3500)
         private val lockRequests = MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
         private val mutableStatus = MutableStateFlow(Status())

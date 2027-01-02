@@ -43,7 +43,6 @@ import io.github.bluscream.displaytweaks.R
 import io.github.bluscream.displaytweaks.display.DisplayState
 import io.github.bluscream.displaytweaks.display.MIN_SMALLEST_WIDTH_DP
 import io.github.bluscream.displaytweaks.display.Overrides
-import io.github.bluscream.displaytweaks.display.Rotation
 import io.github.bluscream.displaytweaks.display.ScreenSize
 import io.github.bluscream.displaytweaks.display.rejectionReason
 import io.github.bluscream.displaytweaks.display.smallestWidthDp
@@ -110,7 +109,7 @@ private fun DisplayPage(
         }
         else -> Text(stringResource(R.string.reading))
     }
-    RotationSection(state.rotation, state.access.canRunCommands, model)
+    RotationSection(state.rotation, state.access.canRunCommands, service.running && state.vr == null, model)
     Underscan(state.borders, state.access.hasRoot, model)
     if (state.vr == null) Overscan(effects, state.access.hasRoot, service, model)
     RefreshRates()
@@ -182,31 +181,6 @@ private fun SizeAndDensity(display: DisplayState, model: MainViewModel) {
 }
 
 private fun ScreenSize.scaled(percent: Int) = ScreenSize(width * percent / 100, height * percent / 100)
-
-@Composable
-private fun RotationSection(rotation: Rotation, enabled: Boolean, model: MainViewModel) =
-    Section(stringResource(R.string.rotation)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            (listOf(null) + Rotation.ANGLES).forEach { angle ->
-                FilterChip(
-                    selected = rotation.degrees == angle,
-                    onClick = { model.setRotation(rotation.copy(degrees = angle)) },
-                    enabled = enabled,
-                    label = {
-                        Text(if (angle == null) stringResource(R.string.rotation_auto) else stringResource(R.string.degrees, angle))
-                    },
-                )
-            }
-        }
-        SwitchRow(stringResource(R.string.rotation_force), rotation.forced, enabled && rotation.degrees != null) {
-            model.setRotation(rotation.copy(forced = it))
-        }
-        Text(stringResource(R.string.rotation_hint), style = MaterialTheme.typography.bodySmall)
-        SwitchRow(stringResource(R.string.rotation_ignore), rotation.ignoringApps, enabled) {
-            model.setRotation(rotation.copy(ignoringApps = it))
-        }
-        Text(stringResource(R.string.rotation_ignore_text), style = MaterialTheme.typography.bodySmall)
-    }
 
 @Composable
 private fun RefreshRates() {

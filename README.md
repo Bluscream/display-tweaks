@@ -79,14 +79,18 @@ Requires Android 12 (API 31) or newer.
 - **Brightness** from below the minimum (Extra Dim, dark overlay) to above the maximum (colour boost, white overlay).
 - **Saturation** from 0 to 200 %, also without root. Contrast and colour channels with root.
 - **Zoom (overscan)** to hide a damaged edge. Not on headsets, where it would move windows out of view.
-- **Rotation** for every app, including ones that refuse to turn.
+- **Colour filter** in any colour, without root.
+- **Rotation** for every app, including ones that refuse to turn, also by sensor in one direction only, with buttons in the notification shade.
+- **Audio:** quieter than the lowest step and louder than 100 %, and muting single apps.
 - **Night mode** in one tap: dark theme, night light, Extra Dim, Do Not Disturb, and torch and LEDs kept off.
+- **Keep awake** tile for 5, 10 or 30 minutes or without an end, like Caffeine.
 - **Touch lock** for videos, cleaning the screen or small children.
 - **Privacy:** block all sensors, camera, microphone and location. The strict blocks stay on after a restart.
 - **ADB requests** answered for you: accepted on Wi-Fi you trust, rejected everywhere else. Off by default.
 - **Hidden settings** such as an endless display timeout, lock delay, back gesture width and what airplane mode turns off.
 - **Apps page:** every app with its details, freezing, home screen shortcuts that thaw an app and freeze it again when the
   screen turns off, and settings per app such as sound.
+- **Accessibility button** that opens any app, or lets you choose between several, also frozen ones.
 - **Power menu** with recovery, bootloader and restarting the launcher or SystemUI, if you like in place of Android's own.
 - **Home Assistant** through your own MQTT broker: the settings appear there as one device.
 - **Windows from other devices:** Home Assistant or adb can show a message with buttons and a picture over any app, and hears
@@ -106,6 +110,7 @@ Requires Android 12 (API 31) or newer.
 | **Overlay service** (accessibility) | Overlays, touch lock, panic keys and most saturation levels. It reads nothing from other apps. |
 | **ADB requests service** (accessibility) | Automatic answers to adb prompts. Reads only those prompts. |
 | **Power menu service** (accessibility) | Opens this app's power menu in place of Android's. Reads only which window opens. |
+| **Accessibility button service** (accessibility) | Opens the apps that you put on Android's accessibility button. Sees nothing of other apps. |
 | **Firewall guide** (accessibility) | Finds an app in Shizuku-Next's firewall. Reads only Shizuku, and switches itself off. |
 
 It can also see which apps are installed, for the Apps page, and use the network, only for the broker and the hosts you enter. Nothing else
@@ -237,6 +242,8 @@ Send broadcasts to `io.github.bluscream.displaytweaks/.automation.CommandReceive
 | `BRIGHTNESS` | `percent` 0–100 | yes |
 | `DARK_OVERLAY`, `WHITE_OVERLAY` | `percent` 0–90, 0–60 | yes |
 | `COLORS` | `saturation` 0–200; with root also `contrast` 50–150, `boost` 100–200 | yes |
+| `KEEP_AWAKE` | `on` | yes |
+| `ROTATION` | `mode`: `auto`, `portrait`, `portrait_reverse`, `portrait_sensor`, `landscape`, `landscape_reverse`, `landscape_sensor`, `lock`, `guard` (switches over) | yes |
 | `BLOCK` | `what`: `sensors`, `camera`, `microphone`, `location`; `on` | yes |
 
 Send the token from Settings as the extra `token`.

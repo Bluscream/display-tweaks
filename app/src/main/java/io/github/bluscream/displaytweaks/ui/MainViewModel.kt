@@ -21,6 +21,11 @@ import io.github.bluscream.displaytweaks.apps.InstalledApps
 import io.github.bluscream.displaytweaks.automation.AutomationSettings
 import io.github.bluscream.displaytweaks.automation.AutomationStore
 import io.github.bluscream.displaytweaks.automation.CommandReceiver
+import io.github.bluscream.displaytweaks.apps.OwnShortcut
+import io.github.bluscream.displaytweaks.audio.AudioRange
+import io.github.bluscream.displaytweaks.audio.VERY_QUIET
+import io.github.bluscream.displaytweaks.button.AppButton
+import io.github.bluscream.displaytweaks.button.ButtonApps
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.color.SaturationController
@@ -48,6 +53,7 @@ import io.github.bluscream.displaytweaks.overlay.Effects
 import io.github.bluscream.displaytweaks.overlay.EffectsStore
 import io.github.bluscream.displaytweaks.overlay.ServiceAccess
 import io.github.bluscream.displaytweaks.overlay.ZoomFrame
+import io.github.bluscream.displaytweaks.overlay.tintLayer
 import io.github.bluscream.displaytweaks.panic.Panic
 import io.github.bluscream.displaytweaks.power.PowerMenuService
 import io.github.bluscream.displaytweaks.privacy.Policy
@@ -59,11 +65,16 @@ import io.github.bluscream.displaytweaks.privilege.DhizukuAccess
 import io.github.bluscream.displaytweaks.privilege.Privileges
 import io.github.bluscream.displaytweaks.privilege.ShizukuBackend
 import io.github.bluscream.displaytweaks.privilege.SuBackend
+import io.github.bluscream.displaytweaks.rotation.RotationControl
+import io.github.bluscream.displaytweaks.rotation.RotationMode
+import io.github.bluscream.displaytweaks.rotation.RotationNotification
+import io.github.bluscream.displaytweaks.rotation.RotationSettings
+import io.github.bluscream.displaytweaks.rotation.RotationStore
 import io.github.bluscream.displaytweaks.safety.Guard
 import io.github.bluscream.displaytweaks.safety.Safeguard
 import io.github.bluscream.displaytweaks.safety.isRisky
 import io.github.bluscream.displaytweaks.safety.isTooDark
-import io.github.bluscream.displaytweaks.safety.isTooWhite
+import io.github.bluscream.displaytweaks.safety.isTooCovered
 import io.github.bluscream.displaytweaks.safety.visibleLight
 import io.github.bluscream.displaytweaks.settings.SettingKey
 import io.github.bluscream.displaytweaks.settings.SystemSettings
@@ -123,6 +134,8 @@ data class UiState(
     val display: DisplayState? = null,
     val borders: Borders = Borders(),
     val rotation: Rotation = Rotation(),
+    /** Decibels beyond the volume, or null when it can't be read. */
+    val gain: Int? = null,
     val light: LightState? = null,
     val privacy: PrivacyState = PrivacyState(),
     /** Device owner policies in force, or null without Dhizuku. */
@@ -150,7 +163,13 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private val underscan = UnderscanController()
     private val settings = SystemSettings(app)
     private val zoomFrame = ZoomFrame(settings)
+    private val appButton = AppButton(app, settings)
+    val buttonApps = ButtonApps.of(app).apps
     private val rotation = RotationController(app, settings)
+    private val rotationStore = RotationStore.of(app)
+    val rotationButtons = rotationStore.settings
+    private val range = AudioRange.of(app)
+    val boostProblem = range.problem
     private val light = LightController(settings)
     private val privacy = PrivacyController(app)
     private val policies = PolicyController(app)
@@ -305,7 +324,9 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         app.startActivity(Intent(firewall).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
     }
 
-    fun createShortcut(chosen: InstalledApp) = run { AppShortcut.create(app, chosen) }
+    fun createShortcut(chosen: InstalledApp, own: OwnShortcut? = null) = run { AppShortcut.create(app, chosen, own) }
+
+    fun putOnButton(app: String, on: Boolean) = run { appButton.set(app, on)?.let(::show) }
 
     fun closeApp() = mutableState.update { it.copy(app = null) }
 
@@ -323,6 +344,19 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun open(shortcut: VrShortcut) = run { shortcut.open(app)?.let(::show) }
+
+    fun chooseRotation(mode: RotationMode) = setRotation(RotationControl(app).wanted(mode, state.value.rotation))
+
+    fun changeRotationButtons(change: RotationSettings.() -> RotationSettings) {
+        rotationStore.update(change)
+        RotationNotification.update(app)
+    }
+
+    /** Louder, or so quiet that an alarm could be missed, goes back without an answer. */
+    fun setGain(decibels: Int) {
+        mutableState.update { it.copy(gain = decibels) }
+        guarded(Guard.GAIN, isRisky = decibels > 0 || decibels < VERY_QUIET, isNeutral = decibels == 0) { range.set(decibels) }
+    }
 
     fun setRotation(wanted: Rotation) {
         val before = state.value.rotation
@@ -386,8 +420,8 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         val before = store.saved()
         val wanted = before.change()
         val light = state.value.light
-        val isRisky = isTooDark(visibleLight(light, before), visibleLight(light, wanted)) || isTooWhite(wanted)
-        guarded(Guard.TINT, isRisky, isNeutral = wanted.darkPercent == 0 && wanted.whitePercent == 0) {
+        val isRisky = isTooDark(visibleLight(light, before), visibleLight(light, wanted)) || isTooCovered(wanted)
+        guarded(Guard.TINT, isRisky, isNeutral = tintLayer(wanted) == null) {
             store.update(change)
             null
         }
@@ -491,9 +525,10 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
                 val details = current?.let { if (access.canRunCommands) appTweaks.read(it) else AppState(it) }
                     ?.let { it.copy(info = installedApps.info(it.app.packageName)) }
                 val rotation = if (access.canRunCommands) rotation.read() else Rotation()
+                val gain = range.read()
                 mutableState.update {
                     it.copy(
-                        access = access, display = display, borders = borders, rotation = rotation,
+                        access = access, display = display, borders = borders, rotation = rotation, gain = gain,
                         light = light, privacy = privacy, policies = policies,
                         tweaks = tweaks + vr?.properties.orEmpty(), vr = vr,
                         // Unless another app was opened meanwhile, or none.

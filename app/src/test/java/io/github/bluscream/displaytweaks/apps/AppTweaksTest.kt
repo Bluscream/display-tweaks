@@ -16,9 +16,9 @@ class AppTweaksTest {
 
     @Test
     fun `the default counts while nothing is set for the app`() {
-        assertEquals("foreground", audioFocusMode("No operations.\nDefault mode: foreground"))
-        assertEquals("ignore", audioFocusMode("TAKE_AUDIO_FOCUS: ignore; rejectTime=+3s ago"))
-        assertNull(audioFocusMode("Error: No UID for a.game"))
+        assertEquals("foreground", opMode("TAKE_AUDIO_FOCUS", "No operations.\nDefault mode: foreground"))
+        assertEquals("ignore", opMode("TAKE_AUDIO_FOCUS", "TAKE_AUDIO_FOCUS: ignore; rejectTime=+3s ago"))
+        assertNull(opMode("TAKE_AUDIO_FOCUS", "Error: No UID for a.game"))
     }
 
     @Test

@@ -9,11 +9,14 @@ import io.github.bluscream.displaytweaks.light.brightnessSetting
 import io.github.bluscream.displaytweaks.night.NightMode
 import io.github.bluscream.displaytweaks.overlay.EffectsService
 import io.github.bluscream.displaytweaks.overlay.EffectsStore
+import io.github.bluscream.displaytweaks.overlay.KeepAwake
 import io.github.bluscream.displaytweaks.overlay.MAX_DARK_PERCENT
 import io.github.bluscream.displaytweaks.overlay.MAX_WHITE_PERCENT
 import io.github.bluscream.displaytweaks.panic.Panic
 import io.github.bluscream.displaytweaks.privacy.PrivacyController
 import io.github.bluscream.displaytweaks.privilege.Privileges
+import io.github.bluscream.displaytweaks.rotation.RotationControl
+import io.github.bluscream.displaytweaks.rotation.RotationMode
 import io.github.bluscream.displaytweaks.safety.Guard
 import io.github.bluscream.displaytweaks.safety.Safeguard
 import io.github.bluscream.displaytweaks.settings.SystemSettings
@@ -74,6 +77,13 @@ class CommandRunner(private val context: Context) {
             none { store.update { it.copy(whitePercent = percent, darkPercent = 0) } }
         }
         Command.COLORS -> colors(extra)
+        Command.ROTATION -> {
+            val mode = RotationMode.entries.firstOrNull { it.name.equals(extra("mode"), ignoreCase = true) }
+            if (mode == null) listOf("mode must be ${RotationMode.entries.joinToString { it.name.lowercase() }}.") else listOfNotNull(RotationControl(context).choose(mode))
+        }
+        Command.KEEP_AWAKE -> withSwitch(extra) { on ->
+            if (EffectsService.status.value.running) none { KeepAwake.set(on) } else listOf("The overlay service isn't running.")
+        }
         Command.BLOCK -> withSwitch(extra) { block(extra("what"), it) }
     }
 
