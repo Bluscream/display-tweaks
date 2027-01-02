@@ -95,6 +95,7 @@ Requires Android 12 (API 31) or newer.
 - **Shortcuts** and that button can also open what an app offers inside: its own shortcuts, its pages, and what its shortcut wizard makes.
 - **Power menu** with recovery, bootloader and restarting the launcher or SystemUI, if you like in place of Android's own.
 - **Home Assistant** through your own MQTT broker: the settings appear there as one device.
+- **Dashboard, API and MCP** for browsers, scripts and AI assistants in your network. Off by default, and always with a token.
 - **Windows from other devices:** Home Assistant or adb can show a message with buttons and a picture over any app, and hears
   which button you pressed.
 - **VR page** on Meta Quest headsets: render resolution, refresh rate, performance levels, boundary, sensor and more.
@@ -113,6 +114,7 @@ The same pages are in the app, under **Help** and **About**.
 | [Safety](docs/pages/help/safety.md) | The question after a change, panic and restoring everything |
 | [Automation](docs/pages/help/automation.md) | Broadcasts, Tasker and other automation apps |
 | [Home Assistant](docs/pages/help/home-assistant.md) | MQTT, and windows from other devices |
+| [API and dashboard](docs/pages/help/api.md) | Access from the network, for browsers, scripts and AI assistants |
 | [ADB requests](docs/pages/help/adb.md) | Answering them by trusted Wi-Fi |
 | [Meta Quest](docs/pages/help/vr.md) | The VR page |
 | [Questions](docs/pages/help/faq.md) | Short answers to what comes up most |

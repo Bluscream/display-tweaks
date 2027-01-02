@@ -50,5 +50,6 @@ A saved action contains the token, so save it again after creating a new token.
 
 ## More
 
+- From other devices, without adb: [API and dashboard](api.md)
 - Windows with buttons on this device, sent from elsewhere: [Home Assistant](home-assistant.md)
 - What `PANIC` does: [Safety](safety.md)

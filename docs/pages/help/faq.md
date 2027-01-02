@@ -1,7 +1,7 @@
 ---
 title: Questions
 description: Short answers to what comes up most
-order: 8
+order: 9
 permalink: /faq/
 ---
 
@@ -45,7 +45,8 @@ quieter too.
 
 ## What does the app send over the network?
 
-Nothing, unless you enter an MQTT broker or allow hosts for windows. Then it talks only to those. There is no tracking and no
+Nothing, unless you enter an MQTT broker or allow hosts for windows. Then it talks only to those. Other devices can only reach the
+app if you switch on [access from the network](api.md), and then only with the token. There is no tracking and no
 advertising. Links in this help open in your browser.
 
 ## Which devices has it been tested on?

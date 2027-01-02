@@ -1,7 +1,7 @@
 ---
 title: Meta Quest
 description: The VR page
-order: 7
+order: 8
 permalink: /vr/
 ---
 

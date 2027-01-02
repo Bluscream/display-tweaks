@@ -1,7 +1,7 @@
 ---
 title: About
 description: Author, AI tools, research and credits
-order: 9
+order: 10
 permalink: /about/
 ---
 

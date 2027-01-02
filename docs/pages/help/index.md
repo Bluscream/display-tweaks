@@ -26,6 +26,6 @@ Tweaks until version 0.2.
 | **Audio** | Louder than 100 % and quieter than the lowest step |
 | **Apps** | Freezing, shortcuts, the accessibility button and settings per app |
 | **VR** | Only on a [Meta Quest](vr.md) |
-| **Settings** | Access, panic, [automation](automation.md), [MQTT](home-assistant.md) and restoring everything |
+| **Settings** | Access, panic, [automation](automation.md), [MQTT](home-assistant.md), [access from the network](api.md) and restoring everything |
 
 The circle next to a slider puts it back to normal. More switches are in Android's Quick Settings, where you can add the app's tiles.

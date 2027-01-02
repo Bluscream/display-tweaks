@@ -25,7 +25,7 @@ be looked at: the device has what they need, but you haven't allowed it yet.
 ## Apps and network
 
 The app can also see which apps are installed, for the Apps page, and use the network, only for the broker and the hosts you
-enter. Nothing else leaves the device. Notifications show a running connection and apps that a shortcut thawed.
+enter, and for the [access from the network](api.md) that you switch on. Nothing else leaves the device. Notifications show a running connection and apps that a shortcut thawed.
 
 ## Which one to choose
 
