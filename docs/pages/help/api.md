@@ -17,6 +17,9 @@ network** there are three switches, and each opens only its own address:
 The app shows the addresses of your device there, and you can choose another port. The switches don't need **Allow automation**, which
 is for apps on the same device.
 
+On **Apps**, the dashboard has a table of everything that is installed. Tap a heading to sort. The export as JSON or CSV has what the search
+leaves.
+
 ## Security
 
 - Everything needs the automation token, also while **Require the token** is off. Whoever has it can lift blocks and switch the
@@ -45,6 +48,7 @@ Send the token with every request: `Authorization: Bearer TOKEN`.
 | `GET /api/v1/controls` | Every control and what it is set to |
 | `GET /api/v1/controls/ID` | One control |
 | `POST /api/v1/controls/ID` | Changes it, with `{"value": ...}`, and returns it as it is then |
+| `GET /api/v1/apps` | The installed apps with version, size and dates |
 | `POST /api/v1/dialog` | Shows a [window](home-assistant.md) |
 | `POST /api/v1/dialog/close` | Closes it again |
 

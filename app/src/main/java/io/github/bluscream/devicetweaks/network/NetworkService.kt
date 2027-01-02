@@ -14,11 +14,15 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import io.github.bluscream.devicetweaks.R
+import io.github.bluscream.devicetweaks.apps.InstalledApps
+import io.github.bluscream.devicetweaks.apps.appTable
 import io.github.bluscream.devicetweaks.automation.AutomationStore
 import io.github.bluscream.devicetweaks.dialog.closeWindow
 import io.github.bluscream.devicetweaks.dialog.showWindow
 import io.github.bluscream.devicetweaks.mqtt.MqttService
+import io.github.bluscream.devicetweaks.privilege.BackendState
 import io.github.bluscream.devicetweaks.privilege.Privileges
+import io.github.bluscream.devicetweaks.privilege.SuBackend
 import io.github.bluscream.devicetweaks.remote.ControlDesk
 import io.github.bluscream.devicetweaks.remote.DeviceEntities
 import io.github.bluscream.devicetweaks.remote.describeDevice
@@ -113,8 +117,10 @@ class NetworkService : Service() {
     private fun site(): Site {
         val context: Context = this
         val entities = DeviceEntities(context)
+        // Hidden as in the app where the device can't ever offer them.
+        val canHaveRoot = Privileges.hasRoot() || SuBackend.state() != BackendState.MISSING
         val desk = ControlDesk(
-            describeDevice(context), entities.placed, context::getString, entities::snapshot,
+            describeDevice(context), if (canHaveRoot) entities.placed else entities.placed.filterNot { it.entity.id in ROOT_ONLY }, context::getString, entities::snapshot,
             // Nobody at the other end can answer the question on the screen, so an order starts from what was confirmed.
             prepare = { Safeguard.of(context).revert() },
             changed = {
@@ -128,6 +134,7 @@ class NetworkService : Service() {
             gate = gate,
             desk = desk,
             windows = Windows({ showWindow(context, it) }, { closeWindow(context, it) }),
+            apps = { InstalledApps(context).run { appTable(list(), ::info) } },
             file = { name -> assets.open("dashboard/$name").use { it.readBytes() } },
         )
     }
@@ -157,6 +164,7 @@ class NetworkService : Service() {
     companion object {
         private const val TAG = "NetworkService"
         private const val CHANNEL = "network"
+        private val ROOT_ONLY = setOf("contrast", "boost")
         private const val NOTIFICATION = 4
 
         private val mutableState = MutableStateFlow(NetworkState())

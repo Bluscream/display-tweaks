@@ -76,6 +76,17 @@ input[type="color"] { flex: none; width: 3.25rem; height: 2.25rem; padding: .15r
 button:disabled { opacity: .5; }
 .off button:disabled { opacity: 1; }
 
+/* The app list */
+#apps { margin-top: .75rem; }
+#apps-search { flex: 1 1 12rem; min-width: 0; padding: .5rem .9rem; border: 1px solid var(--line); border-radius: 1.25rem; background: transparent; }
+#apps-scroll { overflow-x: auto; }
+#apps table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+#apps th, #apps td { padding: .45rem .7rem; border-bottom: 1px solid var(--high); text-align: left; white-space: nowrap; }
+#apps th { padding: 0; }
+#apps th button { width: 100%; padding: .45rem .7rem; border: 0; background: none; color: var(--soft); font-weight: 600; text-align: left; cursor: pointer; }
+#apps td.number { text-align: right; font-variant-numeric: tabular-nums; }
+#apps tr.frozen { color: var(--soft); }
+
 /* In the lower left corner, above the tabs on phones */
 #theme { position: fixed; z-index: 1; left: max(.75rem, env(safe-area-inset-left)); bottom: calc(5rem + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--high); cursor: pointer; }
 #theme svg { width: 1.4rem; height: 1.4rem; fill: currentColor; }

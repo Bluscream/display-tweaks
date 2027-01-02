@@ -260,6 +260,8 @@ function open(page) {
     } else tab.removeAttribute("aria-current");
   }
   draw();
+  byId("apps").hidden = page !== "apps";
+  if (page === "apps" && !apps) loadApps();
   scrollTo(0, 0);
 }
 
@@ -305,6 +307,8 @@ function logIn(message = "") {
   clearTimeout(timer);
   sessionStorage.removeItem(TOKEN);
   controls = [];
+  apps = null;
+  byId("apps-rows").replaceChildren();
   byId("cards").replaceChildren();
   byId("app").hidden = true;
   byId("login").hidden = false;
@@ -329,6 +333,80 @@ async function start() {
     logIn(error instanceof TypeError ? "The device doesn’t answer." : error.message);
   }
 }
+
+const day = (text) => (text ? new Date(text).toLocaleDateString() : "");
+const yes = (value) => (value ? "Yes" : "");
+
+/** The columns: key, title, how it is shown, and whether it is a number. */
+const COLUMNS = [
+  ["name", "Name"], ["package", "Package"], ["kind", "Kind"], ["frozen", "Frozen", yes], ["offline", "No network", yes], ["version", "Version"],
+  ["installed", "Installed", day], ["updated", "Updated", day], ["installer", "Installed by"],
+  ["bytes", "Size", (bytes) => (bytes === undefined ? "" : `${(bytes / 1e6).toFixed(1)} MB`), true],
+  ["targetSdk", "Target SDK", undefined, true], ["minSdk", "Min SDK", undefined, true], ["versionCode", "Version code", undefined, true], ["uid", "UID", undefined, true],
+];
+let apps = null;
+let sorting = { key: "name", isDown: false };
+
+async function loadApps() {
+  byId("apps-count").textContent = "Reading the apps…";
+  try {
+    apps = (await request("apps")).apps;
+    drawApps();
+  } catch (error) {
+    if (error instanceof WrongToken) return logIn(error.message);
+    byId("apps-count").textContent = error instanceof TypeError ? "The device doesn’t answer." : error.message;
+  }
+}
+
+/** What the search leaves, in the chosen order. The export takes the same. */
+function wantedApps() {
+  const search = byId("apps-search").value.trim().toLowerCase();
+  const { key, isDown } = sorting;
+  const compare = (a, b) => (typeof a === "string" || typeof b === "string" ? String(a ?? "").localeCompare(String(b ?? "")) : Number(a ?? -1) - Number(b ?? -1));
+  return (apps ?? []).filter((app) => `${app.name} ${app.package}`.toLowerCase().includes(search))
+    .sort((a, b) => (isDown ? -1 : 1) * compare(a[key], b[key]));
+}
+
+function drawApps() {
+  const shown = wantedApps();
+  byId("apps-count").textContent = `${shown.length} of ${apps.length} apps`;
+  byId("apps-head").replaceChildren(...COLUMNS.map(([key, title]) => {
+    const isSorted = sorting.key === key;
+    const button = make("button", { type: "button", textContent: title + (isSorted ? (sorting.isDown ? " ▼" : " ▲") : "") });
+    button.addEventListener("click", () => {
+      sorting = { key, isDown: isSorted && !sorting.isDown };
+      drawApps();
+    });
+    const head = make("th", { scope: "col" }, button);
+    if (isSorted) head.setAttribute("aria-sort", sorting.isDown ? "descending" : "ascending");
+    return head;
+  }));
+  byId("apps-rows").replaceChildren(...shown.map((app) => make("tr", { className: app.frozen ? "frozen" : "" },
+    ...COLUMNS.map(([key, , text, isNumber]) => make("td", { className: isNumber ? "number" : "", textContent: text ? text(app[key]) : app[key] ?? "" })))));
+}
+
+/** A cell that starts like a formula would be run by a spreadsheet, and apps choose their own names. */
+function csvCell(value) {
+  const text = String(value ?? "");
+  const safe = typeof value === "string" && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}
+
+function save(type, ending, text) {
+  const link = make("a", { href: URL.createObjectURL(new Blob([text], { type })), download: `apps-${new Date().toISOString().slice(0, 10)}.${ending}` });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), MESSAGE_MILLIS);
+}
+
+byId("apps-search").addEventListener("input", () => { if (apps) drawApps(); });
+byId("apps-reload").addEventListener("click", loadApps);
+byId("apps-json").addEventListener("click", () => { if (apps) save("application/json", "json", JSON.stringify(wantedApps(), null, 2)); });
+byId("apps-csv").addEventListener("click", () => {
+  if (!apps) return;
+  const rows = [COLUMNS.map(([key]) => key), ...wantedApps().map((app) => COLUMNS.map(([key]) => app[key]))];
+  // The mark at the start tells Excel that it is UTF-8.
+  save("text/csv", "csv", `\uFEFF${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`);
+});
 
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
 

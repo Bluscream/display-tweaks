@@ -14,6 +14,7 @@ const val DASHBOARD_PATH = "/"
 /** What the dashboard shows comes from here, so that it also works while the API is off. */
 private const val DATA_PATH = "/dashboard/data/"
 private const val CONTROLS = "controls"
+private const val APPS = "apps"
 private const val HELP = "https://bluscream.github.io/device-tweaks-app/api/"
 
 /** The page itself, without anything about the device. It is the only part that loads without the token. */
@@ -33,6 +34,8 @@ class Site(
     private val gate: TokenGate,
     private val desk: ControlDesk<*>,
     private val windows: Windows,
+    /** The installed apps, read anew for every request. */
+    private val apps: () -> JSONArray,
     private val file: (String) -> ByteArray,
 ) {
     private val mcp = McpEndpoint(desk)
@@ -56,6 +59,7 @@ class Site(
     private fun api(request: HttpRequest, path: String, hasWindows: Boolean): HttpResponse = when {
         path.isEmpty() -> if (request.method == GET) json(overview()) else wrongMethod(GET)
         path == CONTROLS -> if (request.method == GET) json(JSONObject().put(CONTROLS, desk.read())) else wrongMethod(GET)
+        path == APPS -> if (request.method == GET) json(JSONObject().put(APPS, apps())) else wrongMethod(GET)
         path.startsWith("$CONTROLS/") -> control(request, path.removePrefix("$CONTROLS/"))
         hasWindows && path == "dialog" -> window(request, windows.show)
         hasWindows && path == "dialog/close" -> window(request, windows.close)
@@ -67,7 +71,7 @@ class Site(
         put("device", JSONObject().put("name", device.name).put("maker", device.maker).put("model", device.model))
         put("version", device.appVersion)
         put("pages", desk.pages())
-        put("links", JSONObject().put(CONTROLS, "$API_PATH$CONTROLS").put("dialog", "${API_PATH}dialog").put("help", HELP))
+        put("links", JSONObject().put(CONTROLS, "$API_PATH$CONTROLS").put(APPS, "$API_PATH$APPS").put("dialog", "${API_PATH}dialog").put("help", HELP))
     }
 
     private fun control(request: HttpRequest, id: String): HttpResponse = when {

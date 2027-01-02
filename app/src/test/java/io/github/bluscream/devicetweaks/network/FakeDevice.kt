@@ -49,6 +49,7 @@ class FakeDevice {
             show = { extra -> if (extra("key") != "k") throw WrongKeyException("wrong key") else events += "show ${extra("buttons")} ${extra("timeout")}" },
             close = { extra -> throw RefusedException("There is no window ${extra("id")}.") },
         ),
+        apps = { JSONArray().put(JSONObject().put("name", "Example")) },
         file = { "file $it".toByteArray() },
     )
 

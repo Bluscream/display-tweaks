@@ -173,4 +173,13 @@ class SiteTest {
         assertNull(Regex("innerHTML|insertAdjacentHTML|document\\.write|eval\\(").find(script))
         RemotePage.entries.forEach { assertTrue(it.key, Regex("\\b${it.key}: \"M").containsMatchIn(script)) }
     }
+
+    @Test
+    fun `the app list needs the token too, and can only be read`() {
+        listOf("/api/v1/apps", "/dashboard/data/apps").forEach { path ->
+            assertEquals(UNAUTHORIZED, device.ask("GET", path, token = null).status)
+            assertEquals("Example", device.ask("GET", path).content.getJSONArray("apps").getJSONObject(0).getString("name"))
+            assertEquals(405, device.ask("POST", path, "{}").status)
+        }
+    }
 }

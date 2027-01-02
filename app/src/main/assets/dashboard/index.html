@@ -28,6 +28,16 @@
     </header>
     <p id="offline" class="error" role="status" hidden>The device doesn’t answer. Trying again…</p>
     <div id="cards"></div>
+    <section id="apps" class="card" hidden>
+      <div class="row">
+        <input id="apps-search" type="search" placeholder="Search" aria-label="Search apps">
+        <button id="apps-reload" class="outlined" type="button">Reload</button>
+        <button id="apps-json" class="outlined" type="button">Export JSON</button>
+        <button id="apps-csv" class="outlined" type="button">Export CSV</button>
+      </div>
+      <p id="apps-count" class="small" role="status"></p>
+      <div id="apps-scroll" tabindex="0"><table><thead><tr id="apps-head"></tr></thead><tbody id="apps-rows"></tbody></table></div>
+    </section>
   </main>
 </div>
 <button id="theme" type="button"></button>

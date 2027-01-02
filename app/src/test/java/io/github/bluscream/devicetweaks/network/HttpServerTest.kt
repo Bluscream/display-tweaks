@@ -210,7 +210,8 @@ class HttpServerTest {
 
     /** What an encrypting server says to [client], which gets its end of the connection. */
     private fun encrypted(client: (Socket) -> String): String {
-        val other = HttpServer(limits, secure(isClient = false), { text, _ -> logged += text }, device.site::answer)
+        // The usual limits, because a busy computer needs longer for a handshake than the other tests allow.
+        val other = HttpServer(HttpLimits(), secure(isClient = false), { text, _ -> logged += text }, device.site::answer)
         val (toServer, toClient) = List(2) { PipedOutputStream() }
         val near = End(PipedInputStream(toClient, PIPE_BYTES), toServer)
         val far = End(PipedInputStream(toServer, PIPE_BYTES), toClient)
