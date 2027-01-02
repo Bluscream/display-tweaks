@@ -10,6 +10,7 @@ permalink: /home-assistant/
 Under **Settings → MQTT**, enter your broker. The device then appears in Home Assistant by itself. Off by default.
 
 - Whoever can write to the broker can control the device, including locking, restarting and lifting blocks. Use a login and TLS where you can.
+- The flashlight appears as a light. With root, so does the notification LED, in colour if it has red, green and blue.
 - What Home Assistant's own app already shows starts disabled there if that app is installed.
 - **Remove from Home Assistant** deletes the device there. It appears once the connection is off.
 

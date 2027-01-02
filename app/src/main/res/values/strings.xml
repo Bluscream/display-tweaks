@@ -6,10 +6,8 @@
     <string name="page_settings">Settings</string>
 
     <string name="access_needed">Access needed</string>
-    <string name="access_needed_text">Changing the resolution or density needs Shizuku or root.</string>
     <string name="open_access">Open settings</string>
     <string name="reading">Reading the display settings…</string>
-    <string name="resolution">Resolution</string>
     <string name="panel_size">Panel: %1$d × %2$d</string>
     <string name="percent">%1$d%%</string>
     <string name="width">Width</string>
@@ -46,7 +44,6 @@
     <string name="service_text">Draws the dim and boost overlays, keeps colours applied and runs the touch lock. It reads nothing from other apps.</string>
     <string name="service_description">Draws the dim and boost overlays, keeps colours applied and runs the touch lock. It sees hardware keys to unlock touches, and reads nothing from other apps.</string>
     <string name="service_needed">Allow the overlay service in Settings to use this.</string>
-    <string name="light_needs_access">These settings need Shizuku or root.</string>
     <string name="brightness">Brightness</string>
     <string name="brightness_auto">Automatic</string>
     <string name="presets_hint">The lowest step adds Extra Dim, the highest boosts the picture. A button also turns off automatic brightness and the overlays.</string>
@@ -56,7 +53,7 @@
     <string name="dark_overlay">Dark overlay: %1$d%%</string>
     <string name="brighter">Brighter than maximum</string>
     <string name="gain">Colour boost: %1$d%%</string>
-    <string name="gain_hint">Lifts everything but white, which can’t get brighter. Needs root.</string>
+    <string name="gain_hint">Lifts everything but white, which can’t get brighter.</string>
     <string name="white_overlay">White overlay: %1$d%%</string>
     <string name="white_hint">Works without root but washes the picture out.</string>
     <string name="chip_colors">Saturation preset</string>
@@ -65,9 +62,7 @@
     <string name="chip_vivid">Vivid</string>
     <string name="chip_hint">Built into this device’s Unisoc display chip: no root and no extra battery use. Muted takes away about a quarter of the colour and is slightly warmer, Vivid adds a little.</string>
     <string name="colors">Colours</string>
-    <string name="colors_need_root">Needs root. Saturation, night light and colour correction work without it.</string>
     <string name="saturation">Saturation: %1$d%%</string>
-    <string name="saturation_title">Saturation</string>
     <string name="saturation_normal">Normal colours.</string>
     <string name="saturation_chip">Shown by the display chip, at no extra battery cost.</string>
     <string name="saturation_gray">Shown by Android’s grayscale, at no extra battery cost.</string>
@@ -112,7 +107,7 @@
     <string name="night_dark_theme">Dark theme</string>
     <string name="night_dnd">Do Not Disturb</string>
     <string name="night_torch">Keep the flashlight off</string>
-    <string name="night_leds">Keep notification LEDs off (root)</string>
+    <string name="night_leds">Keep notification LEDs off</string>
     <string name="privacy_block">Quick blocks</string>
     <string name="privacy_sensors">All sensors</string>
     <string name="privacy_camera">Camera</string>
@@ -231,7 +226,6 @@
 
     <string name="underscan">Shrink the picture (underscan)</string>
     <string name="underscan_text">Leaves black borders, for example around a cracked or covered edge. The notch no longer counts, so leave a top border if something is hidden behind it.</string>
-    <string name="needs_root">Needs root.</string>
     <string name="all_sides">Same border on every side</string>
     <string name="border_all">Borders: %1$d px</string>
     <string name="border_left">Left: %1$d px</string>
@@ -247,7 +241,6 @@
     <string name="shift_y">Up to down: %1$d%%</string>
 
     <string name="tab_screen">Screen</string>
-    <string name="lock_title">Lock</string>
     <string name="lock_tile">Add quick setting</string>
     <string name="night_tile">Add night mode quick setting</string>
     <string name="policies">Strict blocks</string>
@@ -442,8 +435,8 @@
     <string name="dialogs">Windows from other devices</string>
     <string name="dialogs_text">Home Assistant, adb and other apps can show a window with a message and buttons over any app. It needs the overlay service.</string>
     <string name="dialogs_allow">Allow windows</string>
-    <string name="dialogs_hosts">Allowed hosts</string>
-    <string name="dialogs_hosts_text">Pressed buttons and pictures only go to and come from these, for example 192.168.1.5 or home.example.org:8123. Separate several with commas.</string>
+    <string name="dialogs_hosts">May contact these addresses</string>
+    <string name="dialogs_hosts_text">The app itself can’t be reached. It sends your answer to, and loads pictures from, only these addresses, for example 192.168.1.5 or home.example.org:8123. Separate several with commas.</string>
     <string name="dialogs_warning">Whoever has the key can show windows here. The name of the sender is what it calls itself.</string>
     <string name="dialogs_calls">With the phone permission, windows also wait for calls that ring silently. Calls in messengers can’t be recognised.</string>
     <string name="dialog_unlock">Unlock to answer</string>
@@ -490,7 +483,6 @@
     <string name="gain_title">Beyond the volume</string>
     <string name="gain_value">%1$d dB</string>
     <string name="gain_unknown">The current value can’t be read without Shizuku or root.</string>
-    <string name="gain_more">Allow up to +%1$d dB</string>
     <string name="gain_text">Below 0 everything gets quieter than Android’s lowest step, alarms and ringtones too. Above 0 it gets louder than 100 %, mostly where it was quiet; some games don’t change. The boost ends with the app and whenever the sound moves to another device. The quiet side stays until you change it or restart the device.</string>
     <string name="gain_warning">Loud sound can damage your hearing and small speakers. Start low, and don’t use a boost with headphones for long.</string>
     <string name="app_mute">Mute this app</string>
@@ -516,4 +508,22 @@
     <string name="file_night">Turn night mode off first.</string>
     <string name="file_waiting">Keep or undo the last change first.</string>
     <string name="file_no_picker">This device has no app to choose a file.</string>
+
+    <string name="consent_title">Unforeseen consequences</string>
+    <string name="consent_quote">“Using this app is unsafe. It can brick devices and humans, and have other unforeseen consequences.”</string>
+    <string name="consent_by">~ GMan, 2026</string>
+    <string name="consent_text">It changes settings that Android hides on purpose, and some of them can make a device unusable, unsafe or very loud. Nobody but you is responsible for what happens.</string>
+    <string name="consent_accept">I accept the consequences</string>
+    <string name="consent_leave">Leave</string>
+
+    <string name="access">Access</string>
+    <string name="access_not_allowed">Grey settings can only be looked at until you allow Shizuku or root. If Shizuku is allowed already, it may not be running.</string>
+    <string name="access_missing">Most settings are hidden, because this device has neither Shizuku nor root. Shizuku works without root.</string>
+    <string name="root_not_allowed">Allow root in Settings to change these.</string>
+    <string name="size">Resolution, density and refresh rate</string>
+    <string name="picture">Size of the picture</string>
+    <string name="undo_all">Undo everything</string>
+
+    <string name="mqtt_flashlight">Flashlight</string>
+    <string name="mqtt_led">Notification LED</string>
 </resources>

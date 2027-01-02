@@ -24,15 +24,14 @@ fun keyName(keyCode: Int): String = KeyEvent.keyCodeToString(keyCode).removePref
 
 @Composable
 fun LockPage(effects: Effects, service: EffectsService.Status, model: MainViewModel) {
-    Section(stringResource(R.string.lock_title)) {
+    Section(stringResource(R.string.page_lock)) {
         Text(stringResource(R.string.lock_text))
         Button(onClick = { EffectsService.lockTouches() }, enabled = service.running) {
             Text(stringResource(R.string.lock_now))
         }
         TileButton(TouchLockTile::class.java, R.string.lock_tile, R.drawable.ic_lock)
         ServiceHint(service.running)
-    }
-    Section(stringResource(R.string.unlock_with)) {
+        Part(stringResource(R.string.unlock_with))
         val key = if (effects.unlockKey == 0) stringResource(R.string.no_key) else keyName(effects.unlockKey)
         Text(stringResource(if (service.learningKey) R.string.press_key else R.string.unlock_key, key))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -52,8 +51,7 @@ fun LockPage(effects: Effects, service: EffectsService.Status, model: MainViewMo
         } else if (!effects.floatingButton && effects.showsButton) {
             Text(stringResource(R.string.floating_button_until), style = MaterialTheme.typography.bodySmall)
         }
-    }
-    Section(stringResource(R.string.at_timeout)) {
+        Part(stringResource(R.string.at_timeout))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AtTimeout.entries.forEach { choice ->
                 FilterChip(

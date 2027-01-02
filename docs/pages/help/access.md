@@ -19,6 +19,9 @@ Nothing here is required. Without any access, the app still offers what Android 
 | **Accessibility button service** (accessibility) | Opens the apps that you put on Android's accessibility button. Sees nothing of other apps. |
 | **Firewall guide** (accessibility) | Finds an app in Shizuku-Next's firewall. Reads only Shizuku, and switches itself off. |
 
+Settings that your device can't offer are hidden, for example everything that needs root on a device without it. Grey ones can only
+be looked at: the device has what they need, but you haven't allowed it yet.
+
 ## Apps and network
 
 The app can also see which apps are installed, for the Apps page, and use the network, only for the broker and the hosts you

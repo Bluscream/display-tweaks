@@ -171,12 +171,14 @@ fun AppDetails(state: AppState, access: AccessState, model: MainViewModel, onOpe
     }
     AppButtons(state, access, model)
     CardGrid {
-        Section(stringResource(R.string.app_settings)) {
-            if (access.canRunCommands) {
-                AppControls(state, model)
-            } else {
-                Text(stringResource(R.string.app_needs_access))
-                Button(onClick = onOpenAccess) { Text(stringResource(R.string.open_access)) }
+        if (access.couldHave(Right.SHELL)) {
+            Section(stringResource(R.string.app_settings)) {
+                if (access.canRunCommands) {
+                    AppControls(state, model)
+                } else {
+                    Text(stringResource(R.string.app_needs_access))
+                    Button(onClick = onOpenAccess) { Text(stringResource(R.string.open_access)) }
+                }
             }
         }
         state.info?.let { info ->
@@ -206,7 +208,7 @@ private fun AppButtons(state: AppState, access: AccessState, model: MainViewMode
     // The shortcut works either way; the permission only shows what is thawed at the moment.
     val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { picking = Picking.SHORTCUT }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (state.info?.mayFreeze == true) {
+        if (state.info?.mayFreeze == true && (access.couldHave(Right.SHELL) || access.couldHave(Right.OWNER))) {
             Button(
                 onClick = { if (app.frozen || app.kind == AppKind.USER) model.freeze(app.packageName, !app.frozen) else asking = true },
                 enabled = access.canFreeze,

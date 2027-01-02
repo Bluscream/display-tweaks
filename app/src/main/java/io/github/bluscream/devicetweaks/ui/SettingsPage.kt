@@ -33,17 +33,11 @@ private const val FILE_TYPE = "application/json"
 
 @Composable
 fun SettingsPage(access: AccessState, serviceRunning: Boolean, automation: AutomationSettings, model: MainViewModel) {
-    AccessRows(access, serviceRunning, model)
-    PanicSection(automation, serviceRunning, model)
+    Section(stringResource(R.string.access)) { AccessRows(access, serviceRunning, model) }
+    PanicSection(automation, access, serviceRunning, model)
     Automation(automation, serviceRunning, model)
     MqttSection(model)
     FileSection(model)
-    Section(stringResource(R.string.restore)) {
-        Text(stringResource(R.string.restore_text))
-        OutlinedButton(onClick = model::restoreEverything, enabled = access.canRunCommands) {
-            Text(stringResource(R.string.restore))
-        }
-    }
 }
 
 @Composable
@@ -60,8 +54,13 @@ private fun FileSection(model: MainViewModel) = Section(stringResource(R.string.
 }
 
 @Composable
-private fun PanicSection(automation: AutomationSettings, serviceRunning: Boolean, model: MainViewModel) =
-    Section(stringResource(R.string.panic)) {
+private fun PanicSection(automation: AutomationSettings, access: AccessState, serviceRunning: Boolean, model: MainViewModel) =
+    Section(stringResource(R.string.undo_all)) {
+        Text(stringResource(R.string.restore_text))
+        OutlinedButton(onClick = model::restoreEverything, enabled = access.canRunCommands) {
+            Text(stringResource(R.string.restore))
+        }
+        Part(stringResource(R.string.panic))
         Text(stringResource(R.string.panic_text))
         ServiceHint(serviceRunning)
         SwitchRow(stringResource(R.string.panic_privacy), automation.panicLiftsPrivacy) {

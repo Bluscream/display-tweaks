@@ -10,9 +10,12 @@ import io.github.bluscream.devicetweaks.display.Rotation
 import io.github.bluscream.devicetweaks.display.RotationController
 import io.github.bluscream.devicetweaks.light.COOLEST_KELVIN
 import io.github.bluscream.devicetweaks.light.ColorCorrection
+import io.github.bluscream.devicetweaks.light.Flashlight
+import io.github.bluscream.devicetweaks.light.Lamp
 import io.github.bluscream.devicetweaks.light.LightController
 import io.github.bluscream.devicetweaks.light.LightKeys
 import io.github.bluscream.devicetweaks.light.LightState
+import io.github.bluscream.devicetweaks.light.NotificationLed
 import io.github.bluscream.devicetweaks.light.WARMEST_KELVIN
 import io.github.bluscream.devicetweaks.night.NightMode
 import io.github.bluscream.devicetweaks.overlay.Effects
@@ -52,6 +55,8 @@ class Snapshot(
     val night: Boolean,
     val effects: Effects,
     val hasRoot: Boolean,
+    val flashlight: Boolean?,
+    val led: Lamp?,
 )
 
 private typealias Control = Entity<Snapshot>
@@ -70,6 +75,8 @@ class DeviceEntities(private val context: Context) {
     private val effects = EffectsStore.of(context)
     private val vr = VrController.of(context)
     private val runner = CommandRunner(context)
+    private val flashlight = Flashlight.of(context)
+    private val led = NotificationLed()
     private val headset = vr.read()?.headset
     private val tweaks = PRIVACY_TWEAKS + TWEAKS
 
@@ -87,10 +94,12 @@ class DeviceEntities(private val context: Context) {
             night = night.state.value.active,
             effects = effects.effects.value,
             hasRoot = hasShell && Privileges.hasRoot(),
+            flashlight = flashlight.isOn.value,
+            led = led.read(),
         )
     }
 
-    val all: List<Control> = blocks() + lights() + overlays() + turning() + buttons() + RemoteControl(context).controls() +
+    val all: List<Control> = blocks() + lights() + lamps() + overlays() + turning() + buttons() + RemoteControl(context).controls() +
         tweaks.flatMap(::controls) + vrControls()
 
     private fun text(@StringRes id: Int) = context.getString(id)
@@ -136,6 +145,12 @@ class DeviceEntities(private val context: Context) {
             read = { it.light?.correction?.name },
         ) { light.setCorrection(ColorCorrection.valueOf(it)) },
         Entity.switch("night_mode", text(R.string.night_mode), read = { it.night }) { on -> night.set(on).joinToString("\n").ifEmpty { null } },
+    )
+
+    /** Only what the device has. */
+    private fun lamps(): List<Control> = listOfNotNull<Control>(
+        if (flashlight.exists) Entity.light("flashlight", text(R.string.mqtt_flashlight), read = { it.flashlight }, write = flashlight::set) else null,
+        if (led.names != null) Entity.lamp("led", text(R.string.mqtt_led), led.isColored, read = { it.led }, write = led::set) else null,
     )
 
     private fun overlays(): List<Control> = listOf(

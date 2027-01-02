@@ -16,8 +16,13 @@ volume keys for a second. Details: [Safety](safety.md).
 No. Shizuku is enough for almost everything. Only contrast, colour channels, colour boost, LED control, picture borders and the
 CPU governor on a Quest need root. See [Access](access.md).
 
+## Why is a setting missing?
+
+It needs something that your device doesn't have, such as root. See [Access](access.md).
+
 ## Why is a switch grey, or does nothing?
 
+- It needs Shizuku, root or Dhizuku, and you haven't allowed that yet. Do so under **Settings**.
 - Shizuku stops when the device restarts, unless your version starts itself again. Open it and check that it runs.
 - Some switches need one of the app's services. The card then says which one.
 - Not every device has the hardware or the Android version for a setting.

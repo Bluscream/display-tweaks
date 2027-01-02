@@ -28,12 +28,15 @@ import androidx.compose.ui.unit.dp
 import io.github.bluscream.devicetweaks.R
 
 @Composable
-fun SwitchRow(label: String, on: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth().toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = onChange),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    Text(label, Modifier.weight(1f))
-    Switch(checked = on, onCheckedChange = null, enabled = enabled)
+fun SwitchRow(label: String, on: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    val mayChange = enabled && LocalMayChange.current
+    Row(
+        Modifier.fillMaxWidth().toggleable(on, enabled = mayChange, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, Modifier.weight(1f))
+        Switch(checked = on, onCheckedChange = null, enabled = mayChange)
+    }
 }
 
 /**
@@ -50,6 +53,7 @@ fun LabelledSlider(
     onDrag: (Float) -> Unit = {},
     onDone: (Float) -> Unit = {},
 ) = Column {
+    val mayChange = enabled && LocalMayChange.current
     var position by remember { mutableFloatStateOf(value) }
     val slider = remember { SliderState(value, 0, range) }
     LaunchedEffect(value) {
@@ -66,12 +70,12 @@ fun LabelledSlider(
         Slider(
             state = slider,
             modifier = Modifier.weight(1f),
-            enabled = enabled,
+            enabled = mayChange,
             onValueChange = ::move,
             onValueChangeFinished = { onDone(position) },
         )
         // Compared as shown, because stored values are rounded.
-        ResetButton(enabled && label(position) != label(default)) {
+        ResetButton(mayChange && label(position) != label(default)) {
             move(default)
             onDone(default)
         }

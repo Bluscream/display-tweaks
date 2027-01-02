@@ -1,12 +1,14 @@
 package io.github.bluscream.devicetweaks.ui
 
+import android.content.Context
+import android.util.DisplayMetrics
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -42,6 +44,7 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.bluscream.devicetweaks.R
 import io.github.bluscream.devicetweaks.display.DisplayState
 import io.github.bluscream.devicetweaks.display.MIN_SMALLEST_WIDTH_DP
+import io.github.bluscream.devicetweaks.display.Overridable
 import io.github.bluscream.devicetweaks.display.Overrides
 import io.github.bluscream.devicetweaks.display.ScreenSize
 import io.github.bluscream.devicetweaks.display.rejectionReason
@@ -84,8 +87,11 @@ fun DisplayTabs(
         CardGrid {
             when (tab) {
                 DisplayTab.SCREEN -> DisplayPage(state, effects, service, model, onOpenAccess)
-                DisplayTab.LIGHT -> LightPage(state, effects, service.running, model)
-                DisplayTab.NIGHT -> NightSection(night, state.access, service.running, model)
+                DisplayTab.LIGHT -> LightPage(state, effects, service.running, model, onOpenAccess)
+                DisplayTab.NIGHT -> {
+                    AccessHint(state.access, onOpenAccess)
+                    Needs(Right.SHELL, state.access) { NightSection(night, state.access, service.running, model) }
+                }
             }
         }
     }
@@ -99,20 +105,36 @@ private fun DisplayPage(
     model: MainViewModel,
     onOpenAccess: () -> Unit,
 ) {
-    val display = state.display
-    when {
-        // One item of the grid, because the buttons below belong to both cards.
-        display != null -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { SizeAndDensity(display, model) }
-        !state.access.canRunCommands -> Section(stringResource(R.string.access_needed)) {
-            Text(stringResource(R.string.access_needed_text))
-            Button(onClick = onOpenAccess) { Text(stringResource(R.string.open_access)) }
+    AccessHint(state.access, onOpenAccess)
+    Section(stringResource(R.string.size)) {
+        Needs(Right.SHELL, state.access) {
+            val display = if (state.access.canRunCommands) state.display else displayWithoutShell(LocalContext.current)
+            if (display == null) Text(stringResource(R.string.reading)) else SizeAndDensity(display, model)
         }
-        else -> Text(stringResource(R.string.reading))
+        RefreshRates()
     }
-    RotationSection(state.rotation, state.access.canRunCommands, service.running && state.vr == null, model)
-    Underscan(state.borders, state.access.hasRoot, model)
-    if (state.vr == null) Overscan(effects, state.access.hasRoot, service, model)
-    RefreshRates()
+    Needs(Right.SHELL, state.access) {
+        RotationSection(state.rotation, state.access.canRunCommands, service.running && state.vr == null, model)
+    }
+    val zooms = state.vr == null
+    if (zooms || state.access.couldHave(Right.ROOT)) {
+        Section(stringResource(R.string.picture)) {
+            if (zooms) Overscan(effects, state.access.hasRoot, service, model)
+            if (state.access.couldHave(Right.ROOT)) {
+                Part(stringResource(R.string.underscan))
+                Needs(Right.ROOT, state.access) { Underscan(state.borders, model) }
+            }
+        }
+    }
+}
+
+/** What Android tells every app, for reading only. */
+private fun displayWithoutShell(context: Context): DisplayState {
+    val mode = context.display.mode
+    return DisplayState(
+        Overridable(ScreenSize(mode.physicalWidth, mode.physicalHeight), null),
+        Overridable(DisplayMetrics.DENSITY_DEVICE_STABLE, context.resources.displayMetrics.densityDpi),
+    )
 }
 
 @Composable
@@ -126,56 +148,55 @@ private fun SizeAndDensity(display: DisplayState, model: MainViewModel) {
     val wanted = Overrides(size.takeIf { it != physical }, density.takeIf { it != display.density.physical })
     val problem = rejectionReason(physical, display.density.physical, wanted)
 
-    Section(stringResource(R.string.resolution)) {
-        Text(stringResource(R.string.panel_size, physical.width, physical.height))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SCALES.forEach { percent ->
-                val scaled = physical.scaled(percent)
-                FilterChip(
-                    selected = size == scaled,
-                    onClick = {
-                        width = scaled.width.toString()
-                        height = scaled.height.toString()
-                        // Scaling the density along keeps everything the same size on screen.
-                        density = display.density.physical * percent / 100
-                    },
-                    label = { Text(stringResource(R.string.percent, percent)) },
-                )
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NumberField(stringResource(R.string.width), width, Modifier.weight(1f)) { width = it }
-            NumberField(stringResource(R.string.height), height, Modifier.weight(1f)) { height = it }
-        }
-    }
-    Section(stringResource(R.string.density)) {
-        // The densest setting that still leaves the smallest allowed layout width.
-        val densest = (minOf(size.width, size.height) * 160 / MIN_SMALLEST_WIDTH_DP).coerceAtLeast(121)
-        Text(stringResource(R.string.density_value, density, smallestWidthDp(size, density)))
-        val slider = remember(display, densest) { SliderState(density.toFloat(), 0, 120f..densest.toFloat()) }
-        // The percentage chips change the density too.
-        LaunchedEffect(slider, density) { slider.value = density.toFloat() }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Slider(
-                state = slider,
-                modifier = Modifier.weight(1f),
-                onValueChange = {
-                    slider.value = it
-                    density = it.roundToInt()
+    Text(stringResource(R.string.panel_size, physical.width, physical.height))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SCALES.forEach { percent ->
+            val scaled = physical.scaled(percent)
+            FilterChip(
+                selected = size == scaled,
+                enabled = LocalMayChange.current,
+                onClick = {
+                    width = scaled.width.toString()
+                    height = scaled.height.toString()
+                    // Scaling the density along keeps everything the same size on screen.
+                    density = display.density.physical * percent / 100
                 },
+                label = { Text(stringResource(R.string.percent, percent)) },
             )
-            ResetButton(density != display.density.physical) { density = display.density.physical }
         }
-        Text(stringResource(R.string.density_hint), style = MaterialTheme.typography.bodySmall)
     }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NumberField(stringResource(R.string.width), width, Modifier.weight(1f)) { width = it }
+        NumberField(stringResource(R.string.height), height, Modifier.weight(1f)) { height = it }
+    }
+    Part(stringResource(R.string.density))
+    // The densest setting that still leaves the smallest allowed layout width.
+    val densest = (minOf(size.width, size.height) * 160 / MIN_SMALLEST_WIDTH_DP).coerceAtLeast(121)
+    Text(stringResource(R.string.density_value, density, smallestWidthDp(size, density)))
+    val slider = remember(display, densest) { SliderState(density.toFloat(), 0, 120f..densest.toFloat()) }
+    // The percentage chips change the density too.
+    LaunchedEffect(slider, density) { slider.value = density.toFloat() }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Slider(
+            state = slider,
+            enabled = LocalMayChange.current,
+            modifier = Modifier.weight(1f),
+            onValueChange = {
+                slider.value = it
+                density = it.roundToInt()
+            },
+        )
+        ResetButton(LocalMayChange.current && density != display.density.physical) { density = display.density.physical }
+    }
+    Text(stringResource(R.string.density_hint), style = MaterialTheme.typography.bodySmall)
     if (problem != null) Text(problem, color = MaterialTheme.colorScheme.error)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { model.setScreen(wanted) }, enabled = problem == null && wanted != display.overrides) {
+        Button(onClick = { model.setScreen(wanted) }, enabled = LocalMayChange.current && problem == null && wanted != display.overrides) {
             Text(stringResource(R.string.try_out))
         }
         OutlinedButton(
             onClick = { model.setScreen(Overrides(null, null)) },
-            enabled = display.overrides != Overrides(null, null),
+            enabled = LocalMayChange.current && display.overrides != Overrides(null, null),
         ) { Text(stringResource(R.string.reset)) }
     }
 }
@@ -185,13 +206,8 @@ private fun ScreenSize.scaled(percent: Int) = ScreenSize(width * percent / 100, 
 @Composable
 private fun RefreshRates() {
     val rates = LocalContext.current.display.supportedModes.map { it.refreshRate.roundToInt() }.distinct().sorted()
-    Section(stringResource(R.string.refresh_rate)) {
-        if (rates.size == 1) {
-            Text(stringResource(R.string.single_rate, rates.single()))
-        } else {
-            Text(stringResource(R.string.several_rates, rates.joinToString()))
-        }
-    }
+    Part(stringResource(R.string.refresh_rate))
+    Text(if (rates.size == 1) stringResource(R.string.single_rate, rates.single()) else stringResource(R.string.several_rates, rates.joinToString()))
 }
 
 @Composable
@@ -200,6 +216,7 @@ private fun NumberField(label: String, value: String, modifier: Modifier, onChan
         value = value,
         onValueChange = { text -> if (text.length <= 5 && text.all(Char::isDigit)) onChange(text) },
         modifier = modifier,
+        enabled = LocalMayChange.current,
         label = { Text(label) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

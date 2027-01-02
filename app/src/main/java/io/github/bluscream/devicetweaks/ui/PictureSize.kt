@@ -26,12 +26,9 @@ import io.github.bluscream.devicetweaks.overlay.MAX_ZOOM_PERCENT
 import kotlin.math.roundToInt
 
 @Composable
-fun Underscan(borders: Borders, hasRoot: Boolean, model: MainViewModel) = Section(stringResource(R.string.underscan)) {
+fun Underscan(borders: Borders, model: MainViewModel) {
+    val mayChange = LocalMayChange.current
     Text(stringResource(R.string.underscan_text), style = MaterialTheme.typography.bodySmall)
-    if (!hasRoot) {
-        Text(stringResource(R.string.needs_root))
-        return@Section
-    }
     // The mode keeps the panel's own size while the picture is shrunk.
     val mode = LocalContext.current.display.mode
     val panel = ScreenSize(mode.physicalWidth, mode.physicalHeight)
@@ -49,10 +46,10 @@ fun Underscan(borders: Borders, hasRoot: Boolean, model: MainViewModel) = Sectio
         Border(R.string.border_bottom, draft.bottom, tallest) { draft = draft.copy(bottom = it) }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { model.setBorders(draft, panel) }, enabled = draft != borders) {
+        Button(onClick = { model.setBorders(draft, panel) }, enabled = mayChange && draft != borders) {
             Text(stringResource(R.string.try_out))
         }
-        OutlinedButton(onClick = { model.setBorders(Borders(), panel) }, enabled = !borders.isNone) {
+        OutlinedButton(onClick = { model.setBorders(Borders(), panel) }, enabled = mayChange && !borders.isNone) {
             Text(stringResource(R.string.reset))
         }
     }
@@ -68,34 +65,34 @@ private fun Border(@StringRes label: Int, pixels: Int, most: Int, onChange: (Int
 )
 
 @Composable
-fun Overscan(effects: Effects, hasRoot: Boolean, service: EffectsService.Status, model: MainViewModel) =
-    Section(stringResource(R.string.overscan)) {
-        Text(stringResource(R.string.overscan_text), style = MaterialTheme.typography.bodySmall)
-        if (!hasRoot) Text(stringResource(R.string.overscan_frame), style = MaterialTheme.typography.bodySmall)
-        LabelledSlider(
-            label = { stringResource(R.string.zoom, it.roundToInt()) },
-            value = effects.zoomPercent.toFloat(),
-            range = 0f..MAX_ZOOM_PERCENT.toFloat(),
-            default = 0f,
-            enabled = service.running,
-            // Not while dragging: the slider would move away under the finger.
-            onDone = { model.setZoom(it.roundToInt()) },
-        )
-        if (service.zoomPinned) Text(stringResource(R.string.zoom_pinned), color = MaterialTheme.colorScheme.error)
-        val zoomed = service.running && !service.zoomPinned && effects.zoomPercent > 0
-        LabelledSlider(
-            label = { stringResource(R.string.shift_x, (it * 100).roundToInt()) },
-            value = effects.shiftX, range = -1f..1f, default = 0f, enabled = zoomed,
-            onDone = { model.moveZoom { copy(shiftX = it) } },
-        )
-        LabelledSlider(
-            label = { stringResource(R.string.shift_y, (it * 100).roundToInt()) },
-            value = effects.shiftY, range = -1f..1f, default = 0f, enabled = zoomed,
-            onDone = { model.moveZoom { copy(shiftY = it) } },
-        )
-        OutlinedButton(
-            onClick = { model.setZoom(0) },
-            enabled = effects.zoomPercent > 0,
-        ) { Text(stringResource(R.string.reset)) }
-        ServiceHint(service.running)
-    }
+fun Overscan(effects: Effects, hasRoot: Boolean, service: EffectsService.Status, model: MainViewModel) {
+    Part(stringResource(R.string.overscan))
+    Text(stringResource(R.string.overscan_text), style = MaterialTheme.typography.bodySmall)
+    if (!hasRoot) Text(stringResource(R.string.overscan_frame), style = MaterialTheme.typography.bodySmall)
+    LabelledSlider(
+        label = { stringResource(R.string.zoom, it.roundToInt()) },
+        value = effects.zoomPercent.toFloat(),
+        range = 0f..MAX_ZOOM_PERCENT.toFloat(),
+        default = 0f,
+        enabled = service.running,
+        // Not while dragging: the slider would move away under the finger.
+        onDone = { model.setZoom(it.roundToInt()) },
+    )
+    if (service.zoomPinned) Text(stringResource(R.string.zoom_pinned), color = MaterialTheme.colorScheme.error)
+    val zoomed = service.running && !service.zoomPinned && effects.zoomPercent > 0
+    LabelledSlider(
+        label = { stringResource(R.string.shift_x, (it * 100).roundToInt()) },
+        value = effects.shiftX, range = -1f..1f, default = 0f, enabled = zoomed,
+        onDone = { model.moveZoom { copy(shiftX = it) } },
+    )
+    LabelledSlider(
+        label = { stringResource(R.string.shift_y, (it * 100).roundToInt()) },
+        value = effects.shiftY, range = -1f..1f, default = 0f, enabled = zoomed,
+        onDone = { model.moveZoom { copy(shiftY = it) } },
+    )
+    OutlinedButton(
+        onClick = { model.setZoom(0) },
+        enabled = effects.zoomPercent > 0,
+    ) { Text(stringResource(R.string.reset)) }
+    ServiceHint(service.running)
+}

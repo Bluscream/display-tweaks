@@ -105,21 +105,6 @@ import java.io.IOException
 import kotlin.system.exitProcess
 import org.json.JSONException
 
-data class AccessState(
-    val shizuku: BackendState = BackendState.MISSING,
-    val shizukuIsRoot: Boolean = false,
-    val root: BackendState = BackendState.MISSING,
-    val dhizuku: BackendState = BackendState.MISSING,
-    val secureSettings: Boolean = false,
-) {
-    val hasRoot get() = shizukuIsRoot || root == BackendState.READY
-    val canFreeze get() = canRunCommands || dhizuku == BackendState.READY
-
-    /** Its own accessibility services, that is. */
-    val canStartServices get() = canRunCommands || secureSettings
-    val canRunCommands get() = shizuku == BackendState.READY || root == BackendState.READY
-}
-
 /** Networks around the device, for choosing the trusted ones. */
 data class WifiSearch(
     val searching: Boolean = true,
@@ -557,6 +542,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
                     root = SuBackend.state(),
                     dhizuku = DhizukuAccess.state(app),
                     secureSettings = Privileges.canWriteSecureSettings(app),
+                    hasShizukuApp = installedApps.hasShizuku(),
                 )
                 val display = if (access.canRunCommands) controller.read() else null
                 val light = if (access.canRunCommands) light.read() else null

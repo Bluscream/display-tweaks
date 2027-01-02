@@ -32,7 +32,7 @@ fun NightSection(night: NightState, access: AccessState, serviceRunning: Boolean
             stringResource(if (night.active) R.string.night_parts_locked else R.string.night_parts),
             style = MaterialTheme.typography.bodySmall,
         )
-        NightPart.entries.forEach { part ->
+        NightPart.entries.filter { it != NightPart.LEDS_OFF || access.couldHave(Right.ROOT) }.forEach { part ->
             val possible = part != NightPart.LEDS_OFF || access.hasRoot
             SwitchRow(stringResource(part.label), part in night.parts && possible, !night.active && possible) {
                 model.setNightPart(part, it)

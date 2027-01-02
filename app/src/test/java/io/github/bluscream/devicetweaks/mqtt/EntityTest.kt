@@ -1,5 +1,6 @@
 package io.github.bluscream.devicetweaks.mqtt
 
+import io.github.bluscream.devicetweaks.light.Lamp
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,6 +46,18 @@ class EntityTest {
         assertNotNull(select.command("1"))
         assertNotNull(Entity.button<Unit>("panic", "Panic") { write("pressed") }.command("no"))
         assertNull(written)
+    }
+
+    @Test
+    fun `lights are lights, and only a coloured one offers colours`() {
+        val torch = Entity.light<Boolean?>("torch", "Torch", read = { it }, write = ::write)
+        assertEquals("light", torch.describe("devicetweaks/id1").getString("platform"))
+        assertEquals("ON", torch.state(true))
+        val led = Entity.lamp<Lamp?>("led", "LED", isColored = true, read = { it }, write = ::write)
+        assertEquals("rgb", led.describe("devicetweaks/id1").getJSONArray("supported_color_modes").getString(0))
+        assertEquals("""{"state":null}""", led.state(null))
+        assertNotNull(led.command("ON"))
+        assertNull(led.command("""{"state":"ON"}"""))
     }
 
     @Test

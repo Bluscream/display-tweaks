@@ -1,11 +1,17 @@
 package io.github.bluscream.devicetweaks.mqtt
 
+import io.github.bluscream.devicetweaks.light.Lamp
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.roundToInt
 
 /** Home Assistant's kinds of controls. */
-enum class Kind(val platform: String) { SWITCH("switch"), SELECT("select"), NUMBER("number"), BUTTON("button") }
+enum class Kind(val platform: String) {
+    SWITCH("switch"), SELECT("select"), NUMBER("number"), BUTTON("button"), LIGHT("light"),
+
+    /** Takes and gives a [Lamp] as JSON. */
+    LAMP("light"),
+}
 
 /** Home Assistant shows "unknown" for this. */
 const val UNKNOWN = "None"
@@ -31,15 +37,16 @@ class Entity<S>(
     private val read: (S) -> String? = { null },
     private val write: (String) -> String?,
 ) {
-    fun state(from: S): String = read(from) ?: UNKNOWN
+    fun state(from: S): String = read(from) ?: if (kind == Kind.LAMP) """{"state":null}""" else UNKNOWN
 
     /** Carries out what Home Assistant sent. */
     fun command(payload: String): String? {
         val value = when (kind) {
-            Kind.SWITCH -> payload.takeIf { it == ON || it == OFF }
+            Kind.SWITCH, Kind.LIGHT -> payload.takeIf { it == ON || it == OFF }
             Kind.SELECT -> payload.takeIf { it in options }
             Kind.NUMBER -> payload.toFloatOrNull()?.takeIf { it.isFinite() }?.roundToInt()?.takeIf { it in range }?.toString()
             Kind.BUTTON -> payload.takeIf { it == PRESS }
+            Kind.LAMP -> payload.takeIf { Lamp.command(it, Lamp(isOn = false)) != null }
         }
         return if (value == null) "$name can't be set to that." else write(value)
     }
@@ -54,6 +61,7 @@ class Entity<S>(
         if (isRare || isKnown) put("enabled_by_default", false)
         if (kind == Kind.SELECT) put("options", JSONArray(options))
         if (kind == Kind.NUMBER) put("min", range.first).put("max", range.last).put("mode", "slider")
+        if (kind == Kind.LAMP) put("schema", "json").put("supported_color_modes", JSONArray(options))
         unit?.let { put("unit_of_measurement", it) }
     }
 
@@ -65,6 +73,14 @@ class Entity<S>(
             id, name, Kind.SWITCH, isConfig = isConfig, isRare = isRare,
             read = { state -> read(state)?.let { if (it) ON else OFF } }, write = { write(it == ON) },
         )
+
+        fun <S> light(id: String, name: String, read: (S) -> Boolean?, write: (Boolean) -> String?) = Entity<S>(
+            id, name, Kind.LIGHT, read = { state -> read(state)?.let { if (it) ON else OFF } }, write = { write(it == ON) },
+        )
+
+        /** With a brightness, and a colour if it [isColored]. */
+        fun <S> lamp(id: String, name: String, isColored: Boolean, read: (S) -> Lamp?, write: (String) -> String?) =
+            Entity<S>(id, name, Kind.LAMP, options = listOf(if (isColored) "rgb" else "brightness"), read = { read(it)?.write() }, write = write)
 
         fun <S> button(id: String, name: String, isRare: Boolean = false, press: () -> String?) =
             Entity<S>(id, name, Kind.BUTTON, isRare = isRare) { press() }

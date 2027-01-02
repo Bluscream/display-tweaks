@@ -73,7 +73,7 @@ fun VrPage(vr: VrState, state: UiState, model: MainViewModel, onOpenAccess: () -
         Section(stringResource(title)) {
             if (title == R.string.vr_picture) RenderSlider(vr, enabled, model)
             Tweaks(tweaks, state, model)
-            if (title == R.string.vr_speed) Governor(vr, state.access.hasRoot, model)
+            if (title == R.string.vr_speed) Needs(Right.ROOT, state.access) { Governor(vr, model) }
             if (title == R.string.vr_speed) {
                 Text(stringResource(R.string.vr_heat), style = MaterialTheme.typography.bodySmall)
                 Text(stringResource(R.string.vr_overlay))
@@ -131,12 +131,12 @@ private fun RenderSlider(vr: VrState, enabled: Boolean, model: MainViewModel) {
 
 /** Only root may change it, so without root it isn't offered. */
 @Composable
-private fun Governor(vr: VrState, hasRoot: Boolean, model: MainViewModel) {
-    if (!hasRoot || vr.governors.isEmpty()) return
+private fun Governor(vr: VrState, model: MainViewModel) {
+    if (vr.governors.isEmpty()) return
     Text(stringResource(R.string.vr_governor))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         vr.governors.forEach { name ->
-            FilterChip(name == vr.governor, onClick = { model.changeVr { setGovernor(name) } }, label = { Text(name) })
+            FilterChip(name == vr.governor, onClick = { model.changeVr { setGovernor(name) } }, enabled = LocalMayChange.current, label = { Text(name) })
         }
     }
 }

@@ -2,12 +2,10 @@ package io.github.bluscream.devicetweaks.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,7 +21,8 @@ import io.github.bluscream.devicetweaks.privilege.BackendState
 fun AccessRows(access: AccessState, serviceRunning: Boolean, model: MainViewModel) {
     val shizukuText = if (access.shizukuIsRoot) R.string.shizuku_root_text else R.string.shizuku_text
     AccessRow(stringResource(R.string.shizuku), stringResource(shizukuText), access.shizuku, model::requestShizuku)
-    AccessRow(stringResource(R.string.root), stringResource(R.string.root_text), access.root, model::requestRoot)
+    // Where there is no root, nothing here could change that.
+    if (access.couldHave(Right.ROOT)) AccessRow(stringResource(R.string.root), stringResource(R.string.root_text), access.root, model::requestRoot)
     AccessRow(
         stringResource(R.string.dhizuku), stringResource(R.string.dhizuku_text), access.dhizuku, model::requestDhizuku,
     )
@@ -51,18 +50,16 @@ fun AccessRows(access: AccessState, serviceRunning: Boolean, model: MainViewMode
 
 @Composable
 private fun AccessRow(title: String, text: String, state: BackendState, onAllow: () -> Unit) =
-    Card(Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(text, style = MaterialTheme.typography.bodyMedium)
-            }
-            when (state) {
-                BackendState.READY -> Icon(
-                    Icons.Rounded.CheckCircle, stringResource(R.string.allowed), tint = MaterialTheme.colorScheme.primary,
-                )
-                BackendState.NEEDS_PERMISSION -> Button(onClick = onAllow) { Text(stringResource(R.string.allow)) }
-                BackendState.MISSING -> Text(stringResource(R.string.not_available))
-            }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(text, style = MaterialTheme.typography.bodyMedium)
+        }
+        when (state) {
+            BackendState.READY -> Icon(
+                Icons.Rounded.CheckCircle, stringResource(R.string.allowed), tint = MaterialTheme.colorScheme.primary,
+            )
+            BackendState.NEEDS_PERMISSION -> Button(onClick = onAllow) { Text(stringResource(R.string.allow)) }
+            BackendState.MISSING -> Text(stringResource(R.string.not_available))
         }
     }

@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { DeviceTweaksTheme { AppRoot(model) } }
+        setContent { DeviceTweaksTheme { Consent(onLeave = ::finish) { AppRoot(model) } } }
     }
 
     override fun onStart() {
@@ -183,7 +183,7 @@ private fun AppRoot(model: MainViewModel) {
                         ) { page = Page.SETTINGS }
                         Page.LOCK -> CardGrid { LockPage(effects, service, model) }
                         Page.PRIVACY -> CardGrid { PrivacyPage(state, model) { page = Page.SETTINGS } }
-                        Page.TWEAKS -> CardGrid { TweaksPage(state, model) }
+                        Page.TWEAKS -> CardGrid { TweaksPage(state, model) { page = Page.SETTINGS } }
                         Page.AUDIO -> CardGrid { AudioPage(state, model) }
                         Page.APPS -> app?.let {
                             AppDetails(it, state.access, model) { page = Page.SETTINGS }

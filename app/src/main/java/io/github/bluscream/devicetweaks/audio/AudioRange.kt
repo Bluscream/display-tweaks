@@ -19,7 +19,6 @@ import kotlin.math.roundToInt
 
 /** In decibels, added to whatever volume is set. */
 const val QUIETEST_GAIN = -40
-const val USUAL_BOOST = 6
 const val LOUDEST_BOOST = 12
 
 /** Alarms could be missed below this. */

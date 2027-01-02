@@ -175,6 +175,8 @@ class InstalledApps(private val context: Context) {
         null
     }
 
+    fun hasShizuku() = shizuku() != null
+
     /** Opens Shizuku-Next, which has a firewall but no direct way to it. Null when it isn't that Shizuku. */
     fun firewallApp(): Intent? = shizuku()?.takeIf { packages.getPackageInfo(it, 0).versionName.orEmpty().endsWith("-next") }
         ?.let(packages::getLaunchIntentForPackage)

@@ -30,21 +30,16 @@ import io.github.bluscream.devicetweaks.tweaks.Tweak
 
 @Composable
 fun PrivacyPage(state: UiState, model: MainViewModel, onOpenAccess: () -> Unit) {
-    Section(stringResource(R.string.privacy_block)) {
-        val privacy = state.privacy
-        BlockRow(R.string.privacy_sensors, privacy.sensors) { model.changePrivacy { setSensors(it) } }
-        BlockRow(R.string.privacy_camera, privacy.camera) { model.changePrivacy { setCamera(it) } }
-        BlockRow(R.string.privacy_microphone, privacy.microphone) { model.changePrivacy { setMicrophone(it) } }
-        BlockRow(R.string.privacy_location, privacy.location) { model.changePrivacy { setLocation(it) } }
-        Text(stringResource(R.string.privacy_hint), style = MaterialTheme.typography.bodySmall)
-    }
-    Section(stringResource(R.string.policies)) {
-        Text(stringResource(R.string.policies_text), style = MaterialTheme.typography.bodySmall)
-        val policies = state.policies
-        if (policies == null) {
-            Text(stringResource(R.string.policies_need_dhizuku))
-            Button(onClick = onOpenAccess) { Text(stringResource(R.string.open_access)) }
-        } else {
+    AccessHint(state.access, onOpenAccess)
+    Needs(Right.SHELL, state.access) { QuickBlocks(state, model) }
+    Needs(Right.OWNER, state.access) {
+        Section(stringResource(R.string.policies)) {
+            Text(stringResource(R.string.policies_text), style = MaterialTheme.typography.bodySmall)
+            if (!state.access.has(Right.OWNER)) {
+                Text(stringResource(R.string.policies_need_dhizuku), color = MaterialTheme.colorScheme.error)
+                Button(onClick = onOpenAccess) { Text(stringResource(R.string.open_access)) }
+            }
+            val policies = state.policies.orEmpty()
             // One that Home Assistant switched on can always be lifted here.
             Policy.supported.filter { it.inApp || it in policies }.forEach { policy ->
                 SwitchRow(stringResource(policy.label), policy in policies) { model.setPolicy(policy, it) }
@@ -52,16 +47,25 @@ fun PrivacyPage(state: UiState, model: MainViewModel, onOpenAccess: () -> Unit) 
         }
     }
     AdbSection(state, model)
+    Needs(Right.SHELL, state.access) { Section(stringResource(R.string.privacy_more)) { Tweaks(PRIVACY_TWEAKS, state, model) } }
+}
+
+@Composable
+private fun QuickBlocks(state: UiState, model: MainViewModel) = Section(stringResource(R.string.privacy_block)) {
+    val privacy = state.privacy
+    BlockRow(R.string.privacy_sensors, privacy.sensors) { model.changePrivacy { setSensors(it) } }
+    BlockRow(R.string.privacy_camera, privacy.camera) { model.changePrivacy { setCamera(it) } }
+    BlockRow(R.string.privacy_microphone, privacy.microphone) { model.changePrivacy { setMicrophone(it) } }
+    BlockRow(R.string.privacy_location, privacy.location) { model.changePrivacy { setLocation(it) } }
+    Text(stringResource(R.string.privacy_hint), style = MaterialTheme.typography.bodySmall)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        Section(stringResource(R.string.privacy_tiles)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TileButton(SensorsTile::class.java, R.string.tile_sensors, R.drawable.ic_sensors_off)
-                TileButton(CameraTile::class.java, R.string.tile_camera, R.drawable.ic_camera_off)
-                TileButton(MicrophoneTile::class.java, R.string.tile_microphone, R.drawable.ic_mic_off)
-            }
+        Part(stringResource(R.string.privacy_tiles))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TileButton(SensorsTile::class.java, R.string.tile_sensors, R.drawable.ic_sensors_off)
+            TileButton(CameraTile::class.java, R.string.tile_camera, R.drawable.ic_camera_off)
+            TileButton(MicrophoneTile::class.java, R.string.tile_microphone, R.drawable.ic_mic_off)
         }
     }
-    Section(stringResource(R.string.privacy_more)) { Tweaks(PRIVACY_TWEAKS, state, model) }
 }
 
 @Composable
@@ -69,16 +73,19 @@ private fun BlockRow(label: Int, blocked: Boolean?, onChange: (Boolean) -> Unit)
     SwitchRow(stringResource(label), blocked == true, enabled = blocked != null, onChange = onChange)
 
 @Composable
-fun TweaksPage(state: UiState, model: MainViewModel) {
+fun TweaksPage(state: UiState, model: MainViewModel, onOpenAccess: () -> Unit) {
+    AccessHint(state.access, onOpenAccess)
     TWEAK_SECTIONS.forEach { (title, tweaks) ->
-        Section(stringResource(title)) {
-            Tweaks(tweaks, state, model)
-            if (title == R.string.tweaks_screen) {
-                Text(stringResource(R.string.awake_text), style = MaterialTheme.typography.bodySmall)
-                TileButton(KeepAwakeTile::class.java, R.string.awake_tile, R.drawable.ic_awake)
-            }
-            if (title == R.string.tweaks_touch && state.tweaks[NAVIGATION_MODE] == GESTURES) {
-                Tweaks(GESTURE_TWEAKS, state, model)
+        Needs(Right.SHELL, state.access) {
+            Section(stringResource(title)) {
+                Tweaks(tweaks, state, model)
+                if (title == R.string.tweaks_screen) {
+                    Text(stringResource(R.string.awake_text), style = MaterialTheme.typography.bodySmall)
+                    TileButton(KeepAwakeTile::class.java, R.string.awake_tile, R.drawable.ic_awake)
+                }
+                if (title == R.string.tweaks_touch && state.tweaks[NAVIGATION_MODE] == GESTURES) {
+                    Tweaks(GESTURE_TWEAKS, state, model)
+                }
             }
         }
     }

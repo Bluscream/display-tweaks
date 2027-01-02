@@ -18,6 +18,7 @@ import android.util.Log
 import androidx.core.app.ServiceCompat
 import io.github.bluscream.devicetweaks.R
 import io.github.bluscream.devicetweaks.apps.InstalledApps
+import io.github.bluscream.devicetweaks.light.Flashlight
 import io.github.bluscream.devicetweaks.night.NightMode
 import io.github.bluscream.devicetweaks.overlay.EffectsStore
 import io.github.bluscream.devicetweaks.safety.Safeguard
@@ -75,6 +76,7 @@ class MqttService : Service() {
         Shizuku.addBinderReceivedListener(shizukuChanged)
         scope.launch { EffectsStore.of(this@MqttService).effects.collect { stateChanged() } }
         scope.launch { mutableRefresh.collect { stateChanged() } }
+        scope.launch { Flashlight.of(this@MqttService).isOn.collect { stateChanged() } }
         scope.launch { NightMode.of(this@MqttService).state.collect { stateChanged() } }
     }
 
