@@ -22,6 +22,7 @@ import io.github.bluscream.devicetweaks.light.Flashlight
 import io.github.bluscream.devicetweaks.night.NightMode
 import io.github.bluscream.devicetweaks.overlay.EffectsStore
 import io.github.bluscream.devicetweaks.privilege.Privileges
+import io.github.bluscream.devicetweaks.privilege.SuBackend
 import io.github.bluscream.devicetweaks.remote.DeviceEntities
 import io.github.bluscream.devicetweaks.remote.Kind
 import io.github.bluscream.devicetweaks.remote.describeDevice
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
@@ -68,14 +70,15 @@ class MqttService : Service() {
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) = stateChanged()
     }
-    private val shizukuChanged = Shizuku.OnBinderReceivedListener {
+    private val shizukuChanged = Shizuku.OnBinderReceivedListener { rightsChanged() }
+    private val shizukuGone = Shizuku.OnBinderDeadListener { rightsChanged() }
+
+    /** Root decides which controls there are, and comes late after a restart of the device. */
+    private fun rightsChanged() {
         stateChanged()
         scope.launch {
-            // Root decides which controls there are, and comes late after a restart of the device.
-            if (Privileges.hasRoot() != hadRoot && session != null) {
-                current = null
-                update(this@MqttService)
-            }
+            val settings = current ?: return@launch
+            if (Privileges.hasRoot() != hadRoot) begin(settings)
         }
     }
 
@@ -91,6 +94,8 @@ class MqttService : Service() {
             contentResolver.registerContentObserver(it, true, observer)
         }
         Shizuku.addBinderReceivedListener(shizukuChanged)
+        Shizuku.addBinderDeadListener(shizukuGone)
+        scope.launch { SuBackend.isGranted.drop(1).collect { rightsChanged() } }
         scope.launch { EffectsStore.of(this@MqttService).effects.collect { stateChanged() } }
         scope.launch { mutableRefresh.collect { stateChanged() } }
         scope.launch { Flashlight.of(this@MqttService).isOn.collect { stateChanged() } }
@@ -113,6 +118,12 @@ class MqttService : Service() {
             return START_NOT_STICKY
         }
         if (settings == current && session?.isActive == true) return START_STICKY
+        begin(settings)
+        return START_STICKY
+    }
+
+    /** Connects with these [settings], after the connection before has said goodbye. */
+    private fun begin(settings: MqttSettings) = synchronized(this) {
         current = settings
         val before = session
         before?.cancel()
@@ -121,12 +132,12 @@ class MqttService : Service() {
             hadRoot = Privileges.hasRoot()
             Session(settings).run()
         }
-        return START_STICKY
     }
 
     override fun onDestroy() {
         contentResolver.unregisterContentObserver(observer)
         Shizuku.removeBinderReceivedListener(shizukuChanged)
+        Shizuku.removeBinderDeadListener(shizukuGone)
         scope.cancel()
         mutableState.value = MqttState()
         super.onDestroy()
@@ -229,7 +240,7 @@ class MqttService : Service() {
                 // Home Assistant can't answer the question on the screen, so its command starts from what was confirmed.
                 Safeguard.of(this@MqttService).revert()
                 entity.command(payload)?.let { Log.w(TAG, "${entity.id}: $it") }
-            } catch (e: RuntimeException) {
+            } catch (e: Exception) {
                 // Whatever a command runs into, a message from the network must not end the app.
                 Log.w(TAG, entity.id, e)
             }

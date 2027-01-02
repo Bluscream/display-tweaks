@@ -65,7 +65,7 @@ private fun FileSection(model: MainViewModel) = Section(stringResource(R.string.
     SwitchRow(stringResource(R.string.file_secrets), withSecrets, onChange = model::setWithSecrets)
     if (withSecrets) Text(stringResource(R.string.file_secrets_warning), color = MaterialTheme.colorScheme.error)
     val chosen by model.chosenFile.collectAsStateWithLifecycle()
-    chosen?.let { LoadDialog(it, onLoad = { model.loadSettings(it) }, onCancel = model::forgetFile) }
+    chosen?.let { LoadDialog(it, withSecrets, onLoad = { model.loadSettings(it) }, onCancel = model::forgetFile) }
 }
 
 private val Opening.label
@@ -77,16 +77,20 @@ private val Opening.label
         Opening.ADB -> R.string.file_opens_adb
     }
 
+/** A made-up file could put whole sentences of its own into the question. */
+private fun short(text: String) = text.filterNot(Char::isISOControl).take(40)
+
 @Composable
-private fun LoadDialog(file: SettingsFile, onLoad: () -> Unit, onCancel: () -> Unit) = AlertDialog(
+private fun LoadDialog(file: SettingsFile, withSecrets: Boolean, onLoad: () -> Unit, onCancel: () -> Unit) = AlertDialog(
     onDismissRequest = onCancel,
     title = { Text(stringResource(R.string.file_ask)) },
     text = {
         Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.file_ask_text, file.model))
+            Text(stringResource(R.string.file_ask_text, short(file.model)))
             val openings = remember(file) { file.openings(Build.MODEL) }
             if (openings.isNotEmpty()) Text(stringResource(R.string.file_opens))
-            openings.forEach { Text("• " + stringResource(it.label, file.broker.orEmpty())) }
+            openings.forEach { Text("• " + stringResource(it.label, short(file.broker.orEmpty()))) }
+            if (withSecrets && file.hasSecrets) Text(stringResource(R.string.file_ask_secrets), color = MaterialTheme.colorScheme.error)
         }
     },
     confirmButton = { Button(onClick = onLoad) { Text(stringResource(R.string.file_ask_load)) } },

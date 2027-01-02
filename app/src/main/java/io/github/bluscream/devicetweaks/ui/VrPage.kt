@@ -34,6 +34,7 @@ fun VrPage(vr: VrState, state: UiState, model: MainViewModel, onOpenAccess: () -
             Button(onClick = onOpenAccess) { Text(stringResource(R.string.open_access)) }
         }
     }
+    if (enabled) AccessHint(state.access, usesRoot = true, onOpenAccess)
     Section(stringResource(R.string.vr_headset)) {
         SwitchRow(stringResource(R.string.vr_sensor), vr.sensorOff == true, enabled && vr.sensorOff != null) {
             model.changeVr { setSensor(it) }

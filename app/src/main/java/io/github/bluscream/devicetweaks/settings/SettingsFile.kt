@@ -57,6 +57,7 @@ data class SettingsFile(val model: String, val stores: Stores) {
         )
     }
 
+    val hasSecrets get() = SECRETS.any { (store, key) -> stores[store]?.containsKey(key) == true }
     val broker get() = stores["mqtt"]?.get("host") as? String
 
     fun write(withSecrets: Boolean = false): String = JSONObject().put("format", FORMAT).put("version", VERSION).put("model", model).put(
@@ -96,8 +97,8 @@ private fun maySwap(store: String, key: String, value: Any, withSecrets: Boolean
 fun merged(store: String, own: Map<String, Any>, loaded: Map<String, Any>): Map<String, Any> =
     own.filterKeys { key ->
         when {
-            // A password belongs to its broker, and another one must not get it.
-            store == "mqtt" && key == "password" -> loaded["host"] == own["host"]
+            // A password belongs to its broker. Another one must not get it, and it must not start to travel unencrypted.
+            store == "mqtt" && key == "password" -> listOf("host", "port", "tls").all { (loaded[it] ?: own[it]) == own[it] }
             else -> store to key in SECRETS || store to key == IDENTITY || !isKnown(store, key)
         }
     } + loaded

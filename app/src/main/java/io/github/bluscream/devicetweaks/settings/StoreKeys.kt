@@ -30,7 +30,8 @@ private val KEYS: Map<String, Map<String, Check>> = mapOf(
     ),
     "network" to mapOf("api" to BOOL, "mcp" to BOOL, "dashboard" to BOOL, "port" to INT),
     "adb_guard" to mapOf("enabled" to BOOL, "trusted" to SET, "root" to BOOL, "last" to TEXT, "last_millis" to LONG),
-    "app_button" to mapOf("links" to TEXT, "owner" to TEXT),
+    // Its other key is who had the button before, which only this device knows.
+    "app_button" to mapOf("links" to TEXT),
     "rotation_buttons" to mapOf("sensor" to TEXT, "forced" to BOOL, "notification" to BOOL, "buttons" to TEXT),
     "effects" to listOf("dark", "white", "filter", "filter_hue", "zoom", "unlock_key", "proven_key").associateWith { INT } +
         listOf("gain", "contrast", "saturation", "red", "green", "blue", "mirror_saturation", "shift_x", "shift_y").associateWith { FLOAT } +

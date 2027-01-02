@@ -22,6 +22,9 @@ Nothing here is required. Without any access, the app still offers what Android 
 Settings that your device can't offer are hidden, for example everything that needs root on a device without it. Grey ones can only
 be looked at: the device has what they need, but you haven't allowed it yet.
 
+Some root managers, such as KernelSU, hide root from an app until you allow it in their own settings. Then the app shows those
+settings once you have done that.
+
 ## Apps and network
 
 The app can also see which apps are installed, for the Apps page, and use the network, only for the broker and the hosts you

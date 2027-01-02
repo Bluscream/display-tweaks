@@ -556,5 +556,6 @@
     <string name="file_opens_automation">Automation by other apps</string>
     <string name="file_opens_windows">Windows from other devices</string>
     <string name="file_opens_adb">Answering ADB requests</string>
+    <string name="file_ask_secrets">It also replaces keys and passwords of this app. Whoever made the file then knows them.</string>
     <string name="file_ask_load">Load</string>
 </resources>

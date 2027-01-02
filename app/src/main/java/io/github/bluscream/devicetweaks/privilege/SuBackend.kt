@@ -3,6 +3,8 @@ package io.github.bluscream.devicetweaks.privilege
 import android.util.Log
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** Magisk's `su`. Asking for permission means running it: Magisk then shows its own prompt. */
 object SuBackend : Backend {
@@ -10,19 +12,21 @@ object SuBackend : Backend {
 
     override val name = "Root"
 
-    @Volatile
-    private var granted = false
+    private val mutableGranted = MutableStateFlow(false)
+
+    /** Only known once a prompt was answered since the app started. */
+    val isGranted = mutableGranted.asStateFlow()
 
     override fun state(): BackendState = when {
-        granted -> BackendState.READY
+        isGranted.value -> BackendState.READY
         System.getenv("PATH").orEmpty().split(':').any { File(it, "su").exists() } -> BackendState.NEEDS_PERMISSION
         else -> BackendState.MISSING
     }
 
     /** Blocks until the prompt is answered. */
     fun requestPermission(): Boolean {
-        granted = exec(listOf("id", "-u")).let { it.ok && it.output == "0" }
-        return granted
+        mutableGranted.value = exec(listOf("id", "-u")).let { it.ok && it.output == "0" }
+        return isGranted.value
     }
 
     override fun exec(argv: List<String>): ExecResult = try {

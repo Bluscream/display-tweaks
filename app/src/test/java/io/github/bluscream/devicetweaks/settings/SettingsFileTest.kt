@@ -62,7 +62,7 @@ class SettingsFileTest {
     @Test
     fun `a file without secrets leaves those of this app alone`() {
         val plain = SettingsFile.read(file.write())
-        val own = mapOf("password" to MINE, "host" to "broker", "prefix" to "gone")
+        val own = mapOf("password" to MINE, "host" to "broker", "port" to 1883, "prefix" to "gone")
         val loaded = plain.fitting("Tablet", withSecrets = true) { true }.getValue("mqtt")
         assertEquals(mapOf("password" to MINE, "host" to "broker", "port" to 1883), merged("mqtt", own, loaded))
     }
@@ -117,4 +117,15 @@ class SettingsFileTest {
         val open = SettingsFile("x", mapOf("mqtt" to mapOf("enabled" to true), "network" to mapOf("mcp" to true), "automation" to mapOf("enabled" to false)))
         assertEquals(setOf(Opening.MQTT, Opening.NETWORK), open.openings("y"))
     }
+
+    @Test
+    fun `the password doesn't start to travel unencrypted`() {
+        val own = mapOf("host" to "broker", "tls" to true, "port" to 8883, "password" to MINE)
+        assertEquals(null, merged("mqtt", own, own - "password" + ("tls" to false))["password"])
+        assertEquals(MINE, merged("mqtt", own, own - "password")["password"])
+    }
+
+    @Test
+    fun `who had the button before stays`() =
+        assertEquals(mapOf("owner" to "a/b", "links" to "x"), merged("app_button", mapOf("owner" to "a/b"), usable("app_button", mapOf("owner" to "c/d", "links" to "x"))))
 }

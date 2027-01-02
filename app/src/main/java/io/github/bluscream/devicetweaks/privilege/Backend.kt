@@ -2,6 +2,7 @@ package io.github.bluscream.devicetweaks.privilege
 
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 data class ExecResult(val exitCode: Int, val output: String) {
     val ok: Boolean get() = exitCode == 0
@@ -26,10 +27,12 @@ fun shellCommand(argv: List<String>): String =
 /** Reads the process to its end. Callers merge stderr into stdout, so a full pipe can't block it. */
 internal fun Process.collect(): ExecResult {
     outputStream.close()
-    val end = watchdog.schedule({ destroy() }, LONGEST_SECONDS, TimeUnit.SECONDS)
+    val isStuck = AtomicBoolean()
+    val end = watchdog.schedule({ isStuck.set(true); destroy() }, LONGEST_SECONDS, TimeUnit.SECONDS)
     try {
         val output = inputStream.bufferedReader().use { it.readText() }
-        return ExecResult(waitFor(), output.trim())
+        // One that ignores the order to end would be waited for without an end.
+        return if (isStuck.get()) ExecResult(-1, "The command took too long.") else ExecResult(waitFor(), output.trim())
     } finally {
         end.cancel(false)
     }
