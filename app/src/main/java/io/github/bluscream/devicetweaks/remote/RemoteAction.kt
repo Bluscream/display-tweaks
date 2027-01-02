@@ -49,6 +49,11 @@ enum class RemoteAction(
 /** From afar nobody can switch the device on again, or lead it out of these two. */
 private val POWER_RARE = setOf(PowerAction.POWER_OFF, PowerAction.RECOVERY, PowerAction.BOOTLOADER)
 
+/** Their ids, for those who must not even be offered them. */
+val NO_WAY_BACK = POWER_RARE.map(::idOf).toSet()
+
+private fun idOf(action: PowerAction) = "power_${action.name.lowercase()}"
+
 class RemoteControl(private val context: Context) {
     private val power = PowerControl.of(context)
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -64,7 +69,7 @@ class RemoteControl(private val context: Context) {
         RemoteAction.offered(Headset.of(context) != null).map { action ->
             Placed(Entity.button<S>("do_${action.name.lowercase()}", context.getString(action.label)) { run(action) }, action.place)
         } + PowerAction.offered(context, locked = false).map { action ->
-            val button = Entity.button<S>("power_${action.name.lowercase()}", context.getString(action.label), isRare = action in POWER_RARE) {
+            val button = Entity.button<S>(idOf(action), context.getString(action.label), isRare = action in POWER_RARE) {
                 power.run(action)
             }
             Placed(button, POWER)

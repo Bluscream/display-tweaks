@@ -211,7 +211,7 @@ class HttpServerTest {
     /** What an encrypting server says to [client], which gets its end of the connection. */
     private fun encrypted(client: (Socket) -> String): String {
         // The usual limits, because a busy computer needs longer for a handshake than the other tests allow.
-        val other = HttpServer(HttpLimits(), secure(isClient = false), { text, _ -> logged += text }, device.site::answer)
+        val other = HttpServer(HttpLimits(), secure(isClient = false), log = { text, _ -> logged += text }, answer = device.site::answer)
         val (toServer, toClient) = List(2) { PipedOutputStream() }
         val near = End(PipedInputStream(toClient, PIPE_BYTES), toServer)
         val far = End(PipedInputStream(toServer, PIPE_BYTES), toClient)
@@ -251,5 +251,19 @@ class HttpServerTest {
 
     private companion object {
         const val PIPE_BYTES = 64 * 1024
+    }
+
+    @Test
+    fun `nobody comes in at an address that is closed`() {
+        val closed = HttpServer(limits, isOpenAt = { false }, log = { _, _ -> }) { error(OK, "") }
+        closed.start(0)
+        try {
+            Socket(InetAddress.getLoopbackAddress(), closed.port).use {
+                it.soTimeout = 5000
+                assertEquals(-1, it.getInputStream().read())
+            }
+        } finally {
+            closed.stop()
+        }
     }
 }

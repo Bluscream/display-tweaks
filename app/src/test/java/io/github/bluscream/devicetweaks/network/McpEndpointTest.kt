@@ -134,4 +134,17 @@ class McpEndpointTest {
         assertEquals("2999-01-01", unknown.content.getJSONObject("error").getJSONObject("data").getString("requested"))
         assertEquals("the header alone isn't enough", -32602, legacy("tools/list", version = MCP_VERSION).code)
     }
+
+    @Test
+    fun `what isn't offered doesn't exist`() {
+        val endpoint = McpEndpoint(device.desk) { it != "reboot" }
+        fun ask(tool: String, arguments: String): String {
+            val body = """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"$tool","arguments":$arguments}}"""
+            return String(endpoint.answer(HttpRequest("POST", "/mcp", mapOf("content-type" to "application/json"), "a") { body.toByteArray() }).body)
+        }
+        listOf("list_controls", "read_controls").forEach { assertFalse(it, "reboot" in ask(it, "{}")) }
+        assertTrue("There is no control" in ask("read_controls", """{"ids":["reboot"]}"""))
+        assertTrue("There is no control" in ask("press_button", """{"id":"reboot"}"""))
+        assertEquals(emptyList<String>(), device.events)
+    }
 }

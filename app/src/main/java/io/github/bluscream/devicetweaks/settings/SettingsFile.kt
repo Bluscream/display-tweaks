@@ -28,6 +28,9 @@ private val SECRETS = setOf("automation" to "token", "dialogs" to "key", "mqtt" 
 /** Names this one device at the broker. Two with the same would throw each other out, so only a successor takes it over. */
 private val IDENTITY = "mqtt" to "id"
 
+/** What lets the network in is decided on each device anew. Without them in the file, they are off after loading it. */
+private val ENTRANCES = setOf("network" to "api", "network" to "mcp", "network" to "dashboard")
+
 /** What a file switches on that lets others in. Shown before it is loaded. */
 enum class Opening { MQTT, NETWORK, AUTOMATION, WINDOWS, ADB }
 
@@ -41,7 +44,7 @@ data class SettingsFile(val model: String, val stores: Stores) {
     fun fitting(model: String, withSecrets: Boolean = false, isUnused: (String) -> Boolean): Stores = stores.filterKeys { store ->
         store in CHOICES || model == this.model && (store in DEVICE || store in RECORDS && RECORDS.all(isUnused))
     }.mapValues { (store, values) ->
-        values.filter { (key, value) -> maySwap(store, key, value, withSecrets) && (store to key != IDENTITY || model == this.model) }
+        values.filter { (key, value) -> maySwap(store, key, value, withSecrets) && (model == this.model || store to key != IDENTITY && store to key !in ENTRANCES) }
     }
 
     /** [Opening]s that loading this on a device of this [model] would bring. */

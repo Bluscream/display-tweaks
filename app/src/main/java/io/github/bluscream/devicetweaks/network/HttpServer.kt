@@ -1,6 +1,7 @@
 package io.github.bluscream.devicetweaks.network
 
 import java.io.IOException
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -35,6 +36,8 @@ class HttpServer(
     private val limits: HttpLimits = HttpLimits(),
     /** Encrypts every connection, or null for plain HTTP. */
     private val tls: SSLSocketFactory? = null,
+    /** Whether anyone may come in at this address of the device. */
+    private val isOpenAt: (InetAddress) -> Boolean = { true },
     private val log: (String, Throwable?) -> Unit,
     private val answer: (HttpRequest) -> HttpResponse,
 ) {
@@ -90,7 +93,7 @@ class HttpServer(
     /** Only the thread of [accept] adds connections, so the count can't be overtaken. */
     private fun admit(client: Socket) {
         val address = addressOf(client)
-        if (open.size >= limits.connections || open.values.count { it == address } >= limits.perAddress || !pace.allows(address)) {
+        if (!isOpenAt(client.localAddress) || open.size >= limits.connections || open.values.count { it == address } >= limits.perAddress || !pace.allows(address)) {
             // Without a word: an answer would have to wait for someone who may not read it.
             close(client)
             return

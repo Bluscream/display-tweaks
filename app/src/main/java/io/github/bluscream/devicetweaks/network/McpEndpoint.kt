@@ -36,8 +36,8 @@ private class RpcError(val code: Int, message: String, val status: Int = BAD_REQ
  * Model Context Protocol over Streamable HTTP, without sessions and streams. Written by hand, because the official Kotlin SDK
  * brings a whole web framework along for these few messages.
  */
-class McpEndpoint(private val desk: ControlDesk<*>) {
-    private val tools = McpTools(desk)
+class McpEndpoint(private val desk: ControlDesk<*>, isOffered: (String) -> Boolean = { true }) {
+    private val tools = McpTools(desk, isOffered)
 
     fun answer(request: HttpRequest): HttpResponse {
         // No streams from here, and no sessions to end.
@@ -142,7 +142,9 @@ private fun decoded(header: String?): String? {
 }
 
 /** Four tools for all controls, because one for each would fill a model's memory. */
-private class McpTools(private val desk: ControlDesk<*>) {
+private class McpTools(private val desk: ControlDesk<*>, private val isOffered: (String) -> Boolean) {
+    private fun kindOf(id: String) = desk.kindOf(id).takeIf { isOffered(id) }
+
     fun list(): JSONArray = JSONArray()
         .put(
             tool(
@@ -175,7 +177,7 @@ private class McpTools(private val desk: ControlDesk<*>) {
         )
         .put(
             tool(
-                PRESS, "Press a button", "Presses a control of the kind button. Some restart the device or switch it off, and nobody can switch it on again from afar.",
+                PRESS, "Press a button", "Presses a control of the kind button. One restarts the device.",
                 mapOf("id" to text("The id from $LIST.")), required = listOf("id"),
             ),
         )
@@ -205,15 +207,16 @@ private class McpTools(private val desk: ControlDesk<*>) {
     private fun read(arguments: JSONObject): JSONObject {
         val ids = arguments.optJSONArray("ids")?.let { list -> List(list.length()) { "${list.opt(it)}" }.toSet() }
         if (ids == null && arguments.has("ids")) return failed("ids has to be a list of texts.")
-        val unknown = ids.orEmpty().filter { desk.kindOf(it) == null }
+        val unknown = ids.orEmpty().filter { kindOf(it) == null }
         return if (unknown.isEmpty()) controls(desk.read(ids)) else failed("There is no control with the id ${unknown.joinToString()}. Use $LIST.")
     }
 
     private fun change(tool: String, arguments: JSONObject): JSONObject {
         val id = arguments.text("id") ?: return failed("id is missing.")
-        val isButton = desk.kindOf(id) == Kind.BUTTON
+        val kind = kindOf(id) ?: return failed("There is no control with the id $id. Use $LIST.")
+        val isButton = kind == Kind.BUTTON
         if (isButton && tool == SET) return failed("$id is a button. Use $PRESS.")
-        if (!isButton && tool == PRESS && desk.kindOf(id) != null) return failed("$id isn't a button. Use $SET.")
+        if (!isButton && tool == PRESS) return failed("$id isn't a button. Use $SET.")
         val value = arguments.opt("value").takeIf { tool == SET && it != JSONObject.NULL }
         return when (val outcome = desk.set(id, value)) {
             is Outcome.Done -> outcome.control?.let { controls(JSONArray().put(it)) } ?: result("Pressed.", isError = false)
@@ -225,7 +228,8 @@ private class McpTools(private val desk: ControlDesk<*>) {
 
     /** As data, and as text for programs that only know that. */
     private fun controls(list: JSONArray): JSONObject {
-        val content = JSONObject().put("controls", list)
+        val offered = List(list.length(), list::getJSONObject).filter { isOffered(it.getString("id")) }
+        val content = JSONObject().put("controls", JSONArray(offered))
         return result(content.toString(), isError = false).put("structuredContent", content)
     }
 

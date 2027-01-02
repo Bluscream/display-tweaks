@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
 import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
@@ -23,6 +24,7 @@ import io.github.bluscream.devicetweaks.privilege.Privileges
 import io.github.bluscream.devicetweaks.privilege.SuBackend
 import io.github.bluscream.devicetweaks.remote.ControlDesk
 import io.github.bluscream.devicetweaks.remote.DeviceEntities
+import io.github.bluscream.devicetweaks.remote.NO_WAY_BACK
 import io.github.bluscream.devicetweaks.remote.describeDevice
 import io.github.bluscream.devicetweaks.safety.Safeguard
 import io.github.bluscream.devicetweaks.ui.MainActivity
@@ -56,6 +58,11 @@ class NetworkService : Service() {
     @Volatile
     private var server: HttpServer? = null
 
+    override fun onCreate() {
+        super.onCreate()
+        mobile.start()
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         val mayStay = try {
@@ -80,7 +87,7 @@ class NetworkService : Service() {
         server?.stop()
         server = null
         try {
-            val next = HttpServer(tls = if (settings.tls) Certificate.sockets() else null, log = ::log, answer = { siteNow().answer(it) })
+            val next = HttpServer(tls = if (settings.tls) Certificate.sockets() else null, isOpenAt = { it !in mobile }, log = ::log, answer = { siteNow().answer(it) })
             next.start(port)
             server = next
             mutableState.value = NetworkState(NetworkStatus.RUNNING)
@@ -109,6 +116,7 @@ class NetworkService : Service() {
         built?.takeIf { it.first == hasRoot }?.second ?: site().also { built = hasRoot to it }
     }
 
+    private val mobile by lazy { MobileAddresses(getSystemService(ConnectivityManager::class.java)) }
     private val apps by lazy { RemoteApps(this) { mutableChanged.tryEmit(Unit) } }
     private val gate by lazy { TokenGate({ AutomationStore.of(this).settings.value.token }, SystemClock::elapsedRealtime) }
 
@@ -133,6 +141,7 @@ class NetworkService : Service() {
             desk = desk,
             windows = Windows({ showWindow(context, it) }, { closeWindow(context, it) }),
             apps = apps,
+            isForAssistants = { it !in NO_WAY_BACK },
             file = { name -> assets.open("dashboard/$name").use { it.readBytes() } },
         )
     }
@@ -142,6 +151,7 @@ class NetworkService : Service() {
     }
 
     override fun onDestroy() {
+        mobile.stop()
         scope.cancel()
         server?.stop()
         // A failure stays visible, because it is why the service ended.

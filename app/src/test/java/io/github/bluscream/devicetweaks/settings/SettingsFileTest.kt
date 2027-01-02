@@ -115,7 +115,10 @@ class SettingsFileTest {
     @Test
     fun `it says what would let others in`() {
         val open = SettingsFile("x", mapOf("mqtt" to mapOf("enabled" to true), "network" to mapOf("mcp" to true), "automation" to mapOf("enabled" to false)))
-        assertEquals(setOf(Opening.MQTT, Opening.NETWORK), open.openings("y"))
+        assertEquals(setOf(Opening.MQTT, Opening.NETWORK), open.openings("x"))
+        // Another device doesn't open itself to the network because of a file.
+        assertEquals(setOf(Opening.MQTT), open.openings("y"))
+        assertEquals(mapOf("port" to 5), merged("network", mapOf("mcp" to true, "port" to 6), mapOf("port" to 5)))
     }
 
     @Test

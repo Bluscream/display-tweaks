@@ -31,7 +31,8 @@ leaves.
   Browsers warn you for every new address, and some ask again after a while: compare the fingerprint with the one in the app, then go on. Addresses with `http://` don't work.
 - **Plain HTTP** is a switch of its own, off by default, for programs that refuse the certificate. Anyone on the way can then read along,
   the token too, so only use it over a VPN such as [Tailscale](https://tailscale.com/).
-- Even encrypted, switch it off in networks that aren't yours, also on mobile data: everyone who can reach the device sees that something
+- Nobody gets in over mobile data, only over Wi-Fi, a cable, your own hotspot or a VPN such as Tailscale.
+- Even encrypted, switch it off in networks that aren't yours: everyone who can reach the device sees that something
   answers there, and can recognise it again by its certificate.
 - After five wrong tokens, an address has to wait, up to a minute each time.
 - Use the IP address of the device, or a name that only exists in private networks: one without a dot, or one that ends in `.local`, `.lan`,
@@ -101,5 +102,5 @@ claude mcp add --transport http device-tweaks https://192.168.1.5:10001/mcp --he
 Many assistants refuse a certificate that a device signed itself, and Claude Code is one of them. Over a VPN, use the switch for plain
 HTTP and an address with `http://` for those. It then turns encryption off for the dashboard and the API too.
 
-It has four tools: `list_controls`, `read_controls`, `set_control` and `press_button`. The assistant can use every button, also the one
-that switches the device off, so let it ask you first.
+It has four tools: `list_controls`, `read_controls`, `set_control` and `press_button`. The assistant can press every button except
+**Power off**, **Recovery** and **Bootloader**, because nobody could bring the device back from afar. It can still restart it, so let it ask you first.

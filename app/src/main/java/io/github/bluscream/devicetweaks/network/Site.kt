@@ -35,9 +35,11 @@ class Site(
     private val desk: ControlDesk<*>,
     private val windows: Windows,
     private val apps: Apps,
+    /** Whether AI assistants get the control with this id. */
+    isForAssistants: (String) -> Boolean = { true },
     private val file: (String) -> ByteArray,
 ) {
-    private val mcp = McpEndpoint(desk)
+    private val mcp = McpEndpoint(desk, isForAssistants)
 
     fun answer(request: HttpRequest): HttpResponse {
         val host = request.header("host")
