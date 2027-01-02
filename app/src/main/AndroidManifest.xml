@@ -15,7 +15,7 @@
     <!-- The Apps page lists every app. Nothing about them leaves the device. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
 
-    <!-- Only for the MQTT broker and the hosts for windows that the user enters. -->
+    <!-- Only for the MQTT broker and the hosts for windows that the user enters, and for the access from the network that they switch on. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
@@ -101,6 +101,15 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps the connection to the user's own MQTT broker, so that their smart home can change settings" />
+        </service>
+
+        <service
+            android:name=".network.NetworkService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Lets the user's own devices reach the API and dashboard that the user switched on" />
         </service>
 
         <!-- Direct boot: an unconfirmed screen size must be undone before the PIN has to be typed on it. -->

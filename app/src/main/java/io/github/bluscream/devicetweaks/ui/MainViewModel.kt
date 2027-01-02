@@ -50,6 +50,9 @@ import io.github.bluscream.devicetweaks.light.withPreset
 import io.github.bluscream.devicetweaks.mqtt.MqttService
 import io.github.bluscream.devicetweaks.mqtt.MqttSettings
 import io.github.bluscream.devicetweaks.mqtt.MqttStore
+import io.github.bluscream.devicetweaks.network.NetworkService
+import io.github.bluscream.devicetweaks.network.NetworkSettings
+import io.github.bluscream.devicetweaks.network.NetworkStore
 import io.github.bluscream.devicetweaks.night.NightMode
 import io.github.bluscream.devicetweaks.night.NightPart
 import io.github.bluscream.devicetweaks.overlay.Effects
@@ -181,6 +184,8 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     val dialogs = dialogStore.settings
     private val mqttStore = MqttStore.of(app)
     val mqtt = mqttStore.settings
+    private val networkStore = NetworkStore.of(app)
+    val network = networkStore.settings
     private val store = EffectsStore.of(app)
     val effects = store.effects
     private val guard = AdbGuardStore.of(app)
@@ -206,6 +211,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         Shizuku.addRequestPermissionResultListener(shizukuAnswered)
         viewModelScope.launch { CommandReceiver.finished.collect { refresh() } }
         viewModelScope.launch { MqttService.changed.collect { refresh() } }
+        viewModelScope.launch { NetworkService.changed.collect { refresh() } }
         viewModelScope.launch {
             safeguard.secondsLeft.collect { seconds ->
                 val ended = seconds == null && state.value.secondsLeft != null
@@ -521,6 +527,11 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     fun setMqtt(wanted: MqttSettings) {
         mqttStore.update { wanted }
         MqttService.update(app)
+    }
+
+    fun changeNetwork(change: NetworkSettings.() -> NetworkSettings) {
+        networkStore.update(change)
+        NetworkService.update(app)
     }
 
     fun removeFromHomeAssistant() = run { show(MqttService.remove(mqtt.value) ?: app.getString(R.string.mqtt_removed)) }

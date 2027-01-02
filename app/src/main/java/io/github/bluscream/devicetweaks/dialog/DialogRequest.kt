@@ -32,7 +32,9 @@ sealed interface DialogResult {
 }
 
 /** Why a request is refused, in words for its sender. */
-class RefusedException(message: String) : Exception(message)
+open class RefusedException(message: String) : Exception(message)
+
+class WrongKeyException(message: String) : RefusedException(message)
 
 const val MAX_BUTTONS = 3
 private const val MAX_TITLE = 200

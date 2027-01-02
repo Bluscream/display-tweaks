@@ -6,6 +6,7 @@ import android.content.Intent
 import android.util.Log
 import io.github.bluscream.devicetweaks.apps.RefreezeService
 import io.github.bluscream.devicetweaks.mqtt.MqttService
+import io.github.bluscream.devicetweaks.network.NetworkService
 import io.github.bluscream.devicetweaks.panic.BootGuard
 import io.github.bluscream.devicetweaks.panic.Panic
 import io.github.bluscream.devicetweaks.rotation.RotationNotification
@@ -40,6 +41,7 @@ class RevertOnBootReceiver : BroadcastReceiver() {
 
     private fun startServices(context: Context) {
         MqttService.update(context)
+        NetworkService.update(context)
         RefreezeService.resume(context)
         RotationNotification.update(context)
     }

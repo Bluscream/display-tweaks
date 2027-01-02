@@ -37,6 +37,7 @@ fun SettingsPage(access: AccessState, serviceRunning: Boolean, automation: Autom
     Section(stringResource(R.string.access)) { AccessRows(access, serviceRunning, model) }
     PanicSection(automation, access, serviceRunning, model)
     Automation(automation, serviceRunning, model)
+    NetworkSection(automation.token, model)
     MqttSection(model)
     FileSection(model)
 }

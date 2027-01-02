@@ -54,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bluscream.devicetweaks.R
 import io.github.bluscream.devicetweaks.help.ABOUT
 import io.github.bluscream.devicetweaks.mqtt.MqttService
+import io.github.bluscream.devicetweaks.network.NetworkService
 import io.github.bluscream.devicetweaks.overlay.Effects
 import io.github.bluscream.devicetweaks.overlay.EffectsService
 import io.github.bluscream.devicetweaks.overlay.coveredEnds
@@ -72,6 +73,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // In case Android ended it.
         MqttService.update(this)
+        NetworkService.update(this)
     }
 
     override fun onStop() {

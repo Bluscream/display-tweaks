@@ -11,7 +11,7 @@ private const val FORMAT = "tweaks-settings"
 private const val VERSION = 1
 
 /** What belongs to the person, and fits every device. */
-private val CHOICES = setOf("automation", "dialogs", "mqtt", "adb_guard", "app_button", "rotation_buttons")
+private val CHOICES = setOf("automation", "dialogs", "mqtt", "network", "adb_guard", "app_button", "rotation_buttons")
 
 /** What belongs to this kind of device. */
 private val DEVICE = setOf("effects", "rotation", "night_mode", "vr")

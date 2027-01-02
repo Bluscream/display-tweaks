@@ -82,7 +82,7 @@ private fun status(state: MqttState): String = when (state.status) {
 }
 
 @Composable
-private fun Field(@StringRes label: Int, value: String, type: KeyboardType = KeyboardType.Text, onChange: (String) -> Unit) =
+fun Field(@StringRes label: Int, value: String, type: KeyboardType = KeyboardType.Text, onChange: (String) -> Unit) =
     OutlinedTextField(
         value, onChange, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(label)) },
         keyboardOptions = KeyboardOptions(keyboardType = type, autoCorrectEnabled = false),

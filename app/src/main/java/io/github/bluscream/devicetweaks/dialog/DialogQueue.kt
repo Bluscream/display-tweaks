@@ -58,7 +58,7 @@ class DialogQueue(private val now: () -> Long) {
     fun untilNextEnd(): Long? = mutable.value.mapNotNull { it.endsAt }.minOrNull()?.let { (it - now()).coerceAtLeast(0) }
 
     companion object {
-        /** One for the app: the receiver fills it and the service shows it. */
+        /** One for the app: receivers fill it and the service shows it. */
         val shared = DialogQueue(android.os.SystemClock::elapsedRealtime)
     }
 }

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Device Tweaks</title>
+<link rel="icon" href="/dashboard/icon.svg">
+<link rel="stylesheet" href="/dashboard/dashboard.css">
+</head>
+<body>
+<form id="login" class="card" hidden>
+  <img src="/dashboard/icon.svg" alt="" width="64" height="64">
+  <h1>Device Tweaks</h1>
+  <label for="token">Automation token</label>
+  <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+  <p class="small">In the app: Settings, Access from the network. This tab forgets it when you close it.</p>
+  <p id="login-error" class="error" role="alert"></p>
+  <button class="filled">Open</button>
+</form>
+<div id="app" hidden>
+  <nav id="tabs" aria-label="Pages"></nav>
+  <main>
+    <header>
+      <h1 id="title"></h1>
+      <span id="device" class="small"></span>
+      <button id="leave" class="outlined">Forget token</button>
+    </header>
+    <p id="offline" class="error" role="status" hidden>The device doesn’t answer. Trying again…</p>
+    <div id="cards"></div>
+  </main>
+</div>
+<div id="message" role="alert" hidden></div>
+<noscript>This page needs JavaScript.</noscript>
+<script src="/dashboard/dashboard.js"></script>
+</body>
+</html>

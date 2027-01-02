@@ -436,7 +436,7 @@
     <string name="dialogs_text">Home Assistant, adb and other apps can show a window with a message and buttons over any app. It needs the overlay service.</string>
     <string name="dialogs_allow">Allow windows</string>
     <string name="dialogs_hosts">May contact these addresses</string>
-    <string name="dialogs_hosts_text">The app itself can’t be reached. It sends your answer to, and loads pictures from, only these addresses, for example 192.168.1.5 or home.example.org:8123. Separate several with commas.</string>
+    <string name="dialogs_hosts_text">It sends your answer to, and loads pictures from, only these addresses, for example 192.168.1.5 or home.example.org:8123. Separate several with commas.</string>
     <string name="dialogs_warning">Whoever has the key can show windows here. The name of the sender is what it calls itself.</string>
     <string name="dialogs_calls">With the phone permission, windows also wait for calls that ring silently. Calls in messengers can’t be recognised.</string>
     <string name="dialog_unlock">Unlock to answer</string>
@@ -524,6 +524,19 @@
     <string name="picture">Size of the picture</string>
     <string name="undo_all">Undo everything</string>
 
+    <string name="network">Access from the network</string>
+    <string name="network_text">Lets other devices see and change what Home Assistant can: blocks, brightness, overlays, tweaks and buttons. Each switch works by itself and doesn’t need “Allow automation”, which is for apps on this device.</string>
+    <string name="network_dashboard">Dashboard for browsers</string>
+    <string name="network_api">API for scripts and other apps</string>
+    <string name="network_mcp">MCP for AI assistants</string>
+    <string name="network_port">Port (1024 to 65535)</string>
+    <string name="network_none">This device isn’t connected to a network.</string>
+    <string name="network_failed">Can’t open port %1$d (%2$s).</string>
+    <string name="network_blocked">Android keeps the home network away from this app. Allow “Nearby devices” or “Local network” in its permissions.</string>
+    <string name="network_token">All of them always need the automation token, even if “Require the token” is off:</string>
+    <string name="network_warning">Whoever has the token can change these settings, lift blocks and switch the device off. The connection isn’t encrypted, so anyone on the way can read along, the token too. Only use it in your home network or over a VPN such as Tailscale, and switch it off in other Wi-Fi.</string>
+    <string name="network_channel">Access from the network</string>
+    <string name="network_notification">Other devices can reach Device Tweaks</string>
 
     <string name="page_remote">Remote</string>
     <string name="remote_card_screen">Screen and lock</string>
