@@ -499,10 +499,12 @@
     <string name="about_version">Version %1$s (%2$d)</string>
 
     <string name="file">Settings as a file</string>
-    <string name="file_text">Save them before you move to another device or app. Keys and passwords aren’t in the file, so enter those again. Loading replaces the settings here and starts the app anew. Another model only takes over what fits it.</string>
+    <string name="file_text">Save them before you move to another device or app. Keys and passwords are only in the file if you switch that on below; otherwise enter them again. Loading replaces the settings here and starts the app anew. Another model only takes over what fits it.</string>
     <string name="file_name" translatable="false">tweaks-settings.json</string>
     <string name="file_save">Save…</string>
     <string name="file_load">Load…</string>
+    <string name="file_secrets">Ex-/Import with secrets</string>
+    <string name="file_secrets_warning">The file then has the automation token, the key for windows and the MQTT password in plain text. Whoever gets it can control this device and use the broker.</string>
     <string name="file_saved">The settings are saved.</string>
     <string name="file_wrong">This isn’t a settings file of this app.</string>
     <string name="file_night">Turn night mode off first.</string>

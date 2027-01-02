@@ -35,7 +35,11 @@ Settings: otherwise any app could unblock the camera.
 ## Settings as a file
 
 **Settings → Settings as a file** saves your choices, for another device or after a new installation. Keys and passwords aren't in
-the file, so enter those again. On the same model, the file also brings along what was set before the app changed it, so that
+the file, so enter those again. With **Ex-/Import with secrets** on, saving also writes the automation token, the key for windows
+and the MQTT password in plain text, and loading takes them over. Whoever gets such a file can control the device and use the
+broker, so delete it afterwards. The switch is off again after the app restarts.
+
+On the same model, the file also brings along what was set before the app changed it, so that
 **Restore everything** still works there.
 
 ## Restore everything

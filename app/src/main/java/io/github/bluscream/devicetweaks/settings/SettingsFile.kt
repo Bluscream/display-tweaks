@@ -22,22 +22,30 @@ private val DEVICE = setOf("effects", "rotation", "night_mode", "vr")
  */
 private val RECORDS = setOf("settings_journal", "app_journal", "property_journal", "policies", "blocks", "color_engine")
 
-/** Whoever reads the file must not be able to control the device or the broker. */
+/** Whoever reads the file must not be able to control the device or the broker, unless the user wants them in it. */
 private val SECRETS = setOf("automation" to "token", "dialogs" to "key", "mqtt" to "password")
+
+/** Names this one device at the broker. Two with the same would throw each other out, so only a successor takes it over. */
+private val IDENTITY = "mqtt" to "id"
 
 typealias Stores = Map<String, Map<String, Any>>
 
 data class SettingsFile(val model: String, val stores: Stores) {
-    /** The part that an app on a device of this [model] may take over. [isUnused] tells whether it hasn't recorded anything there. */
-    fun fitting(model: String, isUnused: (String) -> Boolean): Stores = stores.filterKeys { store ->
+    /**
+     * The part that an app on a device of this [model] may take over. [isUnused] tells whether it hasn't recorded
+     * anything there.
+     */
+    fun fitting(model: String, withSecrets: Boolean = false, isUnused: (String) -> Boolean): Stores = stores.filterKeys { store ->
         store in CHOICES || model == this.model && (store in DEVICE || store in RECORDS && RECORDS.all(isUnused))
-    }.mapValues { (store, values) -> values.filterKeys { store to it !in SECRETS } }
+    }.mapValues { (store, values) ->
+        values.filter { (key, value) -> maySwap(store, key, value, withSecrets) && (store to key != IDENTITY || model == this.model) }
+    }
 
-    fun write(): String = JSONObject().put("format", FORMAT).put("version", VERSION).put("model", model).put(
+    fun write(withSecrets: Boolean = false): String = JSONObject().put("format", FORMAT).put("version", VERSION).put("model", model).put(
         "stores",
         JSONObject(
             stores.mapValues { (store, values) ->
-                JSONObject(values.filterKeys { store to it !in SECRETS }.mapValues { (_, value) -> typed(value) })
+                JSONObject(values.filter { (key, value) -> maySwap(store, key, value, withSecrets) }.mapValues { (_, value) -> typed(value) })
             },
         ),
     ).toString(2)
@@ -58,9 +66,17 @@ data class SettingsFile(val model: String, val stores: Stores) {
         }
 
         fun of(context: Context, model: String) =
-            SettingsFile(model, (CHOICES + DEVICE + RECORDS).associateWith { context.store(it).all.mapNotNull { (key, value) -> value?.let { key to it } }.toMap() })
+            SettingsFile(model, (CHOICES + DEVICE + RECORDS).associateWith { context.store(it).values() })
     }
 }
+
+/** An empty secret is none, and must not replace one. */
+private fun maySwap(store: String, key: String, value: Any, withSecrets: Boolean) =
+    store to key !in SECRETS || withSecrets && value is String && value.isNotEmpty()
+
+/** What [store] holds after loading [loaded] over its [own] values. Keys of this app stay where the file brings none. */
+fun merged(store: String, own: Map<String, Any>, loaded: Map<String, Any>): Map<String, Any> =
+    own.filterKeys { store to it in SECRETS || store to it == IDENTITY } + loaded
 
 /** With its type, because a number that comes back as another kind of number makes Android's storage throw. */
 private fun typed(value: Any) = JSONObject().apply {
@@ -86,13 +102,15 @@ private fun untyped(json: JSONObject): Any = when (val type = json.keys().asSequ
 
 private fun Context.store(name: String): SharedPreferences = getSharedPreferences(name, Context.MODE_PRIVATE)
 
+private fun SharedPreferences.values(): Map<String, Any> = all.mapNotNull { (key, value) -> value?.let { key to it } }.toMap()
+
 /** Replaces the settings here with those that fit. The app has to start anew right after, because it holds the old ones. */
-fun SettingsFile.load(context: Context, model: String) =
-    fitting(model) { context.store(it).all.isEmpty() }.forEach { (store, values) ->
+fun SettingsFile.load(context: Context, model: String, withSecrets: Boolean) =
+    fitting(model, withSecrets) { context.store(it).all.isEmpty() }.forEach { (store, values) ->
+        val next = merged(store, context.store(store).values(), values)
         context.store(store).edit(commit = true) {
-            // The keys of this app stay.
-            context.store(store).all.keys.filter { store to it !in SECRETS }.forEach(::remove)
-            values.forEach { (key, value) -> putAny(key, value) }
+            clear()
+            next.forEach { (key, value) -> putAny(key, value) }
         }
     }
 

@@ -380,6 +380,15 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         if (errors.isEmpty()) show("Everything is back to how it was.") else showAll(errors)
     }
 
+    private val mutableWithSecrets = MutableStateFlow(false)
+
+    /** Whether the settings file has keys and passwords. Kept only as long as the app runs, so that nobody saves them by accident. */
+    val withSecrets = mutableWithSecrets.asStateFlow()
+
+    fun setWithSecrets(on: Boolean) {
+        mutableWithSecrets.value = on
+    }
+
     fun choosingFile(launch: () -> Unit) = try {
         launch()
     } catch (e: ActivityNotFoundException) {
@@ -392,7 +401,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         if (night.value.active) return@run show(app.getString(R.string.file_night))
         if (state.value.secondsLeft != null) return@run show(app.getString(R.string.file_waiting))
         val error = try {
-            app.contentResolver.openOutputStream(to, "wt")?.use { it.write(SettingsFile.of(app, Build.MODEL).write().toByteArray()) }
+            app.contentResolver.openOutputStream(to, "wt")?.use { it.write(SettingsFile.of(app, Build.MODEL).write(withSecrets.value).toByteArray()) }
             null
         } catch (e: IOException) {
             Log.w("MainViewModel", "The settings can't be saved", e)
@@ -412,7 +421,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
             Log.w("MainViewModel", "Not a settings file", e)
             null
         } ?: return@run show(app.getString(R.string.file_wrong))
-        file.load(app, Build.MODEL)
+        file.load(app, Build.MODEL, withSecrets.value)
         // Everything that runs still has the old settings, and would write them back.
         app.packageManager.getLaunchIntentForPackage(app.packageName)?.component?.let { app.startActivity(Intent.makeRestartActivityTask(it)) }
         exitProcess(0)

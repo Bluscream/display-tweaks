@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bluscream.devicetweaks.R
 import io.github.bluscream.devicetweaks.automation.AutomationSettings
 import io.github.bluscream.devicetweaks.automation.Command
@@ -45,12 +46,15 @@ private fun FileSection(model: MainViewModel) = Section(stringResource(R.string.
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(FILE_TYPE)) { it?.let(model::saveSettings) }
     val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::loadSettings) }
     val name = stringResource(R.string.file_name)
+    val withSecrets by model.withSecrets.collectAsStateWithLifecycle()
     Text(stringResource(R.string.file_text))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { model.choosingFile { save.launch(name) } }) { Text(stringResource(R.string.file_save)) }
         // Any type, because not every file manager knows this one.
         OutlinedButton(onClick = { model.choosingFile { load.launch(arrayOf("*/*")) } }) { Text(stringResource(R.string.file_load)) }
     }
+    SwitchRow(stringResource(R.string.file_secrets), withSecrets, onChange = model::setWithSecrets)
+    if (withSecrets) Text(stringResource(R.string.file_secrets_warning), color = MaterialTheme.colorScheme.error)
 }
 
 @Composable
