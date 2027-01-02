@@ -25,7 +25,7 @@ class TokenGate(private val token: () -> String, private val now: () -> Long) {
         }
         val given = authorization?.takeIf { it.startsWith(SCHEME, ignoreCase = true) }?.drop(SCHEME.length)?.trim()
         // Nobody guesses without one, so that only gets told what is missing.
-        if (given.isNullOrEmpty()) return denied("Send the automation token from the settings of Device Tweaks as Authorization: Bearer TOKEN.")
+        if (given.isNullOrEmpty()) return denied("Send the automation token as Authorization: Bearer TOKEN.")
         val expected = token()
         if (expected.isNotEmpty() && sameToken(expected, given)) {
             tries.remove(address)
@@ -33,7 +33,7 @@ class TokenGate(private val token: () -> String, private val now: () -> Long) {
         }
         val wrong = (before?.wrong ?: 0) + 1
         val pause = if (wrong < FREE_TRIES) 0 else (1L shl (wrong - FREE_TRIES).coerceAtMost(6)).coerceAtMost(LONGEST_WAIT_SECONDS)
-        if (tries.size >= MAX_ADDRESSES && before == null) tries.remove(tries.keys.first())
+        if (tries.size >= MAX_ADDRESSES && before == null) tries.remove(tries.minBy { it.value.wrong }.key)
         tries[address] = Tries(wrong, now(), now() + pause * 1000)
         return denied("The token is wrong.")
     }

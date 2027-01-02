@@ -416,9 +416,13 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         show(error ?: app.getString(R.string.file_saved))
     }
 
-    fun loadSettings(from: Uri) = run {
-        if (state.value.secondsLeft != null) return@run show(app.getString(R.string.file_waiting))
-        val file = try {
+    private val mutableChosenFile = MutableStateFlow<SettingsFile?>(null)
+
+    /** Read and waiting for a yes, because it can let others in. */
+    val chosenFile = mutableChosenFile.asStateFlow()
+
+    fun readSettings(from: Uri) = run {
+        mutableChosenFile.value = try {
             app.contentResolver.openInputStream(from)?.use { SettingsFile.read(it.reader().readText()) }
         } catch (e: IOException) {
             Log.w("MainViewModel", "The settings can't be read", e)
@@ -427,6 +431,17 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
             Log.w("MainViewModel", "Not a settings file", e)
             null
         } ?: return@run show(app.getString(R.string.file_wrong))
+    }
+
+    fun forgetFile() {
+        mutableChosenFile.value = null
+    }
+
+    fun loadSettings(file: SettingsFile) = run {
+        forgetFile()
+        // What was set before would be lost, so neither could be ended any more.
+        if (night.value.active) return@run show(app.getString(R.string.file_night))
+        if (state.value.secondsLeft != null) return@run show(app.getString(R.string.file_waiting))
         file.load(app, Build.MODEL, withSecrets.value)
         // Everything that runs still has the old settings, and would write them back.
         app.packageManager.getLaunchIntentForPackage(app.packageName)?.component?.let { app.startActivity(Intent.makeRestartActivityTask(it)) }

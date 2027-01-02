@@ -499,7 +499,7 @@
     <string name="about_version">Version %1$s (%2$d)</string>
 
     <string name="file">Settings as a file</string>
-    <string name="file_text">Save them before you move to another device or app. Keys and passwords are only in the file if you switch that on below; otherwise enter them again. Loading replaces the settings here and starts the app anew. Another model only takes over what fits it.</string>
+    <string name="file_text">Save them before you move to another device or app. Keys and passwords are only in the file if you switch that on below; otherwise enter them again. Loading replaces the settings here and starts the app anew. Another model only takes over what fits it. The file also names your broker, trusted Wi-Fi networks and frozen apps, so don’t share it, and only load one that you saved yourself.</string>
     <string name="file_name" translatable="false">tweaks-settings.json</string>
     <string name="file_save">Save…</string>
     <string name="file_load">Load…</string>
@@ -519,7 +519,7 @@
     <string name="access">Access</string>
     <string name="access_not_allowed">Grey settings can only be looked at until you allow Shizuku or root. If Shizuku is allowed already, it may not be running.</string>
     <string name="access_missing">Most settings are hidden, because this device has neither Shizuku nor root. Shizuku works without root.</string>
-    <string name="root_not_allowed">Allow root in Settings to change these.</string>
+    <string name="root_not_allowed">Settings that need root are grey until you allow it.</string>
     <string name="size">Resolution, density and refresh rate</string>
     <string name="picture">Size of the picture</string>
     <string name="undo_all">Undo everything</string>
@@ -547,4 +547,14 @@
 
     <string name="mqtt_flashlight">Flashlight</string>
     <string name="mqtt_led">Notification LED</string>
+
+    <string name="file_ask">Load these settings?</string>
+    <string name="file_ask_text">Saved on: %1$s. They replace the settings here. Only go on if you saved this file yourself.</string>
+    <string name="file_opens">It switches these on:</string>
+    <string name="file_opens_mqtt">MQTT: whoever controls the broker %1$s can control this device</string>
+    <string name="file_opens_network">Access from the network</string>
+    <string name="file_opens_automation">Automation by other apps</string>
+    <string name="file_opens_windows">Windows from other devices</string>
+    <string name="file_opens_adb">Answering ADB requests</string>
+    <string name="file_ask_load">Load</string>
 </resources>

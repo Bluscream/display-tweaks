@@ -15,6 +15,10 @@ An Android app for settings that are buried, limited or missing: resolution and 
 louder and quieter than the sliders allow, colours, rotation, touch lock, privacy switches, freezing apps, a power menu,
 automation and Meta Quest headsets. It was called Display Tweaks until version 0.2.
 
+> [!IMPORTANT]
+> If you still have **Display Tweaks**: Android sees the two as different apps. Press **Restore everything** there and uninstall it before you
+> install Device Tweaks, because the new app can't undo what the old one changed.
+
 <details open>
 <summary><b>Screenshots</b></summary>
 

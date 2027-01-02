@@ -14,19 +14,22 @@ private const val VERSION = 1
 private val CHOICES = setOf("automation", "dialogs", "mqtt", "network", "adb_guard", "app_button", "rotation_buttons")
 
 /** What belongs to this kind of device. */
-private val DEVICE = setOf("effects", "rotation", "night_mode", "vr")
+private val DEVICE = setOf("effects", "night_mode")
 
 /**
  * What was set before the app changed it. Without these, another app can't restore it. Commands for a root shell are
  * deliberately missing: a file must not be able to bring any.
  */
-private val RECORDS = setOf("settings_journal", "app_journal", "property_journal", "policies", "blocks", "color_engine")
+private val RECORDS = setOf("settings_journal", "app_journal", "property_journal", "policies", "blocks", "color_engine", "rotation", "vr")
 
 /** Whoever reads the file must not be able to control the device or the broker, unless the user wants them in it. */
 private val SECRETS = setOf("automation" to "token", "dialogs" to "key", "mqtt" to "password")
 
 /** Names this one device at the broker. Two with the same would throw each other out, so only a successor takes it over. */
 private val IDENTITY = "mqtt" to "id"
+
+/** What a file switches on that lets others in. Shown before it is loaded. */
+enum class Opening { MQTT, NETWORK, AUTOMATION, WINDOWS, ADB }
 
 typealias Stores = Map<String, Map<String, Any>>
 
@@ -40,6 +43,21 @@ data class SettingsFile(val model: String, val stores: Stores) {
     }.mapValues { (store, values) ->
         values.filter { (key, value) -> maySwap(store, key, value, withSecrets) && (store to key != IDENTITY || model == this.model) }
     }
+
+    /** [Opening]s that loading this on a device of this [model] would bring. */
+    fun openings(model: String): Set<Opening> {
+        val fits = fitting(model) { true }
+        fun isOn(store: String, key: String) = fits[store]?.get(key) == true
+        return setOfNotNull(
+            Opening.MQTT.takeIf { isOn("mqtt", "enabled") },
+            Opening.NETWORK.takeIf { listOf("api", "mcp", "dashboard").any { isOn("network", it) } },
+            Opening.AUTOMATION.takeIf { isOn("automation", "enabled") },
+            Opening.WINDOWS.takeIf { isOn("dialogs", "enabled") },
+            Opening.ADB.takeIf { isOn("adb_guard", "enabled") },
+        )
+    }
+
+    val broker get() = stores["mqtt"]?.get("host") as? String
 
     fun write(withSecrets: Boolean = false): String = JSONObject().put("format", FORMAT).put("version", VERSION).put("model", model).put(
         "stores",
@@ -60,7 +78,7 @@ data class SettingsFile(val model: String, val stores: Stores) {
                 json.getString("model"),
                 stores.keys().asSequence().associateWith { store ->
                     val values = stores.getJSONObject(store)
-                    values.keys().asSequence().associateWith { untyped(values.getJSONObject(it)) }
+                    values.keys().asSequence().associateWith { untyped(values.getJSONObject(it)) }.let { usable(store, it) }
                 },
             )
         }
@@ -76,7 +94,13 @@ private fun maySwap(store: String, key: String, value: Any, withSecrets: Boolean
 
 /** What [store] holds after loading [loaded] over its [own] values. Keys of this app stay where the file brings none. */
 fun merged(store: String, own: Map<String, Any>, loaded: Map<String, Any>): Map<String, Any> =
-    own.filterKeys { store to it in SECRETS || store to it == IDENTITY } + loaded
+    own.filterKeys { key ->
+        when {
+            // A password belongs to its broker, and another one must not get it.
+            store == "mqtt" && key == "password" -> loaded["host"] == own["host"]
+            else -> store to key in SECRETS || store to key == IDENTITY || !isKnown(store, key)
+        }
+    } + loaded
 
 /** With its type, because a number that comes back as another kind of number makes Android's storage throw. */
 private fun typed(value: Any) = JSONObject().apply {
@@ -90,7 +114,7 @@ private fun typed(value: Any) = JSONObject().apply {
     }
 }
 
-private fun untyped(json: JSONObject): Any = when (val type = json.keys().asSequence().single()) {
+private fun untyped(json: JSONObject): Any = when (val type = json.keys().asSequence().singleOrNull() ?: throw JSONException("Not a value")) {
     "boolean" -> json.getBoolean(type)
     "int" -> json.getInt(type)
     "long" -> json.getLong(type)

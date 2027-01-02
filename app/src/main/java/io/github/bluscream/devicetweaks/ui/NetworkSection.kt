@@ -58,7 +58,10 @@ fun NetworkSection(token: String, model: MainViewModel) = Section(stringResource
     }
     if (saved.isOn) {
         Addresses(saved, state)
-        if (isBlocked) Text(stringResource(R.string.network_blocked), color = MaterialTheme.colorScheme.error)
+        if (isBlocked) {
+            Text(stringResource(R.string.network_blocked), color = MaterialTheme.colorScheme.error)
+            Button(onClick = { askForNetwork.launch(LOCAL_NETWORK) }) { Text(stringResource(R.string.allow)) }
+        }
         Text(stringResource(R.string.network_token))
         SecretRow(token, model::newToken)
     }

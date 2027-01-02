@@ -51,19 +51,19 @@ val LocalMayChange = compositionLocalOf { true }
 @Composable
 fun Needs(right: Right, access: AccessState, content: @Composable () -> Unit) {
     if (!access.couldHave(right)) return
-    val has = access.has(right)
-    if (!has && right == Right.ROOT) {
-        Text(stringResource(R.string.root_not_allowed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-    }
-    CompositionLocalProvider(LocalMayChange provides (has && LocalMayChange.current), content)
+    CompositionLocalProvider(LocalMayChange provides (access.has(right) && LocalMayChange.current), content)
 }
 
-/** At the top of pages that are grey or nearly empty without a shell. */
+/** At the top of pages that are grey or nearly empty without a shell, or partly grey without root where a page [usesRoot]. */
 @Composable
-fun AccessHint(access: AccessState, onOpenAccess: () -> Unit) {
-    if (access.canRunCommands) return
+fun AccessHint(access: AccessState, usesRoot: Boolean = false, onOpenAccess: () -> Unit) {
+    val text = when {
+        !access.canRunCommands -> if (access.couldHave(Right.SHELL)) R.string.access_not_allowed else R.string.access_missing
+        usesRoot && access.couldHave(Right.ROOT) && !access.hasRoot -> R.string.root_not_allowed
+        else -> return
+    }
     Section(stringResource(R.string.access_needed)) {
-        Text(stringResource(if (access.couldHave(Right.SHELL)) R.string.access_not_allowed else R.string.access_missing))
+        Text(stringResource(text))
         Button(onClick = onOpenAccess) { Text(stringResource(R.string.open_access)) }
     }
 }

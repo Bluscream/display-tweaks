@@ -99,18 +99,21 @@ class EffectsStore internal constructor(private val prefs: SharedPreferences) {
         mutable.value = next
     }
 
+    /** Within what the sliders offer, because the picture could turn black otherwise. */
+    private fun factor(key: String, range: ClosedFloatingPointRange<Float>) = prefs.getFloat(key, 1f).let { if (it.isNaN()) 1f else it.coerceIn(range) }
+
     private fun load() = Effects(
         darkPercent = prefs.getInt(DARK, 0).coerceIn(0, MAX_DARK_PERCENT),
         whitePercent = prefs.getInt(WHITE, 0).coerceIn(0, MAX_WHITE_PERCENT),
         filterPercent = prefs.getInt(FILTER, 0).coerceIn(0, MAX_FILTER_PERCENT),
         filterHue = prefs.getInt(FILTER_HUE, 0).coerceIn(0, MAX_HUE),
         color = ColorAdjustment(
-            gain = prefs.getFloat(GAIN, 1f),
-            contrast = prefs.getFloat(CONTRAST, 1f),
-            saturation = prefs.getFloat(SATURATION, 1f),
-            red = prefs.getFloat(RED, 1f),
-            green = prefs.getFloat(GREEN, 1f),
-            blue = prefs.getFloat(BLUE, 1f),
+            gain = factor(GAIN, 1f..2f),
+            contrast = factor(CONTRAST, 0.5f..1.5f),
+            saturation = factor(SATURATION, 0f..2f),
+            red = factor(RED, 0.2f..1.5f),
+            green = factor(GREEN, 0.2f..1.5f),
+            blue = factor(BLUE, 0.2f..1.5f),
         ),
         mirrorSaturation = prefs.getFloat(MIRROR_SATURATION, 1f).coerceIn(0f, 2f),
         zoomPercent = prefs.getInt(ZOOM, 0).coerceIn(0, MAX_ZOOM_PERCENT),

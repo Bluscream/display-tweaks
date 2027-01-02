@@ -66,7 +66,7 @@ class ControlDesk<S>(
             val error = try {
                 prepare()
                 entity.command(payload)
-            } catch (e: RuntimeException) {
+            } catch (e: Exception) {
                 // Whatever a command runs into, a request from the network must not end the app.
                 log(id, e)
                 "It failed: ${e.javaClass.simpleName}"

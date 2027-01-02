@@ -106,7 +106,10 @@ class HttpServer(private val limits: HttpLimits = HttpLimits(), private val log:
             error(e.status, e.message.orEmpty())
         } catch (_: SocketTimeoutException) {
             error(TIMEOUT, "The request took too long.")
-        } catch (e: RuntimeException) {
+        } catch (e: IOException) {
+            throw e
+        } catch (e: Exception) {
+            // Of any kind: on Android more of them are no RuntimeException than in tests, and the app has to survive.
             log("A request failed", e)
             error(FAILED, "Something went wrong in the app.")
         }

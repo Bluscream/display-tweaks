@@ -48,7 +48,7 @@ class Site(
             open.api && "$path/".startsWith(API_PATH) -> ({ api(request, path.removePrefix(API_PATH.dropLast(1)).trim('/'), hasWindows = true) })
             open.dashboard && path.startsWith(DATA_PATH) -> ({ api(request, path.removePrefix(DATA_PATH), hasWindows = false) })
             open.mcp && path == MCP_PATH -> ({ mcp.answer(request) })
-            else -> return error(NOT_FOUND, "There is nothing here, or it is switched off in the settings of Device Tweaks.")
+            else -> return error(NOT_FOUND, "There is nothing here, or it is switched off.")
         }
         return gate.refusal(request.address, request.header("authorization")) ?: part()
     }

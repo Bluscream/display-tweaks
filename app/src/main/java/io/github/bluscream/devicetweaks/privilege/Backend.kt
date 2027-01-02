@@ -1,5 +1,8 @@
 package io.github.bluscream.devicetweaks.privilege
 
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
 data class ExecResult(val exitCode: Int, val output: String) {
     val ok: Boolean get() = exitCode == 0
 }
@@ -23,6 +26,15 @@ fun shellCommand(argv: List<String>): String =
 /** Reads the process to its end. Callers merge stderr into stdout, so a full pipe can't block it. */
 internal fun Process.collect(): ExecResult {
     outputStream.close()
-    val output = inputStream.bufferedReader().use { it.readText() }
-    return ExecResult(waitFor(), output.trim())
+    val end = watchdog.schedule({ destroy() }, LONGEST_SECONDS, TimeUnit.SECONDS)
+    try {
+        val output = inputStream.bufferedReader().use { it.readText() }
+        return ExecResult(waitFor(), output.trim())
+    } finally {
+        end.cancel(false)
+    }
 }
+
+/** Long enough to answer a prompt for root. A command that hangs would otherwise block everything that waits for its turn. */
+private const val LONGEST_SECONDS = 90L
+private val watchdog = Executors.newSingleThreadScheduledExecutor { Thread(it, "watchdog").apply { isDaemon = true } }

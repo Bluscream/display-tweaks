@@ -21,11 +21,13 @@ import io.github.bluscream.devicetweaks.apps.InstalledApps
 import io.github.bluscream.devicetweaks.light.Flashlight
 import io.github.bluscream.devicetweaks.night.NightMode
 import io.github.bluscream.devicetweaks.overlay.EffectsStore
+import io.github.bluscream.devicetweaks.privilege.Privileges
 import io.github.bluscream.devicetweaks.remote.DeviceEntities
 import io.github.bluscream.devicetweaks.remote.Kind
 import io.github.bluscream.devicetweaks.remote.describeDevice
 import io.github.bluscream.devicetweaks.safety.Safeguard
 import io.github.bluscream.devicetweaks.ui.MainActivity
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -48,7 +50,6 @@ import org.eclipse.paho.client.mqttv3.MqttException
 import org.eclipse.paho.client.mqttv3.MqttMessage
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence
 import rikka.shizuku.Shizuku
-import java.util.concurrent.atomic.AtomicBoolean
 
 enum class MqttStatus { OFF, CONNECTING, CONNECTED, FAILED }
 
@@ -67,8 +68,21 @@ class MqttService : Service() {
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) = stateChanged()
     }
-    private val shizukuChanged = Shizuku.OnBinderReceivedListener { stateChanged() }
+    private val shizukuChanged = Shizuku.OnBinderReceivedListener {
+        stateChanged()
+        scope.launch {
+            // Root decides which controls there are, and comes late after a restart of the device.
+            if (Privileges.hasRoot() != hadRoot && session != null) {
+                current = null
+                update(this@MqttService)
+            }
+        }
+    }
+
+    @Volatile
+    private var hadRoot = false
     private var session: Job? = null
+    @Volatile
     private var current: MqttSettings? = null
 
     override fun onCreate() {
@@ -85,7 +99,14 @@ class MqttService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        ServiceCompat.startForeground(this, NOTIFICATION, notification(), type)
+        try {
+            ServiceCompat.startForeground(this, NOTIFICATION, notification(), type)
+        } catch (e: IllegalStateException) {
+            // When Android brings the service back by itself while the app is in the background.
+            Log.w(TAG, "Android doesn't allow it now", e)
+            stopSelf()
+            return START_NOT_STICKY
+        }
         val settings = store.settings.value
         if (!settings.enabled || !settings.isComplete) {
             stopSelf()
@@ -97,6 +118,7 @@ class MqttService : Service() {
         before?.cancel()
         session = scope.launch {
             before?.join()
+            hadRoot = Privileges.hasRoot()
             Session(settings).run()
         }
         return START_STICKY

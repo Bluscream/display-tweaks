@@ -39,8 +39,11 @@ the file, so enter those again. With **Ex-/Import with secrets** on, saving also
 and the MQTT password in plain text, and loading takes them over. Whoever gets such a file can control the device and use the
 broker, so delete it afterwards. The switch is off again after the app restarts.
 
-On the same model, the file also brings along what was set before the app changed it, so that
-**Restore everything** still works there.
+On the same model, the file also brings along what was set before the app changed it, so that **Restore everything** still works
+there. That only happens while the app on the receiving device hasn't changed anything itself.
+
+Only load a file that you saved yourself: it can switch on MQTT, network access and the answers to ADB requests. The app lists those
+before it loads anything. The file also names your broker, trusted Wi-Fi networks and frozen apps, so don't share it.
 
 ## Restore everything
 

@@ -18,11 +18,16 @@ import io.github.bluscream.devicetweaks.automation.AutomationStore
 import io.github.bluscream.devicetweaks.dialog.closeWindow
 import io.github.bluscream.devicetweaks.dialog.showWindow
 import io.github.bluscream.devicetweaks.mqtt.MqttService
+import io.github.bluscream.devicetweaks.privilege.Privileges
 import io.github.bluscream.devicetweaks.remote.ControlDesk
 import io.github.bluscream.devicetweaks.remote.DeviceEntities
 import io.github.bluscream.devicetweaks.remote.describeDevice
 import io.github.bluscream.devicetweaks.safety.Safeguard
 import io.github.bluscream.devicetweaks.ui.MainActivity
+import java.io.IOException
+import java.net.Inet4Address
+import java.net.NetworkInterface
+import java.net.SocketException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,10 +41,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.io.IOException
-import java.net.Inet4Address
-import java.net.NetworkInterface
-import java.net.SocketException
 
 enum class NetworkStatus { OFF, RUNNING, FAILED }
 
@@ -55,8 +56,15 @@ class NetworkService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        ServiceCompat.startForeground(this, NOTIFICATION, notification(), type)
-        if (!mayRun(this)) {
+        val mayStay = try {
+            ServiceCompat.startForeground(this, NOTIFICATION, notification(), type)
+            true
+        } catch (e: IllegalStateException) {
+            // When Android brings the service back by itself while the app is in the background.
+            Log.w(TAG, "Android doesn't allow it now", e)
+            false
+        }
+        if (!mayStay || !mayRun(this)) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -69,7 +77,7 @@ class NetworkService : Service() {
         server?.stop()
         server = null
         try {
-            val next = HttpServer(log = ::log, answer = site()::answer)
+            val next = HttpServer(log = ::log, answer = { siteNow().answer(it) })
             next.start(port)
             server = next
             mutableState.value = NetworkState(NetworkStatus.RUNNING)
@@ -84,6 +92,16 @@ class NetworkService : Service() {
             stopSelf()
         }
     }
+
+    private var built: Pair<Boolean, Site>? = null
+
+    /** Built anew when root comes or goes, such as after a restart of the device, because it decides which controls there are. */
+    private fun siteNow(): Site = synchronized(starting) {
+        val hasRoot = Privileges.hasRoot()
+        built?.takeIf { it.first == hasRoot }?.second ?: site().also { built = hasRoot to it }
+    }
+
+    private val gate by lazy { TokenGate({ AutomationStore.of(this).settings.value.token }, SystemClock::elapsedRealtime) }
 
     private fun site(): Site {
         val context: Context = this
@@ -100,7 +118,7 @@ class NetworkService : Service() {
         )
         return Site(
             settings = { NetworkStore.of(context).settings.value },
-            gate = TokenGate({ AutomationStore.of(context).settings.value.token }, SystemClock::elapsedRealtime),
+            gate = gate,
             desk = desk,
             windows = Windows({ showWindow(context, it) }, { closeWindow(context, it) }),
             file = { name -> assets.open("dashboard/$name").use { it.readBytes() } },

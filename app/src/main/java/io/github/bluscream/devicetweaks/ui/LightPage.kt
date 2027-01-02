@@ -51,7 +51,7 @@ fun LightPage(state: UiState, effects: Effects, serviceRunning: Boolean, model: 
     val access = state.access
     // Without a shell the real values can't be read, so the grey controls show what Android starts with.
     val light = state.light ?: UNREAD
-    AccessHint(access, onOpenAccess)
+    AccessHint(access, usesRoot = true, onOpenAccess)
     Section(stringResource(R.string.brightness)) {
         Needs(Right.SHELL, access) { Brightness(light, effects, access.hasRoot || serviceRunning, model) }
         Part(stringResource(R.string.darker))

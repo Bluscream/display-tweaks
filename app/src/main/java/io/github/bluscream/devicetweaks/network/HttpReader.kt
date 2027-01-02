@@ -4,8 +4,16 @@ import java.net.Socket
 import java.net.SocketTimeoutException
 
 private val REQUEST_LINE = Regex("([A-Z]{1,20}) (/[!-~]*) HTTP/1\\.[01]")
-// More escapes than Java needs, because Android has another engine for patterns.
-private val HEADER_LINE = Regex("([!#\\$%\\&'*+.\\^_`|~0-9A-Za-z\\-]+):[ \t]*(.*?)[ \t]*")
+private const val NAME_SIGNS = "!#$%&'*+-.^_`|~"
+
+/** By hand, because a pattern with several open ends can take minutes for a line that someone made for it. */
+private fun headerOf(line: String): Pair<String, String>? {
+    val name = line.substringBefore(':', "")
+    val value = line.substringAfter(':').trim(' ', '\t')
+    val isValid = name.isNotEmpty() && name.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it in NAME_SIGNS } &&
+        value.none { it < ' ' && it != '\t' }
+    return if (isValid) name to value else null
+}
 
 /** Two of these could make this server and a proxy before it see different requests. */
 private val SINGLE = setOf("host", "origin", "authorization", "content-length", "content-type", "transfer-encoding")
@@ -30,8 +38,7 @@ class HttpReader(private val client: Socket, private val limits: HttpLimits) {
         val (method, target) = REQUEST_LINE.matchEntire(lines.first())?.destructured ?: throw HttpException(BAD_REQUEST, "This isn't a valid HTTP request.")
         val headers = mutableMapOf<String, String>()
         lines.drop(1).forEach { line ->
-            val (name, value) = HEADER_LINE.matchEntire(line)?.destructured?.takeIf { (_, value) -> value.none { it < ' ' && it != '\t' } }
-                ?: throw HttpException(BAD_REQUEST, "A header isn't valid.")
+            val (name, value) = headerOf(line) ?: throw HttpException(BAD_REQUEST, "A header isn't valid.")
             val key = name.lowercase()
             if (key in headers && key in SINGLE) throw HttpException(BAD_REQUEST, "$name was sent twice.")
             headers[key] = headers[key]?.let { "$it, $value" } ?: value

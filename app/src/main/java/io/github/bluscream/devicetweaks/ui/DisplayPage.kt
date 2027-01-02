@@ -89,7 +89,7 @@ fun DisplayTabs(
                 DisplayTab.SCREEN -> DisplayPage(state, effects, service, model, onOpenAccess)
                 DisplayTab.LIGHT -> LightPage(state, effects, service.running, model, onOpenAccess)
                 DisplayTab.NIGHT -> {
-                    AccessHint(state.access, onOpenAccess)
+                    AccessHint(state.access, usesRoot = true, onOpenAccess)
                     Needs(Right.SHELL, state.access) { NightSection(night, state.access, service.running, model) }
                 }
             }
@@ -105,7 +105,7 @@ private fun DisplayPage(
     model: MainViewModel,
     onOpenAccess: () -> Unit,
 ) {
-    AccessHint(state.access, onOpenAccess)
+    AccessHint(state.access, usesRoot = true, onOpenAccess)
     Section(stringResource(R.string.size)) {
         Needs(Right.SHELL, state.access) {
             val display = if (state.access.canRunCommands) state.display else displayWithoutShell(LocalContext.current)

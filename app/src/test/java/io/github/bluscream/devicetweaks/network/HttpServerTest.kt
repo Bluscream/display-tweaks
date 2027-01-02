@@ -98,6 +98,10 @@ class HttpServerTest {
         assertEquals("no Host at all", FORBIDDEN, status("GET / HTTP/1.1\r\n\r\n"))
     }
 
+    @Test(timeout = 5000)
+    fun `a line made to be slow is refused at once`() =
+        assertEquals(BAD_REQUEST, status("GET / HTTP/1.1\r\na:${" ".repeat(limits.headBytes - 100)}\nx\r\n\r\n"))
+
     @Test
     fun `what is too large is refused`() {
         assertEquals(HEADERS_TOO_LARGE, status("GET / HTTP/1.1\r\nX: ${"a".repeat(limits.headBytes)}\r\n\r\n"))

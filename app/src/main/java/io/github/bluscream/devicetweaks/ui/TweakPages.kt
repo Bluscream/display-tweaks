@@ -30,7 +30,7 @@ import io.github.bluscream.devicetweaks.tweaks.Tweak
 
 @Composable
 fun PrivacyPage(state: UiState, model: MainViewModel, onOpenAccess: () -> Unit) {
-    AccessHint(state.access, onOpenAccess)
+    AccessHint(state.access, onOpenAccess = onOpenAccess)
     Needs(Right.SHELL, state.access) { QuickBlocks(state, model) }
     Needs(Right.OWNER, state.access) {
         Section(stringResource(R.string.policies)) {
@@ -74,7 +74,7 @@ private fun BlockRow(label: Int, blocked: Boolean?, onChange: (Boolean) -> Unit)
 
 @Composable
 fun TweaksPage(state: UiState, model: MainViewModel, onOpenAccess: () -> Unit) {
-    AccessHint(state.access, onOpenAccess)
+    AccessHint(state.access, onOpenAccess = onOpenAccess)
     TWEAK_SECTIONS.forEach { (title, tweaks) ->
         Needs(Right.SHELL, state.access) {
             Section(stringResource(title)) {
