@@ -39,6 +39,8 @@ leaves.
 Android 17 asks for access to the local network. Without it, no connection arrives. While the device sleeps, answers can take long
 or fail.
 
+**How it works:** a small web server inside of the app answers, with a key that Android keeps where no app can read it.
+
 ## API
 
 Send the token with every request: `Authorization: Bearer TOKEN`.

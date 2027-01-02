@@ -16,6 +16,8 @@ Under **Settings → MQTT**, enter your broker. The device then appears in Home 
 - What Home Assistant's own app already shows starts disabled there if that app is installed.
 - **Remove from Home Assistant** deletes the device there. It appears once the connection is off.
 
+**How it works:** one message describes the device with all its controls, and then each control has an address for its state and one for orders.
+
 ## Windows from other devices
 
 Off by default, under **Settings → Automation → Windows from other devices**. It needs the overlay service, no root. Not on headsets.
@@ -50,3 +52,5 @@ am broadcast -n io.github.bluscream.devicetweaks/.dialog.DialogReceiver -a io.gi
   never are.
 - While the device sleeps, the `timeout` answer can come late.
 - In **Home Assistant**, use `command_broadcast_intent` and write free text as `{% raw %}name:{{ text | urlencode }}:String.urlencoded{% endraw %}`.
+
+**How it works:** the overlay service shows the window above every app and sends your answer as a web request.

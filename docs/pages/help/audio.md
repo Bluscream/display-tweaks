@@ -14,6 +14,18 @@ permalink: /audio/
 
 Loud sound can damage your hearing and small speakers. Start low, and don't use a boost with headphones for long.
 
+**How it works:** quieter lowers the main volume of Android's mixer, which normally stays at full, and louder puts an effect with a limiter on
+everything that plays:
+
+```java
+// Session 0 is everything that plays.
+DynamicsProcessing effect = new DynamicsProcessing(0);
+effect.setInputGainAllChannelsTo(6f); // decibels
+effect.setEnabled(true);
+```
+
 ## Sound
 
 Mono, the balance between left and right, and what happens when you plug in a charger. Needs Shizuku or root.
+
+**How it works:** settings such as `master_mono` and `master_balance`.

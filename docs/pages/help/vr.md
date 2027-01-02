@@ -22,19 +22,28 @@ the same settings when a game starts.
   If updates are blocked there already, the app keeps them blocked, because it couldn't block them again. A panic never allows
   updates; **Restore everything** does if this app blocked them and could do it again.
 
+**How it works:** Horizon OS listens to messages that Meta uses for its own tests, such as `com.oculus.vrpowermanager.prox_close`, which makes the
+headset think that it is worn.
+
 ## Picture
 
 Render resolution from 50 to 150 %, refresh rate and foveation, which draws the edges less sharply. Restart the game to be sure that it
 applies.
+
+**How it works:** properties such as `debug.oculus.textureWidth`, which games read when they start.
 
 ## Performance
 
 CPU and GPU level, no speed boost while charging, Meta's performance overlay and, with root, the CPU governor. A fixed level overrides part
 of the heat protection, and a low one makes games stutter.
 
+**How it works:** the properties `debug.oculus.cpuLevel` and `debug.oculus.gpuLevel`, and for the governor a file of the kernel.
+
 ## Recording
 
 Size, bitrate and frame rate of recordings.
+
+**How it works:** properties such as `debug.oculus.capture.bitrate`, in bits per second.
 
 ## Firmware
 
@@ -44,6 +53,8 @@ phone with a USB cable. It can go wrong, and it may undo blocked updates.
 ## Hidden settings
 
 Opens pages of the Quest's and Android's settings that Horizon OS hides.
+
+**How it works:** the pages are still in Horizon OS and only the way to them is missing, so the app opens them by their name.
 
 ## In the library
 

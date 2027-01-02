@@ -20,6 +20,9 @@ back to normal.
 - A touch lock that only opens with a key shows its button until that key has worked once.
 - Not covered: render resolution and refresh rate on a Quest, because they only affect the next game you start.
 
+**How it works:** a small script in the shell waits a few seconds longer than the question and then puts the old value back, unless **Keep** has
+deleted the file that it looks for; so it also works when the app crashes.
+
 ## Panic
 
 Turns everything off and sets brightness to 50 %. It starts when:
@@ -31,6 +34,9 @@ Turns everything off and sets brightness to 50 %. It starts when:
 
 Restarts and keys also lift privacy blocks. Broadcasts and intents only do that with the token, or if you allow it in
 Settings: otherwise any app could unblock the camera.
+
+**How it works:** the overlay service hears the keys before any other app, and restarts are counted in storage that Android can read before you
+unlock.
 
 ## Settings as a file
 
@@ -50,3 +56,5 @@ point isn't known yet are left out. The file also names your broker, trusted Wi-
 
 **Settings → Restore everything** puts back every setting that the app changed. Use it before you uninstall, because Android
 doesn't let apps clean up after themselves.
+
+**How it works:** before the first change of a setting, the app writes down its value, and here it writes that back.

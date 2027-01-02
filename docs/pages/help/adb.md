@@ -15,3 +15,12 @@ on any other Wi-Fi, or without Wi-Fi. It answers through root, else through Shiz
 - Requests wait while the device is locked. If the Wi-Fi changed in the meantime, they are rejected.
 - Computers you accepted earlier don't ask again, so they aren't blocked on other networks.
 - Without root and Shizuku, it needs the location permission and location switched on to recognise the Wi-Fi.
+
+**How it works:** a service reads the prompt and compares the Wi-Fi, and then a small program with the rights of Shizuku or root calls the same
+function as the button in the prompt:
+
+```java
+Object binder = Class.forName("android.os.ServiceManager").getMethod("getService", String.class).invoke(null, "adb");
+Object adb = Class.forName("android.debug.IAdbManager$Stub").getMethod("asInterface", IBinder.class).invoke(null, binder);
+Class.forName("android.debug.IAdbManager").getMethod("denyDebugging").invoke(adb);
+```

@@ -40,6 +40,8 @@ am broadcast -n io.github.bluscream.devicetweaks/.automation.CommandReceiver \
   -a io.github.bluscream.devicetweaks.action.NIGHT_MODE --ez on true --es token TOKEN
 ```
 
+**How it works:** a broadcast is a message between apps, so any app can send one, and the receiver compares the token before it does anything.
+
 ## Tasker and similar apps
 
 Device Tweaks is a plugin for Tasker, MacroDroid, Automate and other apps that support Locale plugins.

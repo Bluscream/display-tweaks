@@ -38,3 +38,6 @@ enter, and for the [access from the network](api.md) that you switch on. Nothing
 - **Root** isn't needed for anything that Shizuku can do.
 - **Dhizuku** makes an app the owner of the device. Setting that up needs a device without accounts, so read its guide first.
 - The **services** only run when you switch them on. Each does one job, so you can leave out what you don't use.
+
+**How it works:** Shizuku and root let the app run the same commands that a computer could run over adb, and Dhizuku lends it the rights of a device
+owner.
