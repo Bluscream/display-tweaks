@@ -49,7 +49,16 @@ class FakeDevice {
             show = { extra -> if (extra("key") != "k") throw WrongKeyException("wrong key") else events += "show ${extra("buttons")} ${extra("timeout")}" },
             close = { extra -> throw RefusedException("There is no window ${extra("id")}.") },
         ),
-        apps = { JSONArray().put(JSONObject().put("name", "Example")) },
+        apps = object : Apps {
+            override fun list() = JSONArray().put(JSONObject().put("name", "Example"))
+            override fun icons(names: List<String>) = JSONObject().apply { names.forEach { put(it, "data:") } }
+            override fun details(name: String) = if (name == "org.example") JSONObject().put("package", name) else null
+            override fun targets(name: String) = if (name == "org.example") JSONArray().put(JSONObject().put("link", name)) else null
+            override fun order(name: String, order: AppOrder): String? {
+                events += "$name $order"
+                return if (order == AppOrder.Firewall) "It failed." else null
+            }
+        },
         file = { "file $it".toByteArray() },
     )
 

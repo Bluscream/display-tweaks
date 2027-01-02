@@ -36,6 +36,9 @@ let updaters = new Map();
 let timer = 0;
 /** Counts orders, so that an answer from before one doesn't put a switch back. */
 let orders = 0;
+/** Count attempts to start and to open an app, so that a late answer to an older one is dropped. */
+let starts = 0;
+let openings = 0;
 
 class WrongToken extends Error {}
 
@@ -63,7 +66,7 @@ async function request(path, value) {
   const options = { headers };
   if (value !== undefined) {
     headers["Content-Type"] = "application/json";
-    Object.assign(options, { method: "POST", body: JSON.stringify({ value }) });
+    Object.assign(options, { method: "POST", body: JSON.stringify(path.startsWith("apps/") ? value : { value }) });
   }
   const response = await fetch(DATA + path, options);
   const answer = await response.json();
@@ -253,6 +256,7 @@ function draw() {
 }
 
 function open(page) {
+  openings++;
   current = page;
   history.replaceState(null, "", `#${page}`);
   for (const tab of byId("tabs").children) {
@@ -263,6 +267,8 @@ function open(page) {
   }
   draw();
   byId("apps").hidden = page !== "apps";
+  byId("app-page").hidden = true;
+  byId("cards").hidden = false;
   if (page === "apps" && !apps) loadApps();
   scrollTo(0, 0);
 }
@@ -307,6 +313,8 @@ async function refresh() {
 
 /** Asks for the token and forgets the one that was there. */
 function logIn(message = "") {
+  starts++;
+  openings++;
   sessionStorage.removeItem(TOKEN);
   localStorage.removeItem(TOKEN);
   showLogin(message);
@@ -316,6 +324,10 @@ function showLogin(message) {
   clearTimeout(timer);
   controls = [];
   apps = null;
+  shownApp = null;
+  icons.clear();
+  byId("app-cards").replaceChildren();
+  byId("app-page").hidden = true;
   byId("apps-rows").replaceChildren();
   byId("cards").replaceChildren();
   byId("app").hidden = true;
@@ -325,19 +337,24 @@ function showLogin(message) {
 }
 
 async function start() {
+  const mine = ++starts;
   try {
     const overview = await request("");
-    controls = (await request("controls")).controls;
+    const answer = await request("controls");
+    if (mine !== starts) return;
+    controls = answer.controls;
     pages = overview.pages;
     byId("device").textContent = `${overview.device.name} · ${overview.version}`;
     document.title = `${overview.device.name} · Device Tweaks`;
     byId("login").hidden = true;
     byId("app").hidden = false;
     drawTabs();
-    const wanted = location.hash.slice(1);
+    const [wanted, app] = location.hash.slice(1).split("/");
     open(pages.some((page) => page.id === wanted) ? wanted : pages[0].id);
+    if (wanted === "apps" && app) openApp(app);
     schedule();
   } catch (error) {
+    if (mine !== starts) return;
     if (error instanceof WrongToken) return logIn(error.message);
     // It may only be asleep or busy, which is no reason to forget the token.
     showLogin(`${error instanceof TypeError ? "The device doesn’t answer." : error.message} Trying again…`);
@@ -356,6 +373,11 @@ const COLUMNS = [
   ["targetSdk", "Target SDK", undefined, true], ["minSdk", "Min SDK", undefined, true], ["versionCode", "Version code", undefined, true], ["uid", "UID", undefined, true],
 ];
 let apps = null;
+let shownApp = null;
+/** Pictures by package. An empty text means that there is none. */
+const icons = new Map();
+let wantedIcons = new Set();
+let iconTimer = 0;
 let sorting = { key: "name", isDown: false };
 
 async function loadApps() {
@@ -367,6 +389,43 @@ async function loadApps() {
     if (error instanceof WrongToken) return logIn(error.message);
     byId("apps-count").textContent = error instanceof TypeError ? "The device doesn’t answer." : error.message;
   }
+}
+
+/** Only pictures of rows that come into view are fetched, many at once. */
+const sight = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) continue;
+    sight.unobserve(target);
+    wantedIcons.add(target.dataset.package);
+  }
+  clearTimeout(iconTimer);
+  iconTimer = setTimeout(fetchIcons, 100);
+}, { rootMargin: "300px" });
+
+async function fetchIcons() {
+  const names = [...wantedIcons].slice(0, 60);
+  if (!names.length) return;
+  names.forEach((name) => wantedIcons.delete(name));
+  try {
+    const answer = (await request("apps/icons", { packages: names })).icons;
+    for (const name of names) icons.set(name, answer[name] ?? "");
+    for (const image of document.querySelectorAll("#apps img[data-package]")) {
+      if (icons.get(image.dataset.package)) image.src = icons.get(image.dataset.package);
+    }
+  } catch {
+    // The list also works without them, and the next row that comes into view tries all of them again.
+    names.forEach((name) => wantedIcons.add(name));
+    return;
+  }
+  if (wantedIcons.size) fetchIcons();
+}
+
+function iconOf(name) {
+  const image = make("img", { alt: "" });
+  image.dataset.package = name;
+  if (icons.get(name)) image.src = icons.get(name);
+  else if (!icons.has(name)) sight.observe(image);
+  return image;
 }
 
 /** What the search leaves, in the chosen order. The export takes the same. */
@@ -381,7 +440,7 @@ function wantedApps() {
 function drawApps() {
   const shown = wantedApps();
   byId("apps-count").textContent = `${shown.length} of ${apps.length} apps`;
-  byId("apps-head").replaceChildren(...COLUMNS.map(([key, title]) => {
+  byId("apps-head").replaceChildren(make("th"), ...COLUMNS.map(([key, title]) => {
     const isSorted = sorting.key === key;
     const button = make("button", { type: "button", textContent: title + (isSorted ? (sorting.isDown ? " ▼" : " ▲") : "") });
     button.addEventListener("click", () => {
@@ -392,8 +451,136 @@ function drawApps() {
     if (isSorted) head.setAttribute("aria-sort", sorting.isDown ? "descending" : "ascending");
     return head;
   }));
-  byId("apps-rows").replaceChildren(...shown.map((app) => make("tr", { className: app.frozen ? "frozen" : "" },
-    ...COLUMNS.map(([key, , text, isNumber]) => make("td", { className: isNumber ? "number" : "", textContent: text ? text(app[key]) : app[key] ?? "" })))));
+  byId("apps-rows").replaceChildren(...shown.map((app) => {
+    const row = make("tr", { className: app.frozen ? "frozen" : "" }, make("td", { className: "icon" }, iconOf(app.package)),
+      ...COLUMNS.map(([key, , text, isNumber]) => {
+        const shownText = text ? text(app[key]) : app[key] ?? "";
+        // A button, so that the keyboard gets there too.
+        return key === "name" ? make("td", {}, make("button", { type: "button", textContent: shownText })) : make("td", { className: isNumber ? "number" : "", textContent: shownText });
+      }));
+    row.addEventListener("click", () => openApp(app.package));
+    return row;
+  }));
+}
+
+async function openApp(name) {
+  const mine = ++openings;
+  const path = `apps/${encodeURIComponent(name)}`;
+  try {
+    const [app, { targets }] = await Promise.all([request(path), request(`${path}/targets`)]);
+    if (!icons.has(name)) icons.set(name, (await request("apps/icons", { packages: [name] })).icons[name] ?? "");
+    if (mine !== openings) return;
+    shownApp = { app, targets };
+    // The search for the app before.
+    byId("app-cards").replaceChildren();
+    history.replaceState(null, "", `#apps/${name}`);
+    drawApp();
+    scrollTo(0, 0);
+  } catch (error) {
+    if (error instanceof WrongToken) return logIn(error.message);
+    if (mine !== openings) return;
+    say(error instanceof TypeError ? "The device doesn’t answer." : error.message);
+  }
+}
+
+/** Sends an order for the open app. It answers with the details as they are then. */
+async function orderApp(order, done) {
+  // Another app may be open by the time the answer comes.
+  const shown = shownApp;
+  try {
+    const app = await request(`apps/${shown.app.package}`, order);
+    shown.app = app;
+    const index = (apps ?? []).findIndex((each) => each.package === app.package);
+    if (index >= 0) apps[index] = app;
+    if (apps && !byId("apps").hidden) drawApps();
+    if (done) say(done);
+  } catch (error) {
+    if (error instanceof WrongToken) return logIn(error.message);
+    say(error instanceof TypeError ? "The device doesn’t answer." : error.message);
+  }
+  if (shownApp === shown && !byId("app-page").hidden) drawApp();
+}
+
+function freezeApp(app) {
+  const isRisky = !app.frozen && app.kind !== "user";
+  if (isRisky && !confirm(`Freeze ${app.name}? It came with the device. Other apps or the device itself may stop working without it. If the device no longer starts properly, only a computer with adb can undo it.`)) return;
+  orderApp({ action: "freeze", value: !app.frozen });
+}
+
+/** A switch that only appears where the device has it. */
+function appSwitch(title, value, action) {
+  if (value === null || value === undefined) return null;
+  const input = make("input", { type: "checkbox", checked: value });
+  input.setAttribute("role", "switch");
+  input.addEventListener("change", () => orderApp({ action, value: input.checked }));
+  return make("label", { className: "switch" }, make("span", { textContent: title }), input);
+}
+
+function appChoice(title, values, chosen, action, text) {
+  const chips = [null, ...values].map((value) => {
+    const chip = make("button", { type: "button", className: "chip", textContent: value === null ? "Game decides" : text(value) });
+    chip.setAttribute("aria-pressed", String(value === chosen));
+    chip.addEventListener("click", () => orderApp({ action, value }));
+    return chip;
+  });
+  return [make("div", { textContent: title }), make("div", { className: "row" }, ...chips)];
+}
+
+function act(title, className, action) {
+  const button = make("button", { type: "button", className, textContent: title });
+  button.addEventListener("click", action);
+  return button;
+}
+
+const card = (title, ...content) => make("section", { className: "card" }, make("h2", { textContent: title }), ...content.filter(Boolean));
+
+function targetRow(target, app) {
+  const isOn = app.onButton.includes(target.link);
+  const onButton = app.hasButton && act("On the button", "chip", () => orderApp({ action: "button", link: target.link, value: !isOn }));
+  if (onButton) onButton.setAttribute("aria-pressed", String(isOn));
+  return make("div", { className: "target" },
+    make("div", {}, make("div", { textContent: target.label }), make("div", { className: "small", textContent: target.detail })),
+    act("Launch", "filled", () => orderApp({ action: "launch", link: target.link }, `Opened on the device: ${target.label}`)),
+    ...[app.hasShortcut && act("Shortcut", "outlined", () => orderApp({ action: "shortcut", link: target.link }, "The device asks where to put it.")), onButton].filter(Boolean));
+}
+
+function drawApp() {
+  const { app, targets } = shownApp;
+  byId("apps").hidden = true;
+  byId("cards").hidden = true;
+  byId("app-page").hidden = false;
+  byId("app-name").textContent = app.name;
+  byId("app-package").textContent = app.package;
+  byId("app-icon").hidden = !icons.get(app.package);
+  if (icons.get(app.package)) byId("app-icon").src = icons.get(app.package);
+  const search = make("input", { id: "target-search", type: "search", placeholder: "Search", value: byId("target-search")?.value ?? "" });
+  search.setAttribute("aria-label", "Search what it can open");
+  const list = make("div");
+  const drawTargets = () => list.replaceChildren(...targets.filter(({ label, detail }) => `${label} ${detail}`.toLowerCase().includes(search.value.trim().toLowerCase())).map((target) => targetRow(target, app)));
+  search.addEventListener("input", drawTargets);
+  drawTargets();
+  const facts = COLUMNS.filter(([key]) => !["name", "package"].includes(key)).flatMap(([key, title, text]) => {
+    const shown = text ? text(app[key]) : app[key] ?? "";
+    return shown === "" ? [] : [make("dt", { textContent: title }), make("dd", { textContent: shown })];
+  });
+  const settings = [appSwitch("May pause other sound", app.mayPauseOthers, "pauseOthers"), appSwitch("Mute this app", app.muted, "mute"),
+    appSwitch("Show its notifications in the headset", app.notifications, "notifications"),
+    ...(app.game ? [...appChoice("Render resolution", app.scales, app.game.scale, "scale", (value) => `${Math.round(value * 100)}%`),
+      ...appChoice("Frames per second, at most", app.frameRates, app.game.fps, "fps", String)] : [])].filter(Boolean);
+  const actions = [app.canFreeze && act(app.frozen ? "Unfreeze" : "Freeze", "filled", () => freezeApp(app)),
+    app.hasFirewall && act("Open Shizuku’s firewall", "outlined", () => orderApp({ action: "firewall" }, "Opened on the device."))].filter(Boolean);
+  byId("app-cards").replaceChildren(...[
+    actions.length && card("Actions", make("div", { className: "row" }, ...actions)),
+    settings.length && card("Settings for this app", ...settings),
+    card("Open on the device", targets.length > 12 && search, list),
+    card("About", make("dl", {}, ...facts)),
+  ].filter(Boolean));
+}
+
+function closeApp() {
+  shownApp = null;
+  open("apps");
+  if (apps) drawApps();
 }
 
 /** A cell that starts like a formula would be run by a spreadsheet, and apps choose their own names. */
@@ -411,6 +598,7 @@ function save(type, ending, text) {
 
 byId("apps-search").addEventListener("input", () => { if (apps) drawApps(); });
 byId("apps-reload").addEventListener("click", loadApps);
+byId("app-back").addEventListener("click", closeApp);
 byId("apps-json").addEventListener("click", () => { if (apps) save("application/json", "json", JSON.stringify(wantedApps(), null, 2)); });
 byId("apps-csv").addEventListener("click", () => {
   if (!apps) return;
@@ -441,6 +629,8 @@ drawTheme();
 byId("login").addEventListener("submit", (event) => {
   event.preventDefault();
   clearTimeout(timer);
+  sessionStorage.removeItem(TOKEN);
+  localStorage.removeItem(TOKEN);
   (byId("remember").checked ? localStorage : sessionStorage).setItem(TOKEN, byId("token").value.trim());
   byId("token").value = "";
   start();

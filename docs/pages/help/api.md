@@ -20,7 +20,7 @@ is for apps on the same device.
 The dashboard forgets the token when you close its tab, unless you switch on **Remember in this browser**. Only do that in a browser that nobody
 else uses. **Forget token** ends it.
 
-On **Apps**, the dashboard has a table of everything that is installed. Tap a heading to sort. The export as JSON or CSV has what the search
+On **Apps**, the dashboard has a table of everything that is installed. Tap an app to launch it or a page of it, freeze it, mute it and more, as in the app. Tap a heading to sort. The export as JSON or CSV has what the search
 leaves.
 
 ## Security
@@ -55,6 +55,10 @@ Send the token with every request: `Authorization: Bearer TOKEN`.
 | `GET /api/v1/controls/ID` | One control |
 | `POST /api/v1/controls/ID` | Changes it, with `{"value": ...}`, and returns it as it is then |
 | `GET /api/v1/apps` | The installed apps with version, size and dates |
+| `GET /api/v1/apps/PACKAGE` | One app, with what can be changed |
+| `GET /api/v1/apps/PACKAGE/targets` | What can be opened in it: the app, its shortcuts and its pages, each with a `link` |
+| `POST /api/v1/apps/PACKAGE` | Does something with it, see below |
+| `POST /api/v1/apps/icons` | Small icons for up to 60 apps, with `{"packages": [...]}` |
 | `POST /api/v1/dialog` | Shows a [window](home-assistant.md) |
 | `POST /api/v1/dialog/close` | Closes it again |
 
@@ -73,6 +77,9 @@ curl -k -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" \
 | `select` | One of `options` |
 | `button` | `"press"`, or nothing |
 | `lamp` | `true`, `false` or `{"state":"ON","brightness":255,"color":{"r":255,"g":0,"b":0}}` |
+
+For an app, send `{"action": "freeze", "value": true}`. The actions are `freeze`, `mute`, `pauseOthers`, `notifications` (only on a Quest), `scale`, `fps`,
+`button` with `link` and `value`, `launch` and `shortcut` with `link`, and `firewall`. Opening something needs the overlay service.
 
 - A control with `"available": false` can't be read now, mostly because Shizuku, root or Dhizuku is missing. `value` is also `null` for a
   setting that has a value without a name here.

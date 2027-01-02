@@ -40,7 +40,16 @@
         <button id="apps-csv" class="outlined" type="button">Export CSV</button>
       </div>
       <p id="apps-count" class="small" role="status"></p>
+      <p class="small">Tap an app for its details.</p>
       <div id="apps-scroll" tabindex="0"><table><thead><tr id="apps-head"></tr></thead><tbody id="apps-rows"></tbody></table></div>
+    </section>
+    <section id="app-page" hidden>
+      <div class="row head">
+        <button id="app-back" class="outlined" type="button">All apps</button>
+        <img id="app-icon" alt="" width="48" height="48">
+        <div><h2 id="app-name"></h2><div id="app-package" class="small"></div></div>
+      </div>
+      <div id="app-cards"></div>
     </section>
   </main>
 </div>

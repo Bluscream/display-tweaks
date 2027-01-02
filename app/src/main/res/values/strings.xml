@@ -523,4 +523,8 @@
     <string name="network_plain">Anyone on the way can read along, the token too. Only use this over a VPN such as Tailscale, for programs that refuse the certificate.</string>
     <string name="network_fingerprint">SHA-256 fingerprint of the certificate, to compare when a browser warns you:</string>
     <string name="help_about">Help: %1$s</string>
+    <string name="app_launch">Launch</string>
+    <string name="shortcut_refused">The home screen didn’t take the shortcut.</string>
+    <string name="remote_still_frozen">%1$s is still frozen, so it can’t open. The device shows why.</string>
+    <string name="remote_open_needs_service">Switch on the overlay service in the app first. Without it, Android doesn’t let apps open anything from the background.</string>
 </resources>

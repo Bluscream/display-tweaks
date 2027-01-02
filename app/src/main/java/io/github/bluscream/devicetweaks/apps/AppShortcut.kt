@@ -34,10 +34,9 @@ private const val ICON_PIXELS = 192
 object AppShortcut {
     fun isSupported(context: Context) = ShortcutManagerCompat.isRequestPinShortcutSupported(context)
 
-    /** The home screen asks the user where to put it. */
-    fun create(context: Context, app: InstalledApp, target: AppTarget) {
-        shortcut(context, app, target)?.let { ShortcutManagerCompat.requestPinShortcut(context, it, null) }
-    }
+    /** The home screen asks the user where to put it. Returns false when it doesn't, or when the app no longer offers [target]. */
+    fun create(context: Context, app: InstalledApp, target: AppTarget): Boolean =
+        shortcut(context, app, target)?.let { ShortcutManagerCompat.requestPinShortcut(context, it, null) } == true
 
     /** Shows in the icons on the home screen what is frozen now: for [only] one app, or for all, which others may have changed. */
     fun update(context: Context, only: String? = null) {

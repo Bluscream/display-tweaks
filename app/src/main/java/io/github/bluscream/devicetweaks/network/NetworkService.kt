@@ -14,8 +14,6 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import io.github.bluscream.devicetweaks.R
-import io.github.bluscream.devicetweaks.apps.InstalledApps
-import io.github.bluscream.devicetweaks.apps.appTable
 import io.github.bluscream.devicetweaks.automation.AutomationStore
 import io.github.bluscream.devicetweaks.dialog.closeWindow
 import io.github.bluscream.devicetweaks.dialog.showWindow
@@ -45,7 +43,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import org.json.JSONArray
 
 enum class NetworkStatus { OFF, RUNNING, FAILED }
 
@@ -55,7 +52,6 @@ data class NetworkState(val status: NetworkStatus = NetworkStatus.OFF, val error
 class NetworkService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val starting = Mutex()
-    private val appsLock = Any()
 
     @Volatile
     private var server: HttpServer? = null
@@ -113,6 +109,7 @@ class NetworkService : Service() {
         built?.takeIf { it.first == hasRoot }?.second ?: site().also { built = hasRoot to it }
     }
 
+    private val apps by lazy { RemoteApps(this) { mutableChanged.tryEmit(Unit) } }
     private val gate by lazy { TokenGate({ AutomationStore.of(this).settings.value.token }, SystemClock::elapsedRealtime) }
 
     private fun site(): Site {
@@ -135,18 +132,9 @@ class NetworkService : Service() {
             gate = gate,
             desk = desk,
             windows = Windows({ showWindow(context, it) }, { closeWindow(context, it) }),
-            apps = ::appList,
+            apps = apps,
             file = { name -> assets.open("dashboard/$name").use { it.readBytes() } },
         )
-    }
-
-    private var lastApps: Pair<Long, JSONArray>? = null
-
-    /** Reading hundreds of apps takes seconds, so requests that come together share one answer. */
-    private fun appList(): JSONArray = synchronized(appsLock) {
-        val now = SystemClock.elapsedRealtime()
-        lastApps?.takeIf { now - it.first < APPS_MILLIS }?.second
-            ?: InstalledApps(this).run { appTable(list(), ::info) }.also { lastApps = SystemClock.elapsedRealtime() to it }
     }
 
     private fun log(text: String, cause: Throwable?) {
@@ -174,7 +162,6 @@ class NetworkService : Service() {
     companion object {
         private const val TAG = "NetworkService"
         private const val CHANNEL = "network"
-        private const val APPS_MILLIS = 5000L
         private val ROOT_ONLY = setOf("contrast", "boost")
         private const val NOTIFICATION = 4
 

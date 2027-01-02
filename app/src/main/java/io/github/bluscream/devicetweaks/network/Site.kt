@@ -34,8 +34,7 @@ class Site(
     private val gate: TokenGate,
     private val desk: ControlDesk<*>,
     private val windows: Windows,
-    /** The installed apps, read anew for every request. */
-    private val apps: () -> JSONArray,
+    private val apps: Apps,
     private val file: (String) -> ByteArray,
 ) {
     private val mcp = McpEndpoint(desk)
@@ -59,7 +58,9 @@ class Site(
     private fun api(request: HttpRequest, path: String, hasWindows: Boolean): HttpResponse = when {
         path.isEmpty() -> if (request.method == GET) json(overview()) else wrongMethod(GET)
         path == CONTROLS -> if (request.method == GET) json(JSONObject().put(CONTROLS, desk.read())) else wrongMethod(GET)
-        path == APPS -> if (request.method == GET) json(JSONObject().put(APPS, apps())) else wrongMethod(GET)
+        path == APPS -> if (request.method == GET) json(JSONObject().put(APPS, apps.list())) else wrongMethod(GET)
+        path == "$APPS/icons" -> if (request.method == POST) icons(request) else wrongMethod(POST)
+        path.startsWith("$APPS/") -> app(request, path.removePrefix("$APPS/"))
         path.startsWith("$CONTROLS/") -> control(request, path.removePrefix("$CONTROLS/"))
         hasWindows && path == "dialog" -> window(request, windows.show)
         hasWindows && path == "dialog/close" -> window(request, windows.close)
@@ -84,6 +85,23 @@ class Site(
             Outcome.Unknown -> unknownControl()
         }
         else -> wrongMethod(GET, POST)
+    }
+
+    private fun icons(request: HttpRequest): HttpResponse {
+        val names = request.json().optJSONArray("packages") ?: throw HttpException(BAD_REQUEST, "Send a list of packages.")
+        if (names.length() > MOST_ICONS) throw HttpException(BAD_REQUEST, "Ask for at most $MOST_ICONS at once.")
+        return json(JSONObject().put("icons", apps.icons(List(names.length()) { names.optString(it) })))
+    }
+
+    private fun app(request: HttpRequest, path: String): HttpResponse {
+        val name = path.removeSuffix("/$TARGETS")
+        fun unknown() = error(NOT_FOUND, "There is no app with this name.")
+        return when {
+            path != name -> if (request.method == GET) apps.targets(name)?.let { json(JSONObject().put(TARGETS, it)) } ?: unknown() else wrongMethod(GET)
+            request.method == GET -> apps.details(name)?.let(::json) ?: unknown()
+            request.method == POST -> apps.order(name, AppOrder.of(request.json()))?.let { error(FAILED, it) } ?: apps.details(name)?.let(::json) ?: unknown()
+            else -> wrongMethod(GET, POST)
+        }
     }
 
     private fun unknownControl() = error(NOT_FOUND, "There is no control with this id.")
@@ -111,5 +129,7 @@ class Site(
     private companion object {
         const val GET = "GET"
         const val POST = "POST"
+        const val TARGETS = "targets"
+        const val MOST_ICONS = 60
     }
 }

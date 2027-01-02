@@ -7,6 +7,7 @@ permalink: /apps/
 
 ## Freezing and shortcuts
 
+- **Launch** opens the app, one of its shortcuts or a single page of it, also while it is frozen.
 - A **frozen** app can't run and vanishes from the home screen. Freezing needs Shizuku, root or Dhizuku.
 - Its **shortcut** unfreezes it, opens it, and freezes it again when the screen turns off.
 - Be careful with apps that came with the device: others may stop working without them. If the device no longer starts properly, only a

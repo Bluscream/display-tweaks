@@ -64,6 +64,8 @@ import io.github.bluscream.devicetweaks.apps.AppInfo
 import io.github.bluscream.devicetweaks.apps.AppKind
 import io.github.bluscream.devicetweaks.apps.AppShortcut
 import io.github.bluscream.devicetweaks.apps.AppState
+import io.github.bluscream.devicetweaks.apps.GAME_FRAME_RATES
+import io.github.bluscream.devicetweaks.apps.GAME_SCALES
 import io.github.bluscream.devicetweaks.apps.GameLimits
 import io.github.bluscream.devicetweaks.apps.InstalledApp
 import io.github.bluscream.devicetweaks.apps.InstalledApps
@@ -73,8 +75,6 @@ import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val SCALES = listOf(null, "0.9", "0.8", "0.7", "0.6", "0.5")
-private val FRAME_RATES = listOf(null, 30, 45, 60, 90, 120)
 private val LIST_WIDTH = 720.dp
 
 /** Scrolls by itself, because only the visible part of several hundred apps may be loaded. [apps] is null while loading. */
@@ -195,7 +195,7 @@ fun AppDetails(state: AppState, access: AccessState, model: MainViewModel, onOpe
 }
 
 /** What the list of targets is open for. */
-private enum class Picking { SHORTCUT, BUTTON }
+private enum class Picking { LAUNCH, SHORTCUT, BUTTON }
 
 @Composable
 private fun AppButtons(state: AppState, access: AccessState, model: MainViewModel) {
@@ -208,6 +208,7 @@ private fun AppButtons(state: AppState, access: AccessState, model: MainViewMode
     // The shortcut works either way; the permission only shows what is thawed at the moment.
     val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { picking = Picking.SHORTCUT }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        Button(onClick = { picking = Picking.LAUNCH }) { Text(stringResource(R.string.app_launch)) }
         if (state.info?.mayFreeze == true && (access.couldHave(Right.SHELL) || access.couldHave(Right.OWNER))) {
             Button(
                 onClick = { if (app.frozen || app.kind == AppKind.USER) model.freeze(app.packageName, !app.frozen) else asking = true },
@@ -241,6 +242,10 @@ private fun AppButtons(state: AppState, access: AccessState, model: MainViewMode
         HelpPill(HelpTopic.FREEZING, app.label)
     }
     when (picking) {
+        Picking.LAUNCH -> TargetDialog(app, chosen = null, onPick = {
+            picking = null
+            model.launch(it)
+        }, onClose = { picking = null })
         Picking.SHORTCUT -> TargetDialog(app, chosen = null, onPick = {
             picking = null
             model.createShortcut(app, it.target)
@@ -288,9 +293,9 @@ private fun AppControls(state: AppState, model: MainViewModel) {
     state.muted?.let { muted -> SwitchRow(stringResource(R.string.app_mute), muted) { on -> model.changeApp { mute(name, on) } } }
     state.game?.let { limits ->
         fun set(wanted: GameLimits) = model.changeApp { limitGame(name, wanted) }
-        val scales = SCALES.associateWith { it?.let { scale -> "${(scale.toFloat() * 100).toInt()}%" } }
+        val scales = GAME_SCALES.associateWith { it?.let { scale -> "${(scale.toFloat() * 100).toInt()}%" } }
         Chips(R.string.app_scale, scales, limits.scale) { set(limits.copy(scale = it)) }
-        Chips(R.string.app_fps, FRAME_RATES.associateWith { it?.toString() }, limits.fps) { set(limits.copy(fps = it)) }
+        Chips(R.string.app_fps, GAME_FRAME_RATES.associateWith { it?.toString() }, limits.fps) { set(limits.copy(fps = it)) }
     }
     // Null on everything that isn't a Quest.
     state.notifications?.let { shown ->

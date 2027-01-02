@@ -192,9 +192,9 @@ private fun close(what: java.io.Closeable) = try {
     // It is gone either way.
 }
 
-/** On every answer. Nothing may be stored, framed, guessed at or loaded from elsewhere. */
+/** On every answer. Pictures may be written into the page, for the icons of apps. Nothing may be stored, framed, guessed at or loaded from elsewhere. */
 private val SAFETY_HEADERS = mapOf(
-    "Content-Security-Policy" to "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; " +
+    "Content-Security-Policy" to "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; " +
         "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     "X-Content-Type-Options" to "nosniff",
     "X-Frame-Options" to "DENY",

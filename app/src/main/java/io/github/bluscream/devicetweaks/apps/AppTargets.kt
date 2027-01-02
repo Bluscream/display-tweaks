@@ -23,15 +23,16 @@ class AppTargets(private val context: Context) {
     private val packages = context.packageManager
     private val app = InstalledApps(context)
 
-    /** The app itself first, then its shortcuts, then its pages by name. */
-    fun of(packageName: String): List<OfferedTarget> {
+    /** The app itself first, then its shortcuts, then its pages by name. Large apps have hundreds, so [withIcons] is only for showing them. */
+    fun of(packageName: String, withIcons: Boolean = true): List<OfferedTarget> {
         val info = info(packageName) ?: return emptyList()
         val name = info.applicationInfo?.loadLabel(packages)?.toString() ?: packageName
-        val main = OfferedTarget(AppTarget.Main, name, packageName, app.icon(packageName))
+        val main = OfferedTarget(AppTarget.Main, name, packageName, if (withIcons) app.icon(packageName) else null)
         val pages = info.activities.orEmpty().filter { it.exported && it.permission == null && it.enabled }.map {
-            OfferedTarget(AppTarget.Page(it.name), it.loadLabel(packages).toString(), it.name.removePrefix(packageName), it.loadIcon(packages))
+            val icon = if (withIcons) it.loadIcon(packages) else null
+            OfferedTarget(AppTarget.Page(it.name), it.loadLabel(packages).toString(), it.name.removePrefix(packageName), icon)
         }
-        return listOf(main) + shortcuts(info).map { it.first } + pages.sortedWith(compareBy({ it.label.lowercase() }, { it.detail }))
+        return listOf(main) + shortcuts(info, withIcons).map { it.first } + pages.sortedWith(compareBy({ it.label.lowercase() }, { it.detail }))
     }
 
     /** The app's wizards for shortcuts, which ask what exactly to open. */
@@ -48,7 +49,7 @@ class AppTargets(private val context: Context) {
     fun intent(link: AppLink): Intent? = when (val target = link.target) {
         AppTarget.Main -> packages.getLaunchIntentForPackage(link.app)
         is AppTarget.Page -> Intent(Intent.ACTION_MAIN).setComponent(ComponentName(link.app, target.name))
-        is AppTarget.Shortcut -> info(link.app)?.let(::shortcuts)?.firstOrNull { it.first.target == target }?.second?.let(::safe)
+        is AppTarget.Shortcut -> info(link.app)?.let { shortcuts(it, withIcons = false) }?.firstOrNull { it.first.target == target }?.second?.let(::safe)
         is AppTarget.Made -> try {
             safe(Intent.parseUri(target.uri, Intent.URI_INTENT_SCHEME))
         } catch (e: URISyntaxException) {
@@ -86,10 +87,10 @@ class AppTargets(private val context: Context) {
     }
 
     /** Whatever is wrong with the files of another app, it only costs its shortcuts. */
-    private fun shortcuts(info: PackageInfo): List<Pair<OfferedTarget, Intent>> = try {
+    private fun shortcuts(info: PackageInfo, withIcons: Boolean): List<Pair<OfferedTarget, Intent>> = try {
         val resources = info.applicationInfo?.let(packages::getResourcesForApplication)
         val files = info.activities.orEmpty().mapNotNull { it.metaData?.getInt(META, 0)?.takeIf { id -> id != 0 } }.distinct()
-        if (resources == null) emptyList() else files.flatMap { read(resources, it, info.packageName) }.distinctBy { it.first.target }
+        if (resources == null) emptyList() else files.flatMap { read(resources, it, info.packageName, withIcons) }.distinctBy { it.first.target }
     } catch (e: PackageManager.NameNotFoundException) {
         unreadable(info, e)
     } catch (e: XmlPullParserException) {
@@ -105,7 +106,9 @@ class AppTargets(private val context: Context) {
         return emptyList()
     }
 
-    private fun read(resources: Resources, file: Int, packageName: String): List<Pair<OfferedTarget, Intent>> = resources.getXml(file).use { xml ->
+    private fun read(
+        resources: Resources, file: Int, packageName: String, withIcons: Boolean,
+    ): List<Pair<OfferedTarget, Intent>> = resources.getXml(file).use { xml ->
         val found = mutableListOf<Pair<OfferedTarget, Intent>>()
         var offered: OfferedTarget? = null
         var intent: Intent? = null
@@ -122,7 +125,8 @@ class AppTargets(private val context: Context) {
                 fun resource(name: String) = xml.getAttributeResourceValue(ANDROID, name, 0).takeIf { it != 0 }
                 val id = xml.getAttributeValue(ANDROID, "shortcutId").orEmpty()
                 val label = (resource("shortcutShortLabel") ?: resource("shortcutLongLabel"))?.let(resources::getString).orEmpty()
-                offered = OfferedTarget(AppTarget.Shortcut(id), label, id, resource("icon")?.let { drawable(resources, it) }).takeIf { id.isNotEmpty() }
+                val icon = if (withIcons) resource("icon")?.let { drawable(resources, it) } else null
+                offered = OfferedTarget(AppTarget.Shortcut(id), label, id, icon).takeIf { id.isNotEmpty() }
             }
             // The last one is the page itself; the ones before only lie below it.
             if (xml.name == "intent" && offered != null) {

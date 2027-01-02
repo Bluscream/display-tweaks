@@ -182,4 +182,29 @@ class SiteTest {
             assertEquals(405, device.ask("POST", path, "{}").status)
         }
     }
+
+    @Test
+    fun `an app has details and targets, and takes orders`() {
+        listOf("/api/v1/apps/org.example", "/dashboard/data/apps/org.example").forEach { path ->
+            assertEquals(UNAUTHORIZED, status("GET", path, token = null))
+            assertEquals(UNAUTHORIZED, status("POST", path, """{"action":"launch","link":"org.example"}""", token = null))
+            assertEquals("org.example", device.ask("GET", path).content.getString("package"))
+            assertEquals(1, device.ask("GET", "$path/targets").content.getJSONArray("targets").length())
+            assertEquals(METHOD_NOT_ALLOWED, status("POST", "$path/targets", "{}"))
+        }
+        assertEquals(emptyList<String>(), device.events)
+        assertEquals(OK, status("POST", "/api/v1/apps/org.example", """{"action":"freeze","value":true}"""))
+        assertEquals(listOf("org.example Freeze(on=true)"), device.events)
+        assertEquals(FAILED, status("POST", "/api/v1/apps/org.example", """{"action":"firewall"}"""))
+        assertEquals(NOT_FOUND, status("GET", "/api/v1/apps/org.other"))
+        assertEquals(NOT_FOUND, status("GET", "/api/v1/apps/org.other/targets"))
+    }
+
+    @Test
+    fun `icons come in parcels of limited size`() {
+        fun ask(count: Int) = device.ask("POST", "/dashboard/data/apps/icons", """{"packages":[${List(count) { "\"p$it\"" }.joinToString()}]}""")
+        assertEquals(60, ask(60).content.getJSONObject("icons").length())
+        assertEquals(BAD_REQUEST, ask(61).status)
+        assertEquals(BAD_REQUEST, status("POST", "/dashboard/data/apps/icons", "{}"))
+    }
 }

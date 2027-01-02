@@ -11,6 +11,10 @@ import io.github.bluscream.devicetweaks.vr.Headset
 /** Null means that the game decides. [scale] is the part of the resolution that is rendered, such as "0.7". */
 data class GameLimits(val scale: String? = null, val fps: Int? = null)
 
+/** What can be chosen for [GameLimits]. Null leaves it to the game. */
+val GAME_SCALES = listOf(null, "0.9", "0.8", "0.7", "0.6", "0.5")
+val GAME_FRAME_RATES = listOf(null, 30, 45, 60, 90, 120)
+
 /** What is known and set for one [app]. A part is null until it is read, and where this device or app doesn't have it. */
 data class AppState(
     val app: InstalledApp,

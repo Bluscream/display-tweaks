@@ -22,6 +22,7 @@ import io.github.bluscream.devicetweaks.apps.AppTweaks
 import io.github.bluscream.devicetweaks.apps.FirewallGuide
 import io.github.bluscream.devicetweaks.apps.InstalledApp
 import io.github.bluscream.devicetweaks.apps.InstalledApps
+import io.github.bluscream.devicetweaks.apps.OpenAppActivity
 import io.github.bluscream.devicetweaks.audio.AudioRange
 import io.github.bluscream.devicetweaks.audio.VERY_QUIET
 import io.github.bluscream.devicetweaks.automation.AutomationSettings
@@ -321,7 +322,11 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         app.startActivity(Intent(firewall).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
     }
 
-    fun createShortcut(chosen: InstalledApp, target: AppTarget) = run { AppShortcut.create(app, chosen, target) }
+    fun launch(link: AppLink) = app.startActivity(OpenAppActivity.intent(app, link).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    fun createShortcut(chosen: InstalledApp, target: AppTarget) = run {
+        if (!AppShortcut.create(app, chosen, target)) show(app.getString(R.string.shortcut_refused))
+    }
 
     fun putOnButton(link: AppLink, on: Boolean) = run { appButton.set(link, on)?.let(::show) }
 
