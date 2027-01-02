@@ -39,6 +39,8 @@ let orders = 0;
 
 class WrongToken extends Error {}
 
+const readToken = () => sessionStorage.getItem(TOKEN) ?? localStorage.getItem(TOKEN);
+
 /** A new element. Everything from the device goes in as text, never as HTML. */
 function make(tag, properties = {}, ...children) {
   const element = Object.assign(document.createElement(tag), properties);
@@ -57,7 +59,7 @@ function icon(name) {
 }
 
 async function request(path, value) {
-  const headers = { Authorization: `Bearer ${sessionStorage.getItem(TOKEN)}` };
+  const headers = { Authorization: `Bearer ${readToken()}` };
   const options = { headers };
   if (value !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -65,7 +67,7 @@ async function request(path, value) {
   }
   const response = await fetch(DATA + path, options);
   const answer = await response.json();
-  if (response.status === 401 || response.status === 429) throw new WrongToken(answer.error);
+  if (response.status === 401) throw new WrongToken(answer.error);
   if (!response.ok) throw new Error(answer.error);
   return answer;
 }
@@ -303,9 +305,15 @@ async function refresh() {
   schedule();
 }
 
+/** Asks for the token and forgets the one that was there. */
 function logIn(message = "") {
-  clearTimeout(timer);
   sessionStorage.removeItem(TOKEN);
+  localStorage.removeItem(TOKEN);
+  showLogin(message);
+}
+
+function showLogin(message) {
+  clearTimeout(timer);
   controls = [];
   apps = null;
   byId("apps-rows").replaceChildren();
@@ -330,7 +338,10 @@ async function start() {
     open(pages.some((page) => page.id === wanted) ? wanted : pages[0].id);
     schedule();
   } catch (error) {
-    logIn(error instanceof TypeError ? "The device doesn’t answer." : error.message);
+    if (error instanceof WrongToken) return logIn(error.message);
+    // It may only be asleep or busy, which is no reason to forget the token.
+    showLogin(`${error instanceof TypeError ? "The device doesn’t answer." : error.message} Trying again…`);
+    timer = setTimeout(start, REFRESH_MILLIS);
   }
 }
 
@@ -429,11 +440,12 @@ drawTheme();
 
 byId("login").addEventListener("submit", (event) => {
   event.preventDefault();
-  sessionStorage.setItem(TOKEN, byId("token").value.trim());
+  clearTimeout(timer);
+  (byId("remember").checked ? localStorage : sessionStorage).setItem(TOKEN, byId("token").value.trim());
   byId("token").value = "";
   start();
 });
 byId("leave").addEventListener("click", () => logIn());
-document.addEventListener("visibilitychange", () => schedule(0));
-if (sessionStorage.getItem(TOKEN)) start();
+document.addEventListener("visibilitychange", () => { if (!byId("app").hidden) schedule(0); });
+if (readToken()) start();
 else logIn();

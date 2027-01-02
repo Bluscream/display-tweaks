@@ -17,6 +17,9 @@ network** there are three switches, and each opens only its own address:
 The app shows the addresses of your device there, and you can choose another port. The switches don't need **Allow automation**, which
 is for apps on the same device.
 
+The dashboard forgets the token when you close its tab, unless you switch on **Remember in this browser**. Only do that in a browser that nobody
+else uses. **Forget token** ends it.
+
 On **Apps**, the dashboard has a table of everything that is installed. Tap a heading to sort. The export as JSON or CSV has what the search
 leaves.
 
