@@ -1,4 +1,4 @@
-package io.github.bluscream.devicetweaks.mqtt
+package io.github.bluscream.devicetweaks.remote
 
 import android.content.Context
 import android.media.AudioManager
@@ -53,18 +53,21 @@ class RemoteControl(private val context: Context) {
     private val power = PowerControl.of(context)
     private val audio = context.getSystemService(AudioManager::class.java)
 
-    fun <S> controls(): List<Entity<S>> = buttons<S>() + Entity.number<S>(
+    fun <S> controls(): List<Placed<S>> = buttons<S>() + Placed(volume(), MEDIA)
+
+    private fun <S> volume() = Entity.number<S>(
         "media_volume", context.getString(R.string.remote_volume), 0..audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC), unit = null,
         read = { audio.getStreamVolume(AudioManager.STREAM_MUSIC) },
     ) { level -> setVolume { setStreamVolume(AudioManager.STREAM_MUSIC, level, AudioManager.FLAG_SHOW_UI) } }
 
-    private fun <S> buttons(): List<Entity<S>> =
+    private fun <S> buttons(): List<Placed<S>> =
         RemoteAction.offered(Headset.of(context) != null).map { action ->
-            Entity.button<S>("do_${action.name.lowercase()}", context.getString(action.label)) { run(action) }
+            Placed(Entity.button<S>("do_${action.name.lowercase()}", context.getString(action.label)) { run(action) }, action.place)
         } + PowerAction.offered(context, locked = false).map { action ->
-            Entity.button("power_${action.name.lowercase()}", context.getString(action.label), isRare = action in POWER_RARE) {
+            val button = Entity.button<S>("power_${action.name.lowercase()}", context.getString(action.label), isRare = action in POWER_RARE) {
                 power.run(action)
             }
+            Placed(button, POWER)
         }
 
     /** Returns an error, or null. Blocks. */

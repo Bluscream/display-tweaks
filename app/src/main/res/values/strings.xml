@@ -524,6 +524,14 @@
     <string name="picture">Size of the picture</string>
     <string name="undo_all">Undo everything</string>
 
+
+    <string name="page_remote">Remote</string>
+    <string name="remote_card_screen">Screen and lock</string>
+    <string name="remote_card_navigation">Navigation</string>
+    <string name="remote_card_lights">Lights</string>
+    <string name="remote_card_media">Media</string>
+    <string name="remote_card_apps">Running apps</string>
+
     <string name="mqtt_flashlight">Flashlight</string>
     <string name="mqtt_led">Notification LED</string>
 </resources>

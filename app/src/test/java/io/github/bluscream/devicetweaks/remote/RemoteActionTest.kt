@@ -1,5 +1,6 @@
-package io.github.bluscream.devicetweaks.mqtt
+package io.github.bluscream.devicetweaks.remote
 
+import io.github.bluscream.devicetweaks.mqtt.describe
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -1,6 +1,9 @@
 package io.github.bluscream.devicetweaks.mqtt
 
 import io.github.bluscream.devicetweaks.light.Lamp
+import io.github.bluscream.devicetweaks.remote.DeviceDescription
+import io.github.bluscream.devicetweaks.remote.Entity
+import io.github.bluscream.devicetweaks.remote.UNKNOWN
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

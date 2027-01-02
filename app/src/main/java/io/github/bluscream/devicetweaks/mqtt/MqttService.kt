@@ -21,6 +21,9 @@ import io.github.bluscream.devicetweaks.apps.InstalledApps
 import io.github.bluscream.devicetweaks.light.Flashlight
 import io.github.bluscream.devicetweaks.night.NightMode
 import io.github.bluscream.devicetweaks.overlay.EffectsStore
+import io.github.bluscream.devicetweaks.remote.DeviceEntities
+import io.github.bluscream.devicetweaks.remote.Kind
+import io.github.bluscream.devicetweaks.remote.describeDevice
 import io.github.bluscream.devicetweaks.safety.Safeguard
 import io.github.bluscream.devicetweaks.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
@@ -169,7 +172,7 @@ class MqttService : Service() {
         }
 
         private fun announce() {
-            publish(discoveryTopic(settings), discovery(describe(), base, device.all, if (hasCompanion()) KNOWN_TO_COMPANION else emptySet()))
+            publish(discoveryTopic(settings), discovery(describeDevice(this@MqttService), base, device.all, if (hasCompanion()) KNOWN_TO_COMPANION else emptySet()))
             publish("$base/status", "online")
             published.clear()
             publishState()
@@ -245,12 +248,6 @@ class MqttService : Service() {
 
     private fun stateChanged() {
         if (stateWanted.compareAndSet(false, true) && inbox.trySend(null).isFailure) stateWanted.set(false)
-    }
-
-    private fun describe(): DeviceDescription {
-        val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
-        val name = Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
-        return DeviceDescription(name, Build.MANUFACTURER, Build.MODEL, version)
     }
 
     /** Home Assistant's own app, in either edition. */
