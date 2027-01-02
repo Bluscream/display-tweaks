@@ -28,6 +28,7 @@ import java.io.IOException
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.net.SocketException
+import java.security.GeneralSecurityException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -68,16 +69,17 @@ class NetworkService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        scope.launch { starting.withLock { serve(NetworkStore.of(this@NetworkService).settings.value.port) } }
+        scope.launch { starting.withLock { serve(NetworkStore.of(this@NetworkService).settings.value) } }
         return START_STICKY
     }
 
-    private fun CoroutineScope.serve(port: Int) {
-        if (server?.port == port) return
+    private fun CoroutineScope.serve(settings: NetworkSettings) {
+        val port = settings.port
+        if (server?.let { it.port == port && it.isEncrypted == settings.tls } == true) return
         server?.stop()
         server = null
         try {
-            val next = HttpServer(log = ::log, answer = { siteNow().answer(it) })
+            val next = HttpServer(tls = if (settings.tls) Certificate.sockets() else null, log = ::log, answer = { siteNow().answer(it) })
             next.start(port)
             server = next
             mutableState.value = NetworkState(NetworkStatus.RUNNING)
@@ -86,6 +88,11 @@ class NetworkService : Service() {
                 next.stop()
                 mutableState.value = NetworkState()
             }
+        } catch (e: GeneralSecurityException) {
+            // Never without encryption instead: nobody would notice.
+            Log.w(TAG, "No certificate", e)
+            mutableState.value = NetworkState(NetworkStatus.FAILED, e.message)
+            stopSelf()
         } catch (e: IOException) {
             Log.w(TAG, "Port $port can't be opened", e)
             mutableState.value = NetworkState(NetworkStatus.FAILED, e.message)

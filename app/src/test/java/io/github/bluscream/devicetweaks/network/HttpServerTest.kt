@@ -1,5 +1,20 @@
 package io.github.bluscream.devicetweaks.network
 
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.PipedInputStream
+import java.io.PipedOutputStream
+import java.net.InetAddress
+import java.net.Socket
+import java.net.SocketTimeoutException
+import java.security.KeyStore
+import javax.net.ssl.KeyManagerFactory
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.TrustManagerFactory
+import kotlin.concurrent.thread
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -7,18 +22,12 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.ByteArrayOutputStream
-import java.io.IOException
-import java.io.InputStream
-import java.net.InetAddress
-import java.net.Socket
-import java.net.SocketTimeoutException
 
 class HttpServerTest {
     private val device = FakeDevice()
     private val logged = mutableListOf<String>()
     private val limits = HttpLimits(connections = 3, perAddress = 2, millis = 600)
-    private val server = HttpServer(limits, { text, _ -> logged += text }) { if (it.path == "/crash") throw IllegalStateException() else device.site.answer(it) }
+    private val server = HttpServer(limits, log = { text, _ -> logged += text }) { if (it.path == "/crash") throw IllegalStateException() else device.site.answer(it) }
 
     @Before
     fun start() = server.start(0)
@@ -168,11 +177,78 @@ class HttpServerTest {
 
     @Test
     fun `a port that is taken is an error, and one that was closed is free again`() {
-        fun other() = HttpServer(limits, { _, _ -> }) { error(OK, "") }
+        fun other() = HttpServer(limits, log = { _, _ -> }) { error(OK, "") }
         val port = server.port
         assertThrows(IOException::class.java) { other().start(port) }
         sendOut("GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")
         server.stop()
         other().apply { start(port) }.stop()
+    }
+
+    /** Trusts exactly the certificate in the resources, whatever the address. */
+    private fun secure(isClient: Boolean): SSLSocketFactory {
+        val store = KeyStore.getInstance("PKCS12").apply { load(HttpServerTest::class.java.getResourceAsStream("/server.p12"), "testing".toCharArray()) }
+        val keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(store, "testing".toCharArray()) }
+        val trusted = KeyStore.getInstance("PKCS12").apply { load(null, null); setCertificateEntry("server", store.getCertificate("server")) }
+        val trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(trusted) }
+        return SSLContext.getInstance("TLS").apply { init(if (isClient) null else keys.keyManagers, if (isClient) trust.trustManagers else null, null) }.socketFactory
+    }
+
+    /** One end of a connection that stays in memory. */
+    private class End(private val input: PipedInputStream, private val output: PipedOutputStream) : Socket() {
+        override fun getInputStream() = input
+        override fun getOutputStream() = output
+        override fun isConnected() = true
+        override fun getInetAddress(): InetAddress = InetAddress.getLoopbackAddress()
+        override fun getPort() = 1
+        override fun setSoTimeout(timeout: Int) = Unit
+        override fun close() {
+            output.close()
+            input.close()
+        }
+    }
+
+    /** What an encrypting server says to [client], which gets its end of the connection. */
+    private fun encrypted(client: (Socket) -> String): String {
+        val other = HttpServer(limits, secure(isClient = false), { text, _ -> logged += text }, device.site::answer)
+        val (toServer, toClient) = List(2) { PipedOutputStream() }
+        val near = End(PipedInputStream(toClient, PIPE_BYTES), toServer)
+        val far = End(PipedInputStream(toServer, PIPE_BYTES), toClient)
+        val worker = thread {
+            other.handle(far, "10.0.0.1")
+            far.close()
+        }
+        return try {
+            client(near)
+        } finally {
+            worker.join(5000)
+            other.stop()
+        }
+    }
+
+    @Test(timeout = 20_000)
+    fun `an encrypted request goes all the way through`() {
+        val answer = encrypted { connection ->
+            (secure(isClient = true).createSocket(connection, "localhost", 1, true) as SSLSocket).run {
+                outputStream.write(post("""{"value":32}""").toByteArray())
+                String(inputStream.readBytes())
+            }
+        }
+        assertTrue(answer, answer.startsWith("HTTP/1.1 200"))
+        assertEquals(32, device.state["dim"])
+    }
+
+    @Test(timeout = 20_000)
+    fun `plain HTTP gets nothing from an encrypted server`() {
+        val answer = encrypted { connection ->
+            connection.getOutputStream().write(post("""{"value":33}""").toByteArray())
+            String(connection.getInputStream().readBytes(), Charsets.ISO_8859_1)
+        }
+        assertFalse(answer, "HTTP/1.1" in answer)
+        assertEquals(emptyList<String>(), logged)
+    }
+
+    private companion object {
+        const val PIPE_BYTES = 64 * 1024
     }
 }

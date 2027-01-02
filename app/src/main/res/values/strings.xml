@@ -534,7 +534,7 @@
     <string name="network_failed">Can’t open port %1$d (%2$s).</string>
     <string name="network_blocked">Android keeps the home network away from this app. Allow “Nearby devices” or “Local network” in its permissions.</string>
     <string name="network_token">All of them always need the automation token, even if “Require the token” is off:</string>
-    <string name="network_warning">Whoever has the token can change these settings, lift blocks and switch the device off. The connection isn’t encrypted, so anyone on the way can read along, the token too. Only use it in your home network or over a VPN such as Tailscale, and switch it off in other Wi-Fi.</string>
+    <string name="network_warning">Whoever has the token can change these settings, lift blocks and switch the device off. Only use it in your home network or over a VPN such as Tailscale, and switch it off in other Wi-Fi.</string>
     <string name="network_channel">Access from the network</string>
     <string name="network_notification">Other devices can reach Device Tweaks</string>
 
@@ -558,4 +558,9 @@
     <string name="file_opens_adb">Answering ADB requests</string>
     <string name="file_ask_secrets">It also replaces keys and passwords of this app. Whoever made the file then knows them.</string>
     <string name="file_ask_load">Load</string>
+
+    <string name="network_http">Plain HTTP (not encrypted)</string>
+    <string name="network_tls_text">Encrypted with HTTPS. This device signs its own certificate, so browsers warn you once. The address only works with https://.</string>
+    <string name="network_plain">Anyone on the way can read along, the token too. Only use this over a VPN such as Tailscale, for programs that refuse the certificate.</string>
+    <string name="network_fingerprint">SHA-256 fingerprint of the certificate, to compare when a browser warns you:</string>
 </resources>

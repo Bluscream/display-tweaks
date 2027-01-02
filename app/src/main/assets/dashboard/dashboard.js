@@ -19,6 +19,8 @@ const ICONS = {
   settings: "M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54A.48.48 0 0 0 13.92 2.4h-3.84a.47.47 0 0 0-.47.41l-.36 2.54a7 7 0 0 0-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58a6 6 0 0 0-.02 1.88l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54a7 7 0 0 0 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.47.47 0 0 0-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z",
   help: "M11 18h2v-2h-2v2zm1-16a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5a4 4 0 0 0-4-4z",
   about: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z",
+  light: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v4h-2zm0 18h2v4h-2zM1 11h4v2H1zm18 0h4v2h-4zM3.5 4.9l1.4-1.4 2.9 2.9-1.4 1.4zm12.7 12.7 1.4-1.4 2.9 2.9-1.4 1.4zM19.1 3.5l1.4 1.4-2.9 2.9-1.4-1.4zM6.4 16.2l1.4 1.4-2.9 2.9-1.4-1.4z",
+  dark: "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36A5.5 5.5 0 0 1 12.36 3.1 9 9 0 0 0 12 3z",
   reset: "M12 5V2L8 6l4 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z",
 };
 
@@ -327,6 +329,25 @@ async function start() {
     logIn(error instanceof TypeError ? "The device doesn’t answer." : error.message);
   }
 }
+
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+
+/** Not remembered: every visit starts with what the browser is set to. */
+function drawTheme() {
+  const chosen = document.documentElement.dataset.theme;
+  const other = (chosen ? chosen === "dark" : systemDark.matches) ? "light" : "dark";
+  const button = byId("theme");
+  button.replaceChildren(icon(other));
+  button.title = other === "light" ? "Light colours" : "Dark colours";
+  button.setAttribute("aria-label", button.title);
+  button.onclick = () => {
+    document.documentElement.dataset.theme = other;
+    drawTheme();
+  };
+}
+
+systemDark.addEventListener("change", drawTheme);
+drawTheme();
 
 byId("login").addEventListener("submit", (event) => {
   event.preventDefault();

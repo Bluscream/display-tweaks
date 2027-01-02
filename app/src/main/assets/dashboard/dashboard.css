@@ -1,14 +1,20 @@
 :root {
   color-scheme: light dark;
-  --bg: #fdf9ff; --card: #f2ebfa; --high: #e6dcf2; --text: #1d1726; --soft: #5d536d; --line: #85799a;
-  --accent: #7a4a00; --on-accent: #fff; --chosen: #ffddb5; --on-chosen: #2a1700; --error: #ba1a1a;
+  --bg: light-dark(#fdf9ff, #120d1e);
+  --card: light-dark(#f2ebfa, #1f1732);
+  --high: light-dark(#e6dcf2, #2f2448);
+  --text: light-dark(#1d1726, #efe8f8);
+  --soft: light-dark(#5d536d, #b6a9c9);
+  --line: light-dark(#85799a, #7d6f95);
+  --accent: light-dark(#7a4a00, #ffb95c);
+  --on-accent: light-dark(#fff, #452b00);
+  --chosen: light-dark(#ffddb5, #5f3f0c);
+  --on-chosen: light-dark(#2a1700, #ffddb5);
+  --error: light-dark(#ba1a1a, #ffb4ab);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #120d1e; --card: #1f1732; --high: #2f2448; --text: #efe8f8; --soft: #b6a9c9; --line: #7d6f95;
-    --accent: #ffb95c; --on-accent: #452b00; --chosen: #5f3f0c; --on-chosen: #ffddb5; --error: #ffb4ab;
-  }
-}
+/* Chosen with the button. Without it, the browser decides. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.5 system-ui, Roboto, sans-serif; }
@@ -69,6 +75,11 @@ input[type="color"] { flex: none; width: 3.25rem; height: 2.25rem; padding: .15r
 :disabled, .off .switch { cursor: default; }
 button:disabled { opacity: .5; }
 .off button:disabled { opacity: 1; }
+
+/* In the lower left corner, above the tabs on phones */
+#theme { position: fixed; z-index: 1; left: max(.75rem, env(safe-area-inset-left)); bottom: calc(5rem + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--high); cursor: pointer; }
+#theme svg { width: 1.4rem; height: 1.4rem; fill: currentColor; }
+@media (min-width: 40rem) { #theme { left: 1.375rem; bottom: .75rem; } nav { padding-bottom: 4.5rem; } }
 
 #message { position: fixed; z-index: 2; inset: auto 1rem 6rem; max-width: 36rem; margin: auto; padding: .9rem 1rem; border-radius: .3rem; background: var(--text); color: var(--bg); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

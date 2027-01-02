@@ -28,7 +28,7 @@ private val KEYS: Map<String, Map<String, Check>> = mapOf(
     "mqtt" to mapOf(
         "enabled" to BOOL, "host" to TEXT, "port" to INT, "tls" to BOOL, "user" to TEXT, "password" to TEXT, "prefix" to TEXT, "id" to TEXT,
     ),
-    "network" to mapOf("api" to BOOL, "mcp" to BOOL, "dashboard" to BOOL, "port" to INT),
+    "network" to mapOf("api" to BOOL, "mcp" to BOOL, "dashboard" to BOOL, "port" to INT, "tls" to BOOL),
     "adb_guard" to mapOf("enabled" to BOOL, "trusted" to SET, "root" to BOOL, "last" to TEXT, "last_millis" to LONG),
     // Its other key is who had the button before, which only this device knows.
     "app_button" to mapOf("links" to TEXT),

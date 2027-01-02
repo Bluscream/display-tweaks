@@ -11,7 +11,10 @@ data class NetworkSettings(
     val mcp: Boolean = false,
     val dashboard: Boolean = false,
     val port: Int = DEFAULT_PORT,
+    /** Off only for programs that refuse a certificate that nobody else has signed. */
+    val tls: Boolean = true,
 ) {
+    val scheme get() = if (tls) "https" else "http"
     val isOn get() = (api || mcp || dashboard) && port in PORTS
 
     companion object {
@@ -30,6 +33,7 @@ class NetworkStore private constructor(context: Context) {
             mcp = prefs.getBoolean(MCP, false),
             dashboard = prefs.getBoolean(DASHBOARD, false),
             port = prefs.getInt(PORT, NetworkSettings.DEFAULT_PORT),
+            tls = prefs.getBoolean(TLS, true),
         ),
     )
     val settings = mutable.asStateFlow()
@@ -41,6 +45,7 @@ class NetworkStore private constructor(context: Context) {
             putBoolean(MCP, next.mcp)
             putBoolean(DASHBOARD, next.dashboard)
             putInt(PORT, next.port)
+            putBoolean(TLS, next.tls)
         }
         mutable.value = next
     }
@@ -50,6 +55,7 @@ class NetworkStore private constructor(context: Context) {
         private const val MCP = "mcp"
         private const val DASHBOARD = "dashboard"
         private const val PORT = "port"
+        private const val TLS = "tls"
 
         @Volatile
         private var instance: NetworkStore? = null

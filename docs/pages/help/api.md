@@ -10,9 +10,9 @@ network** there are three switches, and each opens only its own address:
 
 | Switch | Address | For |
 | :-- | :-- | :-- |
-| **Dashboard** | `http://DEVICE:10001/` | Browsers. Looks like the app. |
-| **API** | `http://DEVICE:10001/api/v1/` | Scripts and other apps |
-| **MCP** | `http://DEVICE:10001/mcp` | AI assistants |
+| **Dashboard** | `https://DEVICE:10001/` | Browsers. Looks like the app. |
+| **API** | `https://DEVICE:10001/api/v1/` | Scripts and other apps |
+| **MCP** | `https://DEVICE:10001/mcp` | AI assistants |
 
 The app shows the addresses of your device there, and you can choose another port. The switches don't need **Allow automation**, which
 is for apps on the same device.
@@ -21,8 +21,11 @@ is for apps on the same device.
 
 - Everything needs the automation token, also while **Require the token** is off. Whoever has it can lift blocks and switch the
   device off. **New one** locks everybody out at once.
-- **The connection isn't encrypted.** Anyone on the way can read along, the token too. Use it only in your home network or over a VPN such as
-  [Tailscale](https://tailscale.com/), and switch it off in other Wi-Fi.
+- **The connection is encrypted with HTTPS.** The device signs its own certificate, because nobody else can confirm an address at home.
+  Browsers warn you once: compare the fingerprint with the one in the app, then go on. Addresses with `http://` don't work.
+- **Plain HTTP** is a switch of its own, off by default, for programs that refuse the certificate. Anyone on the way can then read along,
+  the token too, so only use it over a VPN such as [Tailscale](https://tailscale.com/).
+- Even encrypted, switch it off in other Wi-Fi when you don't need it.
 - After five wrong tokens, an address has to wait, up to a minute each time.
 - Use the IP address of the device, or a name that only exists in private networks: one without a dot, or one that ends in `.local`, `.lan`,
   `.internal`, `.home.arpa` or `.ts.net`. Other names are refused, because websites could use them to get in.
@@ -45,10 +48,12 @@ Send the token with every request: `Authorization: Bearer TOKEN`.
 | `POST /api/v1/dialog` | Shows a [window](home-assistant.md) |
 | `POST /api/v1/dialog/close` | Closes it again |
 
+`-k` accepts the certificate that the device signed itself.
+
 ```sh
-curl -H "Authorization: Bearer TOKEN" http://192.168.1.5:10001/api/v1/controls
-curl -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" \
-  -d '{"value": 40}' http://192.168.1.5:10001/api/v1/controls/brightness
+curl -k -H "Authorization: Bearer TOKEN" https://192.168.1.5:10001/api/v1/controls
+curl -k -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" \
+  -d '{"value": 40}' https://192.168.1.5:10001/api/v1/controls/brightness
 ```
 
 | `kind` | `value` |
@@ -73,8 +78,11 @@ Add the address to your assistant as a server of the type *Streamable HTTP*, wit
 Code:
 
 ```sh
-claude mcp add --transport http device-tweaks http://192.168.1.5:10001/mcp --header "Authorization: Bearer TOKEN"
+claude mcp add --transport http device-tweaks https://192.168.1.5:10001/mcp --header "Authorization: Bearer TOKEN"
 ```
+
+Many assistants refuse a certificate that a device signed itself, and Claude Code is one of them. Over a VPN, use the switch for plain
+HTTP and an address with `http://` for those.
 
 It has four tools: `list_controls`, `read_controls`, `set_control` and `press_button`. The assistant can use every button, also the one
 that switches the device off, so let it ask you first.

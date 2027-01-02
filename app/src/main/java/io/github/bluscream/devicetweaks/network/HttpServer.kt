@@ -10,6 +10,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadFactory
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
 
 /** What a stranger can cost at most. */
 data class HttpLimits(
@@ -27,7 +29,14 @@ data class HttpLimits(
  * small libraries are unmaintained or don't tell who is asking, and the maintained ones weigh megabytes and still leave
  * most of [HttpLimits] to the app. [answer] runs on a thread of its own.
  */
-class HttpServer(private val limits: HttpLimits = HttpLimits(), private val log: (String, Throwable?) -> Unit, private val answer: (HttpRequest) -> HttpResponse) {
+class HttpServer(
+    private val limits: HttpLimits = HttpLimits(),
+    /** Encrypts every connection, or null for plain HTTP. */
+    private val tls: SSLSocketFactory? = null,
+    private val log: (String, Throwable?) -> Unit,
+    private val answer: (HttpRequest) -> HttpResponse,
+) {
+    val isEncrypted get() = tls != null
     private val threads = ThreadFactory { Thread(it, "http").apply { isDaemon = true } }
     private val workers = Executors.newCachedThreadPool(threads)
     private val timer = Executors.newSingleThreadScheduledExecutor(threads)
@@ -87,9 +96,7 @@ class HttpServer(private val limits: HttpLimits = HttpLimits(), private val log:
         if (server.isClosed) close(client)
         workers.execute {
             try {
-                serve(client, address)
-            } catch (_: IOException) {
-                // The other side went away, which is its right.
+                handle(client, address)
             } finally {
                 close(client)
                 open.remove(client)
@@ -97,8 +104,18 @@ class HttpServer(private val limits: HttpLimits = HttpLimits(), private val log:
         }
     }
 
+    /** Everything about one connection. Only tests call it from elsewhere. */
+    internal fun handle(client: Socket, address: String) {
+        try {
+            // Closes what is below the encryption, which can't get stuck while it says goodbye.
+            withTimeLimit({ close(client) }) { tls?.let { secured(client, it) } ?: client }?.let { serve(it, address) { close(client) } }
+        } catch (_: IOException) {
+            // The other side went away, or doesn't trust the certificate, or speaks plain HTTP. All of that is its right.
+        }
+    }
+
     /** Answers one request. Only tests call it from elsewhere. */
-    internal fun serve(client: Socket, address: String) {
+    internal fun serve(client: Socket, address: String, abort: () -> Unit = { close(client) }) {
         val reader = HttpReader(client, limits)
         val response = try {
             answer(reader.request(address) ?: return)
@@ -113,17 +130,33 @@ class HttpServer(private val limits: HttpLimits = HttpLimits(), private val log:
             log("A request failed", e)
             error(FAILED, "Something went wrong in the app.")
         }
-        // Java has no time limit for writing, so a reader that stops would hold its place for ever.
-        val end = try {
-            timer.schedule({ close(client) }, limits.millis, TimeUnit.MILLISECONDS)
-        } catch (_: RejectedExecutionException) {
-            return
-        }
-        try {
+        withTimeLimit(abort) {
             client.getOutputStream().write(serialize(response))
-            client.shutdownOutput()
+            // An encrypted connection says goodbye when it is closed, and has no half-closed state everywhere.
+            if (client !is SSLSocket) client.shutdownOutput()
             // Closing with unread data in the line would throw away the answer on its way.
             if (!reader.isDone) reader.drain()
+            close(client)
+        }
+    }
+
+    private fun secured(client: Socket, sockets: SSLSocketFactory): Socket {
+        client.soTimeout = limits.millis.toInt()
+        return (sockets.createSocket(client, client.inetAddress.hostAddress, client.port, true) as SSLSocket).apply {
+            useClientMode = false
+            startHandshake()
+        }
+    }
+
+    /** Java has no limit for writing or for a handshake as a whole, so someone who stops would hold a place for ever. Null once stopped. */
+    private fun <T> withTimeLimit(abort: () -> Unit, action: () -> T): T? {
+        val end = try {
+            timer.schedule(abort, limits.millis, TimeUnit.MILLISECONDS)
+        } catch (_: RejectedExecutionException) {
+            return null
+        }
+        return try {
+            action()
         } finally {
             end.cancel(false)
         }
