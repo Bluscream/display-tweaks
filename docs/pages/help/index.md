@@ -5,7 +5,8 @@ order: 1
 permalink: /
 ---
 
-Display Tweaks offers screen, sound and device settings that Android hides, limits or never had.
+Device Tweaks offers screen, sound and device settings that Android hides, limits or never had. It was called Display
+Tweaks until version 0.2.
 
 ## First steps
 

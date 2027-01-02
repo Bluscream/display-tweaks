@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Half-filled brightness disc inside a screen outline. -->
+<!-- A device with three sliders. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <path android:strokeColor="#FFFFFF" android:strokeWidth="4"
-        android:pathData="M36,30h36a6,6 0,0 1,6 6v36a6,6 0,0 1,-6 6h-36a6,6 0,0 1,-6 -6v-36a6,6 0,0 1,6 -6z" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="3"
-        android:pathData="M54,42a12,12 0,1 1,0 24a12,12 0,1 1,0 -24z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M54,42a12,12 0,0 1,0 24z" />
+        android:pathData="M43,28h22a5.8,5.8 0,0 1,5.8 5.8v40.4a5.8,5.8 0,0 1,-5.8 5.8h-22a5.8,5.8 0,0 1,-5.8 -5.8v-40.4a5.8,5.8 0,0 1,5.8 -5.8z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.75"
+        android:pathData="M44.8,43.3h18.4M44.8,54h18.4M44.8,64.7h18.4" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M53.4,43.3a3.7,3.7 0,1 1,7.4 0a3.7,3.7 0,1 1,-7.4 0zM45.7,54a3.7,3.7 0,1 1,7.4 0a3.7,3.7 0,1 1,-7.4 0zM56.4,64.7a3.7,3.7 0,1 1,7.4 0a3.7,3.7 0,1 1,-7.4 0z" />
 </vector>

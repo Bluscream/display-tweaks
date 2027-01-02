@@ -53,5 +53,5 @@ Use **Settings → Restore everything** first, then uninstall it. Android doesn'
 
 ## Something doesn't work
 
-[Open an issue](https://github.com/Bluscream/display-tweaks/issues) with your device, the Android version, the app version from
+[Open an issue](https://github.com/Bluscream/device-tweaks-app/issues) with your device, the Android version, the app version from
 **About**, and whether you use Shizuku or root.

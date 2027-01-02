@@ -126,8 +126,8 @@
             android:exported="true"
             tools:ignore="ExportedReceiver">
             <intent-filter>
-                <action android:name="io.github.bluscream.displaytweaks.action.SHOW_DIALOG" />
-                <action android:name="io.github.bluscream.displaytweaks.action.CLOSE_DIALOG" />
+                <action android:name="io.github.bluscream.devicetweaks.action.SHOW_DIALOG" />
+                <action android:name="io.github.bluscream.devicetweaks.action.CLOSE_DIALOG" />
             </intent-filter>
         </receiver>
 
@@ -143,19 +143,19 @@
             android:exported="true"
             tools:ignore="ExportedReceiver">
             <intent-filter>
-                <action android:name="io.github.bluscream.displaytweaks.action.PANIC" />
-                <action android:name="io.github.bluscream.displaytweaks.action.UNLOCK_TOUCHES" />
-                <action android:name="io.github.bluscream.displaytweaks.action.UNDO_DISPLAY" />
-                <action android:name="io.github.bluscream.displaytweaks.action.LOCK_TOUCHES" />
-                <action android:name="io.github.bluscream.displaytweaks.action.NIGHT_MODE" />
-                <action android:name="io.github.bluscream.displaytweaks.action.BRIGHTNESS" />
-                <action android:name="io.github.bluscream.displaytweaks.action.EXTRA_DIM" />
-                <action android:name="io.github.bluscream.displaytweaks.action.DARK_OVERLAY" />
-                <action android:name="io.github.bluscream.displaytweaks.action.WHITE_OVERLAY" />
-                <action android:name="io.github.bluscream.displaytweaks.action.COLORS" />
-                <action android:name="io.github.bluscream.displaytweaks.action.KEEP_AWAKE" />
-                <action android:name="io.github.bluscream.displaytweaks.action.ROTATION" />
-                <action android:name="io.github.bluscream.displaytweaks.action.BLOCK" />
+                <action android:name="io.github.bluscream.devicetweaks.action.PANIC" />
+                <action android:name="io.github.bluscream.devicetweaks.action.UNLOCK_TOUCHES" />
+                <action android:name="io.github.bluscream.devicetweaks.action.UNDO_DISPLAY" />
+                <action android:name="io.github.bluscream.devicetweaks.action.LOCK_TOUCHES" />
+                <action android:name="io.github.bluscream.devicetweaks.action.NIGHT_MODE" />
+                <action android:name="io.github.bluscream.devicetweaks.action.BRIGHTNESS" />
+                <action android:name="io.github.bluscream.devicetweaks.action.EXTRA_DIM" />
+                <action android:name="io.github.bluscream.devicetweaks.action.DARK_OVERLAY" />
+                <action android:name="io.github.bluscream.devicetweaks.action.WHITE_OVERLAY" />
+                <action android:name="io.github.bluscream.devicetweaks.action.COLORS" />
+                <action android:name="io.github.bluscream.devicetweaks.action.KEEP_AWAKE" />
+                <action android:name="io.github.bluscream.devicetweaks.action.ROTATION" />
+                <action android:name="io.github.bluscream.devicetweaks.action.BLOCK" />
             </intent-filter>
         </receiver>
 
@@ -331,7 +331,7 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
-                <action android:name="io.github.bluscream.displaytweaks.action.PANIC" />
+                <action android:name="io.github.bluscream.devicetweaks.action.PANIC" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

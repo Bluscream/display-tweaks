@@ -6,17 +6,17 @@ plugins {
 }
 
 android {
-    namespace = "io.github.bluscream.displaytweaks"
+    namespace = "io.github.bluscream.devicetweaks"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
-        applicationId = "io.github.bluscream.displaytweaks"
+        applicationId = "io.github.bluscream.devicetweaks"
         minSdk = 31 // Extra Dim and the camera/microphone toggles exist from Android 12
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 10
+        versionName = "1.0.0"
     }
 
     // Release key from keystore.properties (storeFile, storePassword, keyAlias, keyPassword), kept out of git.

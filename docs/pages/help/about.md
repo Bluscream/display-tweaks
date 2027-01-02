@@ -12,8 +12,8 @@ Screen, sound and device settings that Android hides, limits or never had, in on
 Made by [Bluscream](https://github.com/Bluscream), who decides what the app does and tries it on their own devices. It is in the
 public domain under the [Unlicense](https://unlicense.org/): do what you like with it.
 
-- [Source code](https://github.com/Bluscream/display-tweaks)
-- [Report a problem](https://github.com/Bluscream/display-tweaks/issues)
+- [Source code](https://github.com/Bluscream/device-tweaks-app)
+- [Report a problem](https://github.com/Bluscream/device-tweaks-app/issues)
 
 ## AI tools
 

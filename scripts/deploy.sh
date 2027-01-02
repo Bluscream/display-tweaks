@@ -4,8 +4,8 @@
 set -euo pipefail
 serial="${1:?usage: deploy.sh <adb serial> [--no-start]}"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-app=io.github.bluscream.displaytweaks
-remote=/data/local/tmp/displaytweaks.apk
+app=io.github.bluscream.devicetweaks
+remote=/data/local/tmp/devicetweaks.apk
 timeout 30 adb -s "$serial" push "$root/app/build/outputs/apk/release/app-release.apk" "$remote"
 timeout 60 adb -s "$serial" shell "pm install --user 0 -r $remote; result=\$?; rm -f $remote; exit \$result"
 [[ "${2:-}" == --no-start ]] && exit 0

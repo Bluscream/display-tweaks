@@ -1,18 +1,19 @@
 <p align="center">
-  <img src="docs/banner.png" alt="Display Tweaks: screen settings Android hides, limits or never had" width="100%">
+  <img src="docs/banner.png" alt="Device Tweaks: settings Android hides, limits or never had" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/Bluscream/display-tweaks/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Bluscream/display-tweaks?logo=android&color=FFB95C"></a>
-  <a href="https://github.com/Bluscream/display-tweaks/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Bluscream/display-tweaks/total?color=FFB95C"></a>
+  <a href="https://github.com/Bluscream/device-tweaks-app/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Bluscream/device-tweaks-app?logo=android&color=FFB95C"></a>
+  <a href="https://github.com/Bluscream/device-tweaks-app/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Bluscream/device-tweaks-app/total?color=FFB95C"></a>
   <img alt="Android 12+" src="https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white">
   <img alt="Shizuku or root" src="https://img.shields.io/badge/works%20with-Shizuku%20or%20root-4C6EF5">
-  <a href="LICENSE"><img alt="Unlicense" src="https://img.shields.io/github/license/Bluscream/display-tweaks"></a>
+  <a href="LICENSE"><img alt="Unlicense" src="https://img.shields.io/github/license/Bluscream/device-tweaks-app"></a>
 </p>
 
-An Android app for screen settings that are buried, limited or missing: resolution and density with automatic undo,
-darker and brighter than the slider allows, colours, night mode, touch lock, privacy switches and hidden system settings.
+An Android app for settings that are buried, limited or missing: resolution and density with automatic undo, darker, brighter,
+louder and quieter than the sliders allow, colours, rotation, touch lock, privacy switches, freezing apps, a power menu,
+automation and Meta Quest headsets. It was called Display Tweaks until version 0.2.
 
 <details open>
 <summary><b>Screenshots</b></summary>
@@ -44,15 +45,15 @@ darker and brighter than the slider allows, colours, night mode, touch lock, pri
 >
 > ### [F-Droid](https://fdroid.link/#https://fdroid.minopia.de/fdroid/repo?fingerprint=6F9F2C2D1C3961C60CDD524F8C23538EE2D1455379D4BD7A6E6CF527E416C949) (recommended)
 >
-> Scan the code or [open this link](https://fdroid.link/#https://fdroid.minopia.de/fdroid/repo?fingerprint=6F9F2C2D1C3961C60CDD524F8C23538EE2D1455379D4BD7A6E6CF527E416C949) on your device, tap **Add repository**, then install **Display Tweaks**. F-Droid tells you about updates.
+> Scan the code or [open this link](https://fdroid.link/#https://fdroid.minopia.de/fdroid/repo?fingerprint=6F9F2C2D1C3961C60CDD524F8C23538EE2D1455379D4BD7A6E6CF527E416C949) on your device, tap **Add repository**, then install **Device Tweaks**. F-Droid tells you about updates.
 >
-> ### [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Bluscream/display-tweaks)
+> ### [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Bluscream/device-tweaks-app)
 >
-> [Add Display Tweaks](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Bluscream/display-tweaks) to get updates straight from GitHub.
+> [Add Device Tweaks](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Bluscream/device-tweaks-app) to get updates straight from GitHub.
 >
-> ### [APK](https://github.com/Bluscream/display-tweaks/releases/latest)
+> ### [APK](https://github.com/Bluscream/device-tweaks-app/releases/latest)
 >
-> Download `display-tweaks-<version>.apk`, open it and allow installing from that source. You have to update it yourself.
+> Download `device-tweaks-<version>.apk`, open it and allow installing from that source. You have to update it yourself.
 >
 > <details>
 > <summary>Add the F-Droid repository by hand</summary>

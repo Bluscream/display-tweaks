@@ -17,7 +17,7 @@ Under **Settings → MQTT**, enter your broker. The device then appears in Home 
 
 Off by default, under **Settings → Automation → Windows from other devices**. It needs the overlay service, no root. Not on headsets.
 
-Send a broadcast to `io.github.bluscream.displaytweaks/.dialog.DialogReceiver`:
+Send a broadcast to `io.github.bluscream.devicetweaks/.dialog.DialogReceiver`:
 
 | Extra | Meaning |
 | :-- | :-- |
@@ -33,7 +33,7 @@ Send a broadcast to `io.github.bluscream.displaytweaks/.dialog.DialogReceiver`:
 | `wake` | `true`: lights the screen and shows on the lock screen, where everyone can read it. Buttons need an unlock first. |
 
 ```sh
-am broadcast -n io.github.bluscream.displaytweaks/.dialog.DialogReceiver -a io.github.bluscream.displaytweaks.action.SHOW_DIALOG \
+am broadcast -n io.github.bluscream.devicetweaks/.dialog.DialogReceiver -a io.github.bluscream.devicetweaks.action.SHOW_DIALOG \
   --es key KEY --es from adb --es title Hello --es message 'Is anyone there?'
 ```
 

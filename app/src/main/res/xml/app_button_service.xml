@@ -5,4 +5,4 @@
     android:accessibilityFlags="flagRequestAccessibilityButton"
     android:canRetrieveWindowContent="false"
     android:description="@string/button_service_description"
-    android:settingsActivity="io.github.bluscream.displaytweaks.ui.MainActivity" />
+    android:settingsActivity="io.github.bluscream.devicetweaks.ui.MainActivity" />

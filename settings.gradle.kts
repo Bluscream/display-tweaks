@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "display-tweaks"
+rootProject.name = "device-tweaks"
 include(":app")

@@ -11,16 +11,16 @@
     </linearGradient>
   </defs>
   <rect width="1280" height="320" rx="24" fill="url(#bg)"/>
-  <!-- The app icon: a half-filled brightness disc inside a screen outline. -->
-  <g transform="translate(170 160) scale(3.7) translate(-54 -54)" fill="none" stroke="#FFB95C">
-    <path stroke-width="4" d="M36 30h36a6 6 0 0 1 6 6v36a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6V36a6 6 0 0 1 6-6z"/>
-    <circle cx="54" cy="54" r="12" stroke-width="3"/>
-    <path d="M54 42a12 12 0 0 1 0 24z" fill="#FFB95C" stroke="none"/>
+  <!-- The app icon: a device with three sliders. -->
+  <g transform="translate(170 160) scale(3.9) translate(-54 -54)" fill="none" stroke="#FFB95C">
+    <rect x="37.2" y="28" width="33.6" height="52" rx="5.8" stroke-width="4"/>
+    <path stroke-width="2.75" d="M44.8 43.3h18.4M44.8 54h18.4M44.8 64.7h18.4"/>
+    <g fill="#FFFFFF" stroke="none"><circle cx="57.1" cy="43.3" r="3.7"/><circle cx="49.4" cy="54" r="3.7"/><circle cx="60.1" cy="64.7" r="3.7"/></g>
   </g>
   <g font-family="Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif" fill="#F7F2FA">
-    <text x="330" y="138" font-size="76" font-weight="700">Display <tspan fill="#FFB95C">Tweaks</tspan></text>
-    <text x="332" y="190" font-size="30" fill="#D3C6DC">Screen settings Android hides, limits or never had.</text>
-    <text x="332" y="272" font-size="22" fill="#A898B4">Resolution · DPI · Brightness · Saturation · Night mode · Touch lock · Privacy</text>
+    <text x="330" y="138" font-size="76" font-weight="700">Device <tspan fill="#FFB95C">Tweaks</tspan></text>
+    <text x="332" y="190" font-size="30" fill="#D3C6DC">Settings Android hides, limits or never had.</text>
+    <text x="332" y="272" font-size="22" fill="#A898B4">Display · Sound · Rotation · Privacy · Apps · Power menu · Automation · VR</text>
   </g>
   <rect x="332" y="216" width="780" height="8" rx="4" fill="url(#hue)"/>
   <circle cx="820" cy="220" r="13" fill="#F7F2FA"/>

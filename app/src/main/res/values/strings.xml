@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Display Tweaks</string>
+    <string name="app_name">Device Tweaks</string>
 
     <string name="page_display">Display</string>
     <string name="page_settings">Settings</string>
@@ -211,19 +211,19 @@
     <string name="power_original">Android’s menu</string>
     <string name="power_replace">Replace the device’s power menu</string>
     <string name="power_replace_text">Android’s own menu closes as soon as it opens, and this one appears. It still opens Android’s, for emergency calls and everything else there. On the lock screen it only offers to power off or reboot.</string>
-    <string name="power_service">Display Tweaks: power menu</string>
-    <string name="power_service_description">Shows the power menu of Display Tweaks in place of Android’s. It only hears that a window of the system UI opens, and can’t read what is in it.</string>
+    <string name="power_service">Device Tweaks: power menu</string>
+    <string name="power_service_description">Shows the power menu of Device Tweaks in place of Android’s. It only hears that a window of the system UI opens, and can’t read what is in it.</string>
     <string name="restore">Restore everything</string>
     <string name="restore_text">Puts every setting this app changed back to its original value, and the resolution and density to the panel’s own. Do this before uninstalling, because Android doesn’t let apps clean up after themselves.</string>
 
     <string name="automation">Automation</string>
-    <string name="automation_text">Tasker, MacroDroid and Automate can use Display Tweaks as a plugin. Other apps can send broadcasts.</string>
+    <string name="automation_text">Tasker, MacroDroid and Automate can use Device Tweaks as a plugin. Other apps can send broadcasts.</string>
     <string name="automation_allow">Allow automation</string>
     <string name="automation_token_required">Require the token</string>
     <string name="automation_open">Every app on this device can now change the screen and unblock the camera, microphone, location and sensors.</string>
     <string name="automation_always">Always work, even with automation off, because they only make the screen usable again: %1$s</string>
     <string name="automation_others">Need automation, and the token if required: %1$s</string>
-    <string name="automation_example" translatable="false">am broadcast -n io.github.bluscream.displaytweaks/.automation.CommandReceiver -a io.github.bluscream.displaytweaks.action.NIGHT_MODE --ez on true --es token TOKEN</string>
+    <string name="automation_example" translatable="false">am broadcast -n io.github.bluscream.devicetweaks/.automation.CommandReceiver -a io.github.bluscream.devicetweaks.action.NIGHT_MODE --ez on true --es token TOKEN</string>
     <string name="token_show">Show</string>
     <string name="token_hide">Hide</string>
     <string name="token_copy">Copy</string>
@@ -316,8 +316,8 @@
     <string name="adb_rejected_unknown">ADB rejected: no known Wi-Fi</string>
     <string name="adb_rejected_moved">ADB rejected: the Wi-Fi changed while the device was locked, so the request may come from elsewhere. Try again.</string>
     <string name="adb_failed">The ADB request couldn’t be answered</string>
-    <string name="adb_service">Display Tweaks: ADB requests</string>
-    <string name="adb_service_needed">Switch on “Display Tweaks: ADB requests” in Android’s accessibility settings to use this.</string>
+    <string name="adb_service">Device Tweaks: ADB requests</string>
+    <string name="adb_service_needed">Switch on “Device Tweaks: ADB requests” in Android’s accessibility settings to use this.</string>
     <string name="adb_open_accessibility">Open accessibility settings</string>
     <string name="adb_service_description">Reads and answers Android’s prompts for USB and wireless debugging, and nothing else.</string>
 
@@ -326,8 +326,8 @@
     <string name="panic_privacy">Any app’s panic also lifts privacy blocks</string>
     <string name="panic_privacy_hint">Restarts, keys and requests with the token always lift them. While this is off, other apps can’t use a panic to unblock your camera or microphone.</string>
     <string name="panic_now">Turn everything off now</string>
-    <string name="plugin_action">Display Tweaks action</string>
-    <string name="plugin_condition">Display Tweaks condition</string>
+    <string name="plugin_action">Device Tweaks action</string>
+    <string name="plugin_condition">Device Tweaks condition</string>
     <string name="plugin_what">What</string>
     <string name="plugin_values">Values</string>
     <string name="plugin_variables" formatted="false">Tasker variables such as %level work too.</string>
@@ -345,7 +345,7 @@
     <string name="app_needs_access">Changing them needs Shizuku or root.</string>
     <string name="app_firewall">Open Shizuku’s firewall</string>
     <string name="app_firewall_text">Opens Shizuku-Next’s firewall and searches for this app there. Blocked apps get a pill in the list here.</string>
-    <string name="firewall_guide">Display Tweaks: firewall shortcut</string>
+    <string name="firewall_guide">Device Tweaks: firewall shortcut</string>
     <string name="firewall_guide_description">Opens the firewall page in Shizuku-Next and searches for the app you chose. It only sees Shizuku, and switches itself off after a few seconds.</string>
     <string name="firewall_guide_lost">The page wasn’t found. Go to Labs, then Firewall.</string>
     <string name="app_offline">Network blocked</string>
@@ -448,14 +448,14 @@
     <string name="dialogs_calls">With the phone permission, windows also wait for calls that ring silently. Calls in messengers can’t be recognised.</string>
     <string name="dialog_unlock">Unlock to answer</string>
     <string name="dialog_window">Message from another device</string>
-    <string name="dialog_from">Sent by %1$s · shown by Display Tweaks</string>
+    <string name="dialog_from">Sent by %1$s · shown by Device Tweaks</string>
     <string name="dialog_unnamed">an unnamed sender</string>
     <string name="dialog_close">Close</string>
     <string name="dialog_lost">Your answer didn’t arrive (%1$s).</string>
 
     <string name="app_button">Accessibility button</string>
     <string name="app_button_text">Both can open the app, one of its shortcuts or a single page. “Accessibility button” uses Android’s button in the navigation bar; with several things on it, you choose each time, the last one first.</string>
-    <string name="button_service">Display Tweaks: accessibility button</string>
+    <string name="button_service">Device Tweaks: accessibility button</string>
     <string name="button_service_description">Opens the apps that you put on the accessibility button. It sees nothing of other apps.</string>
 
     <string name="filter">Colour filter</string>

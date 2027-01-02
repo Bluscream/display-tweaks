@@ -1,0 +1,127 @@
+package io.github.bluscream.devicetweaks.ui
+
+import android.content.ClipData
+import android.content.ClipDescription
+import android.os.Build
+import android.os.PersistableBundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import io.github.bluscream.devicetweaks.R
+import io.github.bluscream.devicetweaks.automation.AutomationSettings
+import io.github.bluscream.devicetweaks.automation.Command
+import kotlinx.coroutines.launch
+
+private const val FILE_TYPE = "application/json"
+
+@Composable
+fun SettingsPage(access: AccessState, serviceRunning: Boolean, automation: AutomationSettings, model: MainViewModel) {
+    AccessRows(access, serviceRunning, model)
+    PanicSection(automation, serviceRunning, model)
+    Automation(automation, serviceRunning, model)
+    MqttSection(model)
+    FileSection(model)
+    Section(stringResource(R.string.restore)) {
+        Text(stringResource(R.string.restore_text))
+        OutlinedButton(onClick = model::restoreEverything, enabled = access.canRunCommands) {
+            Text(stringResource(R.string.restore))
+        }
+    }
+}
+
+@Composable
+private fun FileSection(model: MainViewModel) = Section(stringResource(R.string.file)) {
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(FILE_TYPE)) { it?.let(model::saveSettings) }
+    val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::loadSettings) }
+    val name = stringResource(R.string.file_name)
+    Text(stringResource(R.string.file_text))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = { model.choosingFile { save.launch(name) } }) { Text(stringResource(R.string.file_save)) }
+        // Any type, because not every file manager knows this one.
+        OutlinedButton(onClick = { model.choosingFile { load.launch(arrayOf("*/*")) } }) { Text(stringResource(R.string.file_load)) }
+    }
+}
+
+@Composable
+private fun PanicSection(automation: AutomationSettings, serviceRunning: Boolean, model: MainViewModel) =
+    Section(stringResource(R.string.panic)) {
+        Text(stringResource(R.string.panic_text))
+        ServiceHint(serviceRunning)
+        SwitchRow(stringResource(R.string.panic_privacy), automation.panicLiftsPrivacy) {
+            model.changeAutomation { copy(panicLiftsPrivacy = it) }
+        }
+        Text(stringResource(R.string.panic_privacy_hint), style = MaterialTheme.typography.bodySmall)
+        Button(onClick = model::panic) { Text(stringResource(R.string.panic_now)) }
+    }
+
+@Composable
+private fun Automation(automation: AutomationSettings, serviceRunning: Boolean, model: MainViewModel) =
+    Section(stringResource(R.string.automation)) {
+        Text(stringResource(R.string.automation_text))
+        SwitchRow(stringResource(R.string.automation_allow), automation.enabled) {
+            model.changeAutomation { copy(enabled = it) }
+        }
+        SwitchRow(stringResource(R.string.automation_token_required), automation.requireToken, automation.enabled) {
+            model.changeAutomation { copy(requireToken = it) }
+        }
+        if (automation.enabled && automation.requireToken) SecretRow(automation.token, model::newToken)
+        if (automation.enabled && !automation.requireToken) {
+            Text(stringResource(R.string.automation_open), color = MaterialTheme.colorScheme.error)
+        }
+        Text(stringResource(R.string.automation_always, names(needsAuth = false)))
+        Text(stringResource(R.string.automation_others, names(needsAuth = true)))
+        SelectionContainer {
+            Text(
+                stringResource(R.string.automation_example),
+                style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
+            )
+        }
+        DialogSettings(serviceRunning, model)
+    }
+
+private fun names(needsAuth: Boolean) = Command.entries.filter { it.needsAuth == needsAuth }.joinToString { it.name }
+
+@Composable
+fun SecretRow(token: String, onNew: () -> Unit) {
+    var shown by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    if (shown) {
+        SelectionContainer { Text(token, fontFamily = FontFamily.Monospace) }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = { shown = !shown }) {
+            Text(stringResource(if (shown) R.string.token_hide else R.string.token_show))
+        }
+        OutlinedButton(onClick = { scope.launch { clipboard.setClipEntry(secret(token)) } }) {
+            Text(stringResource(R.string.token_copy))
+        }
+        OutlinedButton(onClick = onNew) { Text(stringResource(R.string.token_new)) }
+    }
+}
+
+/** Marked as sensitive, so that Android hides it in the clipboard preview. */
+private fun secret(text: String) = ClipEntry(
+    ClipData.newPlainText("token", text).apply {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+        }
+    },
+)

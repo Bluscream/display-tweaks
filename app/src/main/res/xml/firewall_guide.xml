@@ -6,4 +6,4 @@
     android:canRetrieveWindowContent="true"
     android:description="@string/firewall_guide_description"
     android:packageNames="moe.shizuku.privileged.api"
-    android:settingsActivity="io.github.bluscream.displaytweaks.ui.MainActivity" />
+    android:settingsActivity="io.github.bluscream.devicetweaks.ui.MainActivity" />

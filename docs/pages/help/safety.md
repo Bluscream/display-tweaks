@@ -27,7 +27,7 @@ Turns everything off and sets brightness to 50 %. It starts when:
 - the device restarts 3 times within 5 minutes
 - both volume keys, and any other hardware key pressed before, are held for a second (needs the overlay service;
   Android never shows the power key to apps)
-- an app sends the `PANIC` broadcast or opens the activity intent `io.github.bluscream.displaytweaks.action.PANIC`
+- an app sends the `PANIC` broadcast or opens the activity intent `io.github.bluscream.devicetweaks.action.PANIC`
 
 Restarts and keys also lift privacy blocks. Broadcasts and intents only do that with the token, or if you allow it in
 Settings: otherwise any app could unblock the camera.

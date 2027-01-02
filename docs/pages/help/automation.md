@@ -9,8 +9,8 @@ Off by default. Switch it on under **Settings → Automation**, where you also f
 
 ## Broadcasts
 
-Send broadcasts to `io.github.bluscream.displaytweaks/.automation.CommandReceiver`. Actions start with
-`io.github.bluscream.displaytweaks.action.`
+Send broadcasts to `io.github.bluscream.devicetweaks/.automation.CommandReceiver`. Actions start with
+`io.github.bluscream.devicetweaks.action.`
 
 | Action | Extras | Token |
 | :-- | :-- | :-- |
@@ -35,13 +35,13 @@ answer. That needs the overlay service and is refused on headsets. Every other c
 for an answer; `UNDO_DISPLAY` does only that.
 
 ```sh
-am broadcast -n io.github.bluscream.displaytweaks/.automation.CommandReceiver \
-  -a io.github.bluscream.displaytweaks.action.NIGHT_MODE --ez on true --es token TOKEN
+am broadcast -n io.github.bluscream.devicetweaks/.automation.CommandReceiver \
+  -a io.github.bluscream.devicetweaks.action.NIGHT_MODE --ez on true --es token TOKEN
 ```
 
 ## Tasker and similar apps
 
-Display Tweaks is a plugin for Tasker, MacroDroid, Automate and other apps that support Locale plugins.
+Device Tweaks is a plugin for Tasker, MacroDroid, Automate and other apps that support Locale plugins.
 
 - **Actions:** every command from the table above. Values may be Tasker variables. Errors arrive in `%errmsg`.
 - **Conditions:** night mode is on, touches are locked, an overlay is active.

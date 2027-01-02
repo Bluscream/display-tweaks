@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Full gate for Display Tweaks, run inside the `build-box` distrobox:
+# Full gate for Device Tweaks, run inside the `build-box` distrobox:
 #   unit tests -> Android lint (warnings are errors) -> debug + release APKs -> file size limit.
 # Usage: scripts/build.sh [extra gradle args]
 set -euo pipefail

@@ -7,4 +7,4 @@
     android:description="@string/power_service_description"
     android:notificationTimeout="0"
     android:packageNames="com.android.systemui"
-    android:settingsActivity="io.github.bluscream.displaytweaks.ui.MainActivity" />
+    android:settingsActivity="io.github.bluscream.devicetweaks.ui.MainActivity" />
