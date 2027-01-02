@@ -93,7 +93,9 @@ class HttpServer(
     /** Only the thread of [accept] adds connections, so the count can't be overtaken. */
     private fun admit(client: Socket) {
         val address = addressOf(client)
-        if (!isOpenAt(client.localAddress) || open.size >= limits.connections || open.values.count { it == address } >= limits.perAddress || !pace.allows(address)) {
+        val here = client.localAddress
+        // Without an address, nobody knows where it came in.
+        if (here.isAnyLocalAddress || !isOpenAt(here) || open.size >= limits.connections || open.values.count { it == address } >= limits.perAddress || !pace.allows(address)) {
             // Without a word: an answer would have to wait for someone who may not read it.
             close(client)
             return
