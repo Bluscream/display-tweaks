@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction as Action
 import android.widget.Toast
 import io.github.bluscream.devicetweaks.R
 import io.github.bluscream.devicetweaks.overlay.ServiceAccess
@@ -71,7 +72,8 @@ class FirewallGuide : AccessibilityService() {
             delay(STEP_MILLIS)
             val nodes = rootInActiveWindow?.takeIf { it.packageName == SHIZUKU }?.let(::all).orEmpty()
             val search = nodes.firstOrNull { it.isEditable }
-            val list = nodes.firstOrNull { AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD in it.actionList }
+            // The list lies inside of the tabs, which can be swiped sideways.
+            val list = nodes.lastOrNull { Action.ACTION_SCROLL_FORWARD in it.actionList && Action.ACTION_SCROLL_RIGHT !in it.actionList }
             when (nextStep(nodes.flatMap(::texts), search != null, list != null)) {
                 GuideStep.SEARCH -> if (search != null && type(search, app)) return true
                 GuideStep.OPEN_FIREWALL -> click(nodes, ::isFirewall)
