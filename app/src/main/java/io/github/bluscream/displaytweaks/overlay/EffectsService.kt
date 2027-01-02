@@ -24,6 +24,7 @@ import io.github.bluscream.displaytweaks.automation.CommandReceiver
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.color.MirrorFilter
+import io.github.bluscream.displaytweaks.dialog.DialogHost
 import io.github.bluscream.displaytweaks.light.LightKeys
 import io.github.bluscream.displaytweaks.night.NightMode
 import io.github.bluscream.displaytweaks.night.NightPart
@@ -67,6 +68,7 @@ class EffectsService : AccessibilityService() {
     }
     private val zoom by lazy { Zoom(this) { pinned -> mutableStatus.update { it.copy(zoomPinned = pinned) } } }
     private val mirror by lazy { MirrorFilter(this) }
+    private val dialogs by lazy { DialogHost(this) }
     private val prompt by lazy {
         KeepPrompt(
             this,
@@ -112,6 +114,7 @@ class EffectsService : AccessibilityService() {
         else store.update { it.copy(zoomPercent = 0, shiftX = 0f, shiftY = 0f) }
         // On a headset, nothing shows windows of a service. The app asks by itself there.
         if (Headset.of(this) == null) {
+            dialogs.start(scope)
             scope.launch { Safeguard.of(this@EffectsService).secondsLeft.collect(prompt::show) }
             scope.launch {
                 combine(store.effects, status) { effects, status -> hiddenEdges(effects, status.zoomPinned) }.collect(prompt::setHidden)
@@ -152,6 +155,7 @@ class EffectsService : AccessibilityService() {
         tint?.let(windows::removeView)
         scope.cancel()
         prompt.hide()
+        dialogs.stop()
         mirror.stop()
         super.onDestroy()
     }

@@ -225,10 +225,10 @@
     <string name="automation_always">Always work, even with automation off, because they only make the screen usable again: %1$s</string>
     <string name="automation_others">Need automation, and the token if required: %1$s</string>
     <string name="automation_example" translatable="false">am broadcast -n io.github.bluscream.displaytweaks/.automation.CommandReceiver -a io.github.bluscream.displaytweaks.action.NIGHT_MODE --ez on true --es token TOKEN</string>
-    <string name="token_show">Show token</string>
-    <string name="token_hide">Hide token</string>
+    <string name="token_show">Show</string>
+    <string name="token_hide">Hide</string>
     <string name="token_copy">Copy</string>
-    <string name="token_new">New token</string>
+    <string name="token_new">New one</string>
 
     <string name="underscan">Shrink the picture (underscan)</string>
     <string name="underscan_text">Leaves black borders, for example around a cracked or covered edge. The notch no longer counts, so leave a top border if something is hidden behind it.</string>
@@ -439,4 +439,18 @@
     <string name="vr_open_keyboards">Keyboards</string>
     <string name="vr_open_files">Files</string>
     <string name="vr_open_metrics">OVR Metrics</string>
+
+    <string name="dialogs">Windows from other devices</string>
+    <string name="dialogs_text">Home Assistant, adb and other apps can show a window with a message and buttons over any app. It needs the overlay service.</string>
+    <string name="dialogs_allow">Allow windows</string>
+    <string name="dialogs_hosts">Allowed hosts</string>
+    <string name="dialogs_hosts_text">Pressed buttons and pictures only go to and come from these, for example 192.168.1.5 or home.example.org:8123. Separate several with commas.</string>
+    <string name="dialogs_warning">Whoever has the key can show windows here. The name of the sender is what it calls itself.</string>
+    <string name="dialogs_calls">With the phone permission, windows also wait for calls that ring silently. Calls in messengers can’t be recognised.</string>
+    <string name="dialog_unlock">Unlock to answer</string>
+    <string name="dialog_window">Message from another device</string>
+    <string name="dialog_from">Sent by %1$s · shown by Display Tweaks</string>
+    <string name="dialog_unnamed">an unnamed sender</string>
+    <string name="dialog_close">Close</string>
+    <string name="dialog_lost">Your answer didn’t arrive (%1$s).</string>
 </resources>

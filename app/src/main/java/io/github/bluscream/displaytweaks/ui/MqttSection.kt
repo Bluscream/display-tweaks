@@ -35,8 +35,8 @@ import io.github.bluscream.displaytweaks.mqtt.MqttState
 import io.github.bluscream.displaytweaks.mqtt.MqttStatus
 
 /** From this version on, reaching devices in the home network needs a permission. */
-private const val LOCAL_NETWORK_SDK = 37
-private const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
+const val LOCAL_NETWORK_SDK = 37
+const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 
 /** Shows this device in Home Assistant, through an MQTT broker. */
 @Composable

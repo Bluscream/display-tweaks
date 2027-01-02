@@ -24,6 +24,8 @@ import io.github.bluscream.displaytweaks.automation.CommandReceiver
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
 import io.github.bluscream.displaytweaks.color.SaturationController
+import io.github.bluscream.displaytweaks.dialog.DialogSettings
+import io.github.bluscream.displaytweaks.dialog.DialogStore
 import io.github.bluscream.displaytweaks.display.Borders
 import io.github.bluscream.displaytweaks.display.DisplayController
 import io.github.bluscream.displaytweaks.display.DisplayState
@@ -163,6 +165,8 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     val night = nightMode.state
     private val automationStore = AutomationStore.of(app)
     val automation = automationStore.settings
+    private val dialogStore = DialogStore.of(app)
+    val dialogs = dialogStore.settings
     private val mqttStore = MqttStore.of(app)
     val mqtt = mqttStore.settings
     private val store = EffectsStore.of(app)
@@ -448,6 +452,10 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     fun removeFromHomeAssistant() = run { show(MqttService.remove(mqtt.value) ?: app.getString(R.string.mqtt_removed)) }
 
     fun newToken() = automationStore.newToken()
+
+    fun changeDialogs(change: DialogSettings.() -> DialogSettings) = dialogStore.update(change)
+
+    fun newDialogKey() = dialogStore.newKey()
 
     fun messageShown() = mutableState.update { it.copy(message = null) }
 

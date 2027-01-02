@@ -32,6 +32,7 @@ import io.github.bluscream.displaytweaks.R
 import io.github.bluscream.displaytweaks.automation.AutomationStore
 import io.github.bluscream.displaytweaks.automation.Command
 import io.github.bluscream.displaytweaks.automation.Param
+import io.github.bluscream.displaytweaks.automation.textBundle
 import io.github.bluscream.displaytweaks.ui.DisplayTweaksTheme
 import io.github.bluscream.displaytweaks.ui.Section
 
@@ -67,14 +68,14 @@ private fun <T : Enum<T>> Choice(entries: List<T>, selected: T, onSelect: (T) ->
 class ActionActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val saved = intent.getBundleExtra(Plugin.EXTRA_BUNDLE)
+        val saved = intent.textBundle(Plugin.EXTRA_BUNDLE)
         val automation = AutomationStore.of(this)
         show(R.string.plugin_action) {
             var command by remember {
-                mutableStateOf(Command.entries.firstOrNull { it.name == saved?.getString(Plugin.COMMAND) } ?: Command.NIGHT_MODE)
+                mutableStateOf(Command.entries.firstOrNull { it.name == saved?.get(Plugin.COMMAND) } ?: Command.NIGHT_MODE)
             }
             var values by remember {
-                mutableStateOf(command.params.mapNotNull { p -> saved?.getString(p.name)?.let { p.name to it } }.toMap())
+                mutableStateOf(command.params.mapNotNull { p -> saved?.get(p.name)?.let { p.name to it } }.toMap())
             }
             val settings by automation.settings.collectAsStateWithLifecycle()
             Section(stringResource(R.string.plugin_what)) {
@@ -137,7 +138,7 @@ private fun Value(param: Param, text: String, onChange: (String) -> Unit) = when
 class ConditionActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val saved = intent.getBundleExtra(Plugin.EXTRA_BUNDLE)?.getString(Plugin.CONDITION)
+        val saved = intent.textBundle(Plugin.EXTRA_BUNDLE)?.get(Plugin.CONDITION)
         show(R.string.plugin_condition) {
             var condition by remember {
                 mutableStateOf(Condition.entries.firstOrNull { it.name == saved } ?: Condition.NIGHT_MODE)

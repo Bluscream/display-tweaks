@@ -17,9 +17,7 @@ import kotlinx.coroutines.launch
 class CommandReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val command = Command.of(intent.action) ?: return
-        // Senders use whichever type they like: Tasker sends text, adb numbers and booleans.
-        @Suppress("DEPRECATION")
-        val extra = { name: String -> intent.extras?.get(name)?.toString() }
+        val extra = intent::textExtra
         val settings = AutomationStore.of(context).settings.value
         refusal(command, settings, extra("token"))?.let {
             Log.w(TAG, "$command refused: $it")

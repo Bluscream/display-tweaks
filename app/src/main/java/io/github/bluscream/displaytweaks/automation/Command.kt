@@ -83,5 +83,5 @@ fun refusal(command: Command, settings: AutomationSettings, givenToken: String?)
 }
 
 /** Takes equally long for every wrong token, so that it can't be guessed character by character. */
-private fun sameToken(expected: String, given: String) =
+fun sameToken(expected: String, given: String) =
     MessageDigest.isEqual(expected.toByteArray(), given.toByteArray())

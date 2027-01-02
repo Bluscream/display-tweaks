@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 fun SettingsPage(access: AccessState, serviceRunning: Boolean, automation: AutomationSettings, model: MainViewModel) {
     AccessRows(access, serviceRunning, model)
     PanicSection(automation, serviceRunning, model)
-    Automation(automation, model)
+    Automation(automation, serviceRunning, model)
     MqttSection(model)
     Section(stringResource(R.string.restore)) {
         Text(stringResource(R.string.restore_text))
@@ -54,7 +54,7 @@ private fun PanicSection(automation: AutomationSettings, serviceRunning: Boolean
     }
 
 @Composable
-private fun Automation(automation: AutomationSettings, model: MainViewModel) =
+private fun Automation(automation: AutomationSettings, serviceRunning: Boolean, model: MainViewModel) =
     Section(stringResource(R.string.automation)) {
         Text(stringResource(R.string.automation_text))
         SwitchRow(stringResource(R.string.automation_allow), automation.enabled) {
@@ -63,7 +63,7 @@ private fun Automation(automation: AutomationSettings, model: MainViewModel) =
         SwitchRow(stringResource(R.string.automation_token_required), automation.requireToken, automation.enabled) {
             model.changeAutomation { copy(requireToken = it) }
         }
-        if (automation.enabled && automation.requireToken) Token(automation.token, model)
+        if (automation.enabled && automation.requireToken) SecretRow(automation.token, model::newToken)
         if (automation.enabled && !automation.requireToken) {
             Text(stringResource(R.string.automation_open), color = MaterialTheme.colorScheme.error)
         }
@@ -75,12 +75,13 @@ private fun Automation(automation: AutomationSettings, model: MainViewModel) =
                 style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
             )
         }
+        DialogSettings(serviceRunning, model)
     }
 
 private fun names(needsAuth: Boolean) = Command.entries.filter { it.needsAuth == needsAuth }.joinToString { it.name }
 
 @Composable
-private fun Token(token: String, model: MainViewModel) {
+fun SecretRow(token: String, onNew: () -> Unit) {
     var shown by remember { mutableStateOf(false) }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -94,7 +95,7 @@ private fun Token(token: String, model: MainViewModel) {
         OutlinedButton(onClick = { scope.launch { clipboard.setClipEntry(secret(token)) } }) {
             Text(stringResource(R.string.token_copy))
         }
-        OutlinedButton(onClick = model::newToken) { Text(stringResource(R.string.token_new)) }
+        OutlinedButton(onClick = onNew) { Text(stringResource(R.string.token_new)) }
     }
 }
 

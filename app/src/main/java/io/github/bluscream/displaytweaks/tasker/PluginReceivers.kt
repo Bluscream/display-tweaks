@@ -12,6 +12,7 @@ import io.github.bluscream.displaytweaks.automation.CommandReceiver
 import io.github.bluscream.displaytweaks.automation.CommandRunner
 import io.github.bluscream.displaytweaks.automation.mayLiftPrivacy
 import io.github.bluscream.displaytweaks.automation.refusal
+import io.github.bluscream.displaytweaks.automation.textBundle
 import io.github.bluscream.displaytweaks.night.NightMode
 import io.github.bluscream.displaytweaks.overlay.EffectsService
 import io.github.bluscream.displaytweaks.overlay.EffectsStore
@@ -25,10 +26,10 @@ import kotlinx.coroutines.launch
  */
 class FireReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val saved = intent.getBundleExtra(Plugin.EXTRA_BUNDLE) ?: return
-        val command = Command.entries.firstOrNull { it.name == saved.getString(Plugin.COMMAND) } ?: return
+        val saved = intent.textBundle(Plugin.EXTRA_BUNDLE) ?: return
+        val command = Command.entries.firstOrNull { it.name == saved[Plugin.COMMAND] } ?: return
         val settings = AutomationStore.of(context).settings.value
-        val token = saved.getString(Plugin.TOKEN)
+        val token = saved[Plugin.TOKEN]
         val ordered = isOrderedBroadcast
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
@@ -36,7 +37,7 @@ class FireReceiver : BroadcastReceiver() {
             val errors = if (refused != null) {
                 listOf(refused)
             } else {
-                CommandRunner(context.applicationContext).run(command, mayLiftPrivacy(settings, token), saved::getString)
+                CommandRunner(context.applicationContext).run(command, mayLiftPrivacy(settings, token), saved::get)
             }
             errors.forEach { Log.w("FireReceiver", "$command: $it") }
             CommandReceiver.announce(command)
@@ -55,7 +56,7 @@ class FireReceiver : BroadcastReceiver() {
 /** Answers whether a condition is met. It reveals nothing private, so it needs no token. */
 class QueryReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val name = intent.getBundleExtra(Plugin.EXTRA_BUNDLE)?.getString(Plugin.CONDITION)
+        val name = intent.textBundle(Plugin.EXTRA_BUNDLE)?.get(Plugin.CONDITION)
         val condition = Condition.entries.firstOrNull { it.name == name } ?: return
         if (!isOrderedBroadcast) return
         val met = when (condition) {

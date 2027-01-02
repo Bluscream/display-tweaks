@@ -7,6 +7,7 @@ import io.github.bluscream.displaytweaks.adb.AdbGuardStore
 import io.github.bluscream.displaytweaks.apps.AppTweaks
 import io.github.bluscream.displaytweaks.color.ColorAdjustment
 import io.github.bluscream.displaytweaks.color.ColorEngine
+import io.github.bluscream.displaytweaks.dialog.DialogQueue
 import io.github.bluscream.displaytweaks.display.DisplayController
 import io.github.bluscream.displaytweaks.display.RotationController
 import io.github.bluscream.displaytweaks.display.UnderscanController
@@ -83,6 +84,7 @@ class Panic(private val context: Context) {
                 )
             }
             EffectsService.unlockTouches()
+            DialogQueue.shared.clear()
         }
 
         /** What the app's own WRITE_SECURE_SETTINGS can do, even before the device is unlocked after a restart. */
