@@ -1,9 +1,6 @@
 package io.github.bluscream.devicetweaks.ui
 
 import android.content.Context
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -21,9 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.edit
 import io.github.bluscream.devicetweaks.R
@@ -42,13 +36,7 @@ fun Consent(onLeave: () -> Unit, content: @Composable () -> Unit) {
         properties = DialogProperties(dismissOnClickOutside = false),
         icon = { Icon(Icons.Rounded.Warning, contentDescription = null) },
         title = { Text(stringResource(R.string.consent_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.consent_quote), fontStyle = FontStyle.Italic)
-                Text(stringResource(R.string.consent_by), Modifier.fillMaxWidth(), textAlign = TextAlign.End)
-                Text(stringResource(R.string.consent_text))
-            }
-        },
+        text = { Text(stringResource(R.string.consent_text), Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = {
             Button(onClick = {
                 prefs.edit(commit = true) { putBoolean(ACCEPTED, true) }
