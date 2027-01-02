@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.os.Build
 import android.os.PersistableBundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -27,17 +29,33 @@ import io.github.bluscream.displaytweaks.automation.AutomationSettings
 import io.github.bluscream.displaytweaks.automation.Command
 import kotlinx.coroutines.launch
 
+private const val FILE_TYPE = "application/json"
+
 @Composable
 fun SettingsPage(access: AccessState, serviceRunning: Boolean, automation: AutomationSettings, model: MainViewModel) {
     AccessRows(access, serviceRunning, model)
     PanicSection(automation, serviceRunning, model)
     Automation(automation, serviceRunning, model)
     MqttSection(model)
+    FileSection(model)
     Section(stringResource(R.string.restore)) {
         Text(stringResource(R.string.restore_text))
         OutlinedButton(onClick = model::restoreEverything, enabled = access.canRunCommands) {
             Text(stringResource(R.string.restore))
         }
+    }
+}
+
+@Composable
+private fun FileSection(model: MainViewModel) = Section(stringResource(R.string.file)) {
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(FILE_TYPE)) { it?.let(model::saveSettings) }
+    val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::loadSettings) }
+    val name = stringResource(R.string.file_name)
+    Text(stringResource(R.string.file_text))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = { model.choosingFile { save.launch(name) } }) { Text(stringResource(R.string.file_save)) }
+        // Any type, because not every file manager knows this one.
+        OutlinedButton(onClick = { model.choosingFile { load.launch(arrayOf("*/*")) } }) { Text(stringResource(R.string.file_load)) }
     }
 }
 

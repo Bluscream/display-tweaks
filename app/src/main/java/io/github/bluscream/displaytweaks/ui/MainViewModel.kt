@@ -3,6 +3,8 @@ package io.github.bluscream.displaytweaks.ui
 import android.app.Application
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.util.Log
 import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
@@ -97,6 +99,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import rikka.shizuku.Shizuku
+import io.github.bluscream.displaytweaks.settings.SettingsFile
+import io.github.bluscream.displaytweaks.settings.load
+import java.io.IOException
+import kotlin.system.exitProcess
+import org.json.JSONException
 
 data class AccessState(
     val shizuku: BackendState = BackendState.MISSING,
@@ -386,6 +393,44 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     fun restoreEverything() = run {
         val errors = Panic(app).restore(liftPrivacy = true) + listOfNotNull(vr.restoreUpdates())
         if (errors.isEmpty()) show("Everything is back to how it was.") else showAll(errors)
+    }
+
+    fun choosingFile(launch: () -> Unit) = try {
+        launch()
+    } catch (e: ActivityNotFoundException) {
+        Log.w("MainViewModel", "No file picker", e)
+        show(app.getString(R.string.file_no_picker))
+    }
+
+    fun saveSettings(to: Uri) = run {
+        // Both have records that don't go into the file, so another app couldn't end them properly.
+        if (night.value.active) return@run show(app.getString(R.string.file_night))
+        if (state.value.secondsLeft != null) return@run show(app.getString(R.string.file_waiting))
+        val error = try {
+            app.contentResolver.openOutputStream(to, "wt")?.use { it.write(SettingsFile.of(app, Build.MODEL).write().toByteArray()) }
+            null
+        } catch (e: IOException) {
+            Log.w("MainViewModel", "The settings can't be saved", e)
+            e.message
+        }
+        show(error ?: app.getString(R.string.file_saved))
+    }
+
+    fun loadSettings(from: Uri) = run {
+        if (state.value.secondsLeft != null) return@run show(app.getString(R.string.file_waiting))
+        val file = try {
+            app.contentResolver.openInputStream(from)?.use { SettingsFile.read(it.reader().readText()) }
+        } catch (e: IOException) {
+            Log.w("MainViewModel", "The settings can't be read", e)
+            null
+        } catch (e: JSONException) {
+            Log.w("MainViewModel", "Not a settings file", e)
+            null
+        } ?: return@run show(app.getString(R.string.file_wrong))
+        file.load(app, Build.MODEL)
+        // Everything that runs still has the old settings, and would write them back.
+        app.packageManager.getLaunchIntentForPackage(app.packageName)?.component?.let { app.startActivity(Intent.makeRestartActivityTask(it)) }
+        exitProcess(0)
     }
 
     fun panic() = run { showAll(Panic(app).run(liftPrivacy = true)) }

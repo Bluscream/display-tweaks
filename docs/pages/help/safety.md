@@ -32,6 +32,12 @@ Turns everything off and sets brightness to 50 %. It starts when:
 Restarts and keys also lift privacy blocks. Broadcasts and intents only do that with the token, or if you allow it in
 Settings: otherwise any app could unblock the camera.
 
+## Settings as a file
+
+**Settings → Settings as a file** saves your choices, for another device or after a new installation. Keys and passwords aren't in
+the file, so enter those again. On the same model, the file also brings along what was set before the app changed it, so that
+**Restore everything** still works there.
+
 ## Restore everything
 
 **Settings → Restore everything** puts back every setting that the app changed. Use it before you uninstall, because Android
