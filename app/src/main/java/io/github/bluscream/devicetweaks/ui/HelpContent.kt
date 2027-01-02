@@ -3,12 +3,15 @@ package io.github.bluscream.devicetweaks.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.Card
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -16,15 +19,19 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -48,6 +55,7 @@ import io.github.bluscream.devicetweaks.R
 import io.github.bluscream.devicetweaks.help.ABOUT
 import io.github.bluscream.devicetweaks.help.HelpPage
 import io.github.bluscream.devicetweaks.help.HelpSection
+import io.github.bluscream.devicetweaks.help.anchorOf
 import io.github.bluscream.devicetweaks.help.helpPages
 import io.github.bluscream.devicetweaks.help.linkedPage
 import kotlinx.coroutines.Dispatchers
@@ -60,11 +68,11 @@ private fun rememberHelp(): List<HelpPage> {
     return pages
 }
 
-/** The list of pages, or the one called [open]. */
+/** The list of pages, or the one that [open] names, as "page" or "page#chapter". */
 @Composable
-fun HelpContent(open: String?, onOpen: (String?) -> Unit, onLink: (String) -> Unit, onWeb: (String) -> Unit) {
+fun HelpContent(open: String?, onOpen: (String?) -> Unit, onBack: () -> Unit, onLink: (String) -> Unit, onWeb: (String) -> Unit) {
     val pages = rememberHelp()
-    val page = pages.firstOrNull { it.name == open }
+    val page = pages.firstOrNull { it.name == open?.substringBefore('#') }
     if (page == null) {
         CardGrid {
             pages.filter { it.name != ABOUT }.forEach {
@@ -78,7 +86,7 @@ fun HelpContent(open: String?, onOpen: (String?) -> Unit, onLink: (String) -> Un
         }
         return
     }
-    BackHandler { onOpen(null) }
+    BackHandler(onBack = onBack)
     Text(page.title, style = MaterialTheme.typography.titleLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { onOpen(null) }) { Text(stringResource(R.string.help_back)) }
@@ -87,7 +95,13 @@ fun HelpContent(open: String?, onOpen: (String?) -> Unit, onLink: (String) -> Un
     // One column, unlike everywhere else: a page is read from top to bottom, and its tables need the width.
     Links(onLink, onWeb) {
         Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-            key(page.name) { page.sections.forEach { Chapter(it) } }
+            key(open) {
+                val wanted = open?.substringAfter('#', "").orEmpty()
+                page.sections.forEach { section ->
+                    val isWanted = wanted.isNotEmpty() && section.title?.let(::anchorOf) == wanted
+                    Box(if (isWanted) Modifier.broughtToTop() else Modifier) { Chapter(section) }
+                }
+            }
         }
     }
 }
@@ -153,3 +167,17 @@ private fun MarkdownText(text: String) = Markdown(
         },
     ),
 )
+
+/** Scrolls so far that this is at the top, or as far as the page goes. */
+@Composable
+private fun Modifier.broughtToTop(): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    val height = LocalWindowInfo.current.containerSize.height.toFloat()
+    LaunchedEffect(Unit) {
+        // Once its place is known.
+        withFrameNanos {}
+        // As high as the window, because something smaller would only be moved to the lower edge.
+        requester.bringIntoView(Rect(0f, 0f, 1f, height))
+    }
+    return bringIntoViewRequester(requester)
+}

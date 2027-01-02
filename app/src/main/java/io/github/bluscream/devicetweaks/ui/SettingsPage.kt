@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bluscream.devicetweaks.R
 import io.github.bluscream.devicetweaks.automation.AutomationSettings
-import io.github.bluscream.devicetweaks.automation.Command
+import io.github.bluscream.devicetweaks.help.HelpTopic
 import io.github.bluscream.devicetweaks.settings.Opening
 import io.github.bluscream.devicetweaks.settings.SettingsFile
 import kotlinx.coroutines.launch
@@ -42,7 +42,7 @@ private const val FILE_TYPE = "application/json"
 
 @Composable
 fun SettingsPage(access: AccessState, serviceRunning: Boolean, automation: AutomationSettings, model: MainViewModel) {
-    Section(stringResource(R.string.access)) { AccessRows(access, serviceRunning, model) }
+    Section(stringResource(R.string.access), HelpTopic.ACCESS) { AccessRows(access, serviceRunning, model) }
     PanicSection(automation, access, serviceRunning, model)
     Automation(automation, serviceRunning, model)
     NetworkSection(automation.token, model)
@@ -51,7 +51,7 @@ fun SettingsPage(access: AccessState, serviceRunning: Boolean, automation: Autom
 }
 
 @Composable
-private fun FileSection(model: MainViewModel) = Section(stringResource(R.string.file)) {
+private fun FileSection(model: MainViewModel) = Section(stringResource(R.string.file), HelpTopic.FILE) {
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(FILE_TYPE)) { it?.let(model::saveSettings) }
     val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::readSettings) }
     val name = stringResource(R.string.file_name)
@@ -99,25 +99,23 @@ private fun LoadDialog(file: SettingsFile, withSecrets: Boolean, onLoad: () -> U
 
 @Composable
 private fun PanicSection(automation: AutomationSettings, access: AccessState, serviceRunning: Boolean, model: MainViewModel) =
-    Section(stringResource(R.string.undo_all)) {
+    Section(stringResource(R.string.undo_all), HelpTopic.UNDO, listOf(Right.SHELL)) {
         Text(stringResource(R.string.restore_text))
         OutlinedButton(onClick = model::restoreEverything, enabled = access.canRunCommands) {
             Text(stringResource(R.string.restore))
         }
-        Part(stringResource(R.string.panic))
+        Part(stringResource(R.string.panic), help = HelpTopic.PANIC)
         Text(stringResource(R.string.panic_text))
         ServiceHint(serviceRunning)
         SwitchRow(stringResource(R.string.panic_privacy), automation.panicLiftsPrivacy) {
             model.changeAutomation { copy(panicLiftsPrivacy = it) }
         }
-        Text(stringResource(R.string.panic_privacy_hint), style = MaterialTheme.typography.bodySmall)
         Button(onClick = model::panic) { Text(stringResource(R.string.panic_now)) }
     }
 
 @Composable
 private fun Automation(automation: AutomationSettings, serviceRunning: Boolean, model: MainViewModel) =
-    Section(stringResource(R.string.automation)) {
-        Text(stringResource(R.string.automation_text))
+    Section(stringResource(R.string.automation), HelpTopic.AUTOMATION) {
         SwitchRow(stringResource(R.string.automation_allow), automation.enabled) {
             model.changeAutomation { copy(enabled = it) }
         }
@@ -128,18 +126,8 @@ private fun Automation(automation: AutomationSettings, serviceRunning: Boolean, 
         if (automation.enabled && !automation.requireToken) {
             Text(stringResource(R.string.automation_open), color = MaterialTheme.colorScheme.error)
         }
-        Text(stringResource(R.string.automation_always, names(needsAuth = false)))
-        Text(stringResource(R.string.automation_others, names(needsAuth = true)))
-        SelectionContainer {
-            Text(
-                stringResource(R.string.automation_example),
-                style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
-            )
-        }
         DialogSettings(serviceRunning, model)
     }
-
-private fun names(needsAuth: Boolean) = Command.entries.filter { it.needsAuth == needsAuth }.joinToString { it.name }
 
 @Composable
 fun SecretRow(token: String, onNew: () -> Unit) {

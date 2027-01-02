@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bluscream.devicetweaks.R
+import io.github.bluscream.devicetweaks.help.HelpTopic
 import io.github.bluscream.devicetweaks.network.API_PATH
 import io.github.bluscream.devicetweaks.network.Certificate
 import io.github.bluscream.devicetweaks.network.DASHBOARD_PATH
@@ -36,7 +37,7 @@ import kotlinx.coroutines.withContext
 
 /** Opens the app to other devices: an API, MCP and a dashboard. */
 @Composable
-fun NetworkSection(token: String, model: MainViewModel) = Section(stringResource(R.string.network)) {
+fun NetworkSection(token: String, model: MainViewModel) = Section(stringResource(R.string.network), HelpTopic.NETWORK) {
     val saved by model.network.collectAsStateWithLifecycle()
     val state by NetworkService.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -47,7 +48,6 @@ fun NetworkSection(token: String, model: MainViewModel) = Section(stringResource
         // Android 17 also keeps connections away that come in from the home network.
         if (on && !mayUseNetwork(context)) askForNetwork.launch(LOCAL_NETWORK)
     }
-    Text(stringResource(R.string.network_text))
     SwitchRow(stringResource(R.string.network_dashboard), saved.dashboard) { change(it) { copy(dashboard = it) } }
     SwitchRow(stringResource(R.string.network_api), saved.api) { change(it) { copy(api = it) } }
     SwitchRow(stringResource(R.string.network_mcp), saved.mcp) { change(it) { copy(mcp = it) } }

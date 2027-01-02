@@ -1,7 +1,7 @@
 ---
 title: API and dashboard
 description: Access from the network, for browsers, scripts and AI assistants
-order: 6
+order: 12
 permalink: /api/
 ---
 

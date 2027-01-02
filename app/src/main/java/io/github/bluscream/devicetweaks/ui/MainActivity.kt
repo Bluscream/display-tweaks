@@ -35,9 +35,11 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -143,12 +145,20 @@ private fun AppRoot(model: MainViewModel) {
     LaunchedEffect(page) { if (page == Page.APPS) model.listApps() }
     val app = state.app.takeIf { page == Page.APPS }
     var helpPage by rememberSaveable { mutableStateOf<String?>(null) }
+    // Where a card's "?" was tapped, and how far down, so that Back leads there again.
+    var cameFrom by rememberSaveable { mutableStateOf<Page?>(null) }
+    var cameFromPosition by rememberSaveable { mutableIntStateOf(0) }
+    // Every page starts at its own top.
+    val scroll = key(page, app?.app?.packageName, helpPage) { rememberScrollState(if (page == cameFrom) cameFromPosition else 0) }
     val openHelp = { name: String ->
         page = if (name == ABOUT) Page.ABOUT else Page.HELP
         if (name != ABOUT) helpPage = name
     }
-    // Every page starts at its own top.
-    val scroll = key(page, app?.app?.packageName, helpPage) { rememberScrollState() }
+    val leaveHelp = {
+        helpPage = null
+        cameFrom?.let { page = it }
+        Unit
+    }
     val visible = zoomPadding(effects, service)
     val pages = Page.entries.filter { it != Page.VR || state.vr != null }
     ScrollingNavigation(pages.size, pages.indexOf(page), Modifier.padding(visible), items = {
@@ -158,6 +168,7 @@ private fun AppRoot(model: MainViewModel) {
                 onClick = {
                     // A second tap leads back to the list of pages.
                     if (entry == Page.HELP && page == entry) helpPage = null
+                    cameFrom = null
                     page = entry
                 },
                 icon = { Icon(entry.icon, contentDescription = null) },
@@ -179,21 +190,35 @@ private fun AppRoot(model: MainViewModel) {
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (app == null) Text(stringResource(page.title), style = MaterialTheme.typography.headlineMedium)
-                    when (page) {
-                        Page.DISPLAY -> DisplayTabs(
-                            displayTab, { displayTab = it }, state, effects, night, service, model,
-                        ) { page = Page.SETTINGS }
-                        Page.LOCK -> CardGrid { LockPage(effects, service, model) }
-                        Page.PRIVACY -> CardGrid { PrivacyPage(state, model) { page = Page.SETTINGS } }
-                        Page.TWEAKS -> CardGrid { TweaksPage(state, model) { page = Page.SETTINGS } }
-                        Page.AUDIO -> CardGrid { AudioPage(state, model) }
-                        Page.APPS -> app?.let {
-                            AppDetails(it, state.access, model) { page = Page.SETTINGS }
+                    val links = CardLinks(
+                        state.access,
+                        openHelp = {
+                            cameFromPosition = scroll.value
+                            cameFrom = page
+                            openHelp(it)
+                        },
+                        openAccess = {
+                            cameFrom = null
+                            page = Page.SETTINGS
+                        },
+                    )
+                    CompositionLocalProvider(LocalCardLinks provides links) {
+                        when (page) {
+                            Page.DISPLAY -> DisplayTabs(
+                                displayTab, { displayTab = it }, state, effects, night, service, model,
+                            ) { page = Page.SETTINGS }
+                            Page.LOCK -> CardGrid { LockPage(effects, service, model) }
+                            Page.PRIVACY -> CardGrid { PrivacyPage(state, model) { page = Page.SETTINGS } }
+                            Page.TWEAKS -> CardGrid { TweaksPage(state, model) { page = Page.SETTINGS } }
+                            Page.AUDIO -> CardGrid { AudioPage(state, model) }
+                            Page.APPS -> app?.let {
+                                AppDetails(it, state.access, model) { page = Page.SETTINGS }
+                            }
+                            Page.VR -> state.vr?.let { vr -> CardGrid { VrPage(vr, state, model) { page = Page.SETTINGS } } }
+                            Page.SETTINGS -> CardGrid { SettingsPage(state.access, service.running, automation, model) }
+                            Page.HELP -> HelpContent(helpPage, { helpPage = it }, leaveHelp, openHelp, model::openPage)
+                            Page.ABOUT -> AboutContent(openHelp, model::openPage)
                         }
-                        Page.VR -> state.vr?.let { vr -> CardGrid { VrPage(vr, state, model) { page = Page.SETTINGS } } }
-                        Page.SETTINGS -> CardGrid { SettingsPage(state.access, service.running, automation, model) }
-                        Page.HELP -> HelpContent(helpPage, { helpPage = it }, openHelp, model::openPage)
-                        Page.ABOUT -> AboutContent(openHelp, model::openPage)
                     }
                 }
             }

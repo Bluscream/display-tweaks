@@ -1,7 +1,7 @@
 ---
 title: ADB requests
 description: Answering them by trusted Wi-Fi
-order: 7
+order: 13
 permalink: /adb/
 ---
 

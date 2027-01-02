@@ -32,4 +32,10 @@ class AccessStateTest {
     @Test
     fun `Shizuku started as root gives both`() =
         assertEquals(listOf(Right.SHELL, Right.ROOT), AccessState(shizuku = BackendState.READY, shizukuIsRoot = true).given())
+
+    @Test
+    fun `a card only shows a lock for what can be allowed`() {
+        val access = AccessState(shizuku = BackendState.READY, dhizuku = BackendState.NEEDS_PERMISSION)
+        assertEquals(listOf(Right.OWNER), access.missing(Right.entries))
+    }
 }

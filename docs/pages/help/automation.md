@@ -1,7 +1,7 @@
 ---
 title: Automation
 description: Broadcasts, Tasker and other automation apps
-order: 4
+order: 10
 permalink: /automation/
 ---
 
@@ -27,7 +27,8 @@ Send broadcasts to `io.github.bluscream.devicetweaks/.automation.CommandReceiver
 | `ROTATION` | `mode`: `auto`, `portrait`, `portrait_reverse`, `portrait_sensor`, `landscape`, `landscape_reverse`, `landscape_sensor`, `lock`, `guard` (switches over) | yes |
 | `BLOCK` | `what`: `sensors`, `camera`, `microphone`, `location`; `on` | yes |
 
-Send the token from Settings as the extra `token`.
+Those with *never* also work while automation is off, because they only make the screen usable again. Send the token from Settings as the
+extra `token`.
 
 Commands apply at once and without a question, because nobody may be there to answer. With the extra `confirm` set to `true`,
 `BRIGHTNESS`, `EXTRA_DIM`, both overlays and, with root, `COLORS` ask on the screen and go back after 15 seconds without an

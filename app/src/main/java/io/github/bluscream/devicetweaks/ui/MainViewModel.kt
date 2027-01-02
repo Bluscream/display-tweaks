@@ -14,19 +14,19 @@ import io.github.bluscream.devicetweaks.adb.AccessPoint
 import io.github.bluscream.devicetweaks.adb.AdbGuardStore
 import io.github.bluscream.devicetweaks.adb.AdbPromptService
 import io.github.bluscream.devicetweaks.adb.Wifi
+import io.github.bluscream.devicetweaks.apps.AppLink
 import io.github.bluscream.devicetweaks.apps.AppShortcut
 import io.github.bluscream.devicetweaks.apps.AppState
+import io.github.bluscream.devicetweaks.apps.AppTarget
 import io.github.bluscream.devicetweaks.apps.AppTweaks
 import io.github.bluscream.devicetweaks.apps.FirewallGuide
 import io.github.bluscream.devicetweaks.apps.InstalledApp
 import io.github.bluscream.devicetweaks.apps.InstalledApps
+import io.github.bluscream.devicetweaks.audio.AudioRange
+import io.github.bluscream.devicetweaks.audio.VERY_QUIET
 import io.github.bluscream.devicetweaks.automation.AutomationSettings
 import io.github.bluscream.devicetweaks.automation.AutomationStore
 import io.github.bluscream.devicetweaks.automation.CommandReceiver
-import io.github.bluscream.devicetweaks.apps.AppLink
-import io.github.bluscream.devicetweaks.apps.AppTarget
-import io.github.bluscream.devicetweaks.audio.AudioRange
-import io.github.bluscream.devicetweaks.audio.VERY_QUIET
 import io.github.bluscream.devicetweaks.button.AppButton
 import io.github.bluscream.devicetweaks.button.ButtonApps
 import io.github.bluscream.devicetweaks.color.ColorAdjustment
@@ -37,9 +37,9 @@ import io.github.bluscream.devicetweaks.dialog.DialogStore
 import io.github.bluscream.devicetweaks.display.Borders
 import io.github.bluscream.devicetweaks.display.DisplayController
 import io.github.bluscream.devicetweaks.display.DisplayState
+import io.github.bluscream.devicetweaks.display.Overrides
 import io.github.bluscream.devicetweaks.display.Rotation
 import io.github.bluscream.devicetweaks.display.RotationController
-import io.github.bluscream.devicetweaks.display.Overrides
 import io.github.bluscream.devicetweaks.display.ScreenSize
 import io.github.bluscream.devicetweaks.display.UnderscanController
 import io.github.bluscream.devicetweaks.light.LightController
@@ -66,7 +66,6 @@ import io.github.bluscream.devicetweaks.privacy.Policy
 import io.github.bluscream.devicetweaks.privacy.PolicyController
 import io.github.bluscream.devicetweaks.privacy.PrivacyController
 import io.github.bluscream.devicetweaks.privacy.PrivacyState
-import io.github.bluscream.devicetweaks.privilege.BackendState
 import io.github.bluscream.devicetweaks.privilege.DhizukuAccess
 import io.github.bluscream.devicetweaks.privilege.Privileges
 import io.github.bluscream.devicetweaks.privilege.ShizukuBackend
@@ -79,11 +78,13 @@ import io.github.bluscream.devicetweaks.rotation.RotationStore
 import io.github.bluscream.devicetweaks.safety.Guard
 import io.github.bluscream.devicetweaks.safety.Safeguard
 import io.github.bluscream.devicetweaks.safety.isRisky
-import io.github.bluscream.devicetweaks.safety.isTooDark
 import io.github.bluscream.devicetweaks.safety.isTooCovered
+import io.github.bluscream.devicetweaks.safety.isTooDark
 import io.github.bluscream.devicetweaks.safety.visibleLight
 import io.github.bluscream.devicetweaks.settings.SettingKey
+import io.github.bluscream.devicetweaks.settings.SettingsFile
 import io.github.bluscream.devicetweaks.settings.SystemSettings
+import io.github.bluscream.devicetweaks.settings.load
 import io.github.bluscream.devicetweaks.tweaks.NAVIGATION_MODE
 import io.github.bluscream.devicetweaks.tweaks.PRIVACY_TWEAKS
 import io.github.bluscream.devicetweaks.tweaks.TWEAKS
@@ -93,20 +94,17 @@ import io.github.bluscream.devicetweaks.vr.VR_SETTING_KEYS
 import io.github.bluscream.devicetweaks.vr.VrController
 import io.github.bluscream.devicetweaks.vr.VrShortcut
 import io.github.bluscream.devicetweaks.vr.VrState
+import java.io.IOException
+import kotlin.system.exitProcess
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import rikka.shizuku.Shizuku
-import io.github.bluscream.devicetweaks.settings.SettingsFile
-import io.github.bluscream.devicetweaks.settings.load
-import java.io.IOException
-import kotlin.system.exitProcess
 import org.json.JSONException
+import rikka.shizuku.Shizuku
 
 /** Networks around the device, for choosing the trusted ones. */
 data class WifiSearch(

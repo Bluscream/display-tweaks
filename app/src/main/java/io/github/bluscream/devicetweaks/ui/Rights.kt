@@ -1,14 +1,13 @@
 package io.github.bluscream.devicetweaks.ui
 
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.res.stringResource
 import io.github.bluscream.devicetweaks.R
+import io.github.bluscream.devicetweaks.help.HelpTopic
 import io.github.bluscream.devicetweaks.privilege.BackendState
 
 /** What a setting needs beyond what every app may do. */
@@ -54,23 +53,12 @@ fun Needs(right: Right, access: AccessState, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalMayChange provides (access.has(right) && LocalMayChange.current), content)
 }
 
-/** At the top of pages that are grey or nearly empty without a shell, or partly grey without root where a page [usesRoot]. */
+/** At the top of pages that are nearly empty because the device has nothing that could run commands. */
 @Composable
-fun AccessHint(access: AccessState, usesRoot: Boolean = false, onOpenAccess: () -> Unit) {
-    val text = when {
-        !access.canRunCommands -> if (access.couldHave(Right.SHELL)) R.string.access_not_allowed else R.string.access_missing
-        usesRoot && access.couldHave(Right.ROOT) && !access.hasRoot -> R.string.root_not_allowed
-        else -> return
-    }
-    Section(stringResource(R.string.access_needed)) {
-        Text(stringResource(text))
+fun AccessHint(access: AccessState, onOpenAccess: () -> Unit) {
+    if (access.couldHave(Right.SHELL)) return
+    Section(stringResource(R.string.access_needed), HelpTopic.ACCESS) {
+        Text(stringResource(R.string.access_missing))
         Button(onClick = onOpenAccess) { Text(stringResource(R.string.open_access)) }
     }
-}
-
-/** A heading inside of a card. */
-@Composable
-fun Part(title: String) {
-    HorizontalDivider()
-    Text(title, style = MaterialTheme.typography.titleSmall)
 }

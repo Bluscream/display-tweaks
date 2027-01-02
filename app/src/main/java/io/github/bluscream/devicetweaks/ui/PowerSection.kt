@@ -2,7 +2,6 @@ package io.github.bluscream.devicetweaks.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,11 +13,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bluscream.devicetweaks.R
 import io.github.bluscream.devicetweaks.apps.AppShortcut
+import io.github.bluscream.devicetweaks.help.HelpTopic
 import io.github.bluscream.devicetweaks.power.PowerMenuActivity
 import io.github.bluscream.devicetweaks.power.PowerMenuService
 
 @Composable
-fun PowerSection(state: UiState, model: MainViewModel) = Section(stringResource(R.string.power_menu)) {
+fun PowerSection(state: UiState, model: MainViewModel) = Section(stringResource(R.string.power_menu), HelpTopic.POWER_MENU) {
     val context = LocalContext.current
     val replaced by PowerMenuService.running.collectAsStateWithLifecycle()
     Text(stringResource(R.string.power_text))
@@ -33,6 +33,5 @@ fun PowerSection(state: UiState, model: MainViewModel) = Section(stringResource(
         SwitchRow(stringResource(R.string.power_replace), replaced, replaced || state.access.canStartServices) {
             model.replacePowerMenu(it)
         }
-        Text(stringResource(R.string.power_replace_text), style = MaterialTheme.typography.bodySmall)
     }
 }

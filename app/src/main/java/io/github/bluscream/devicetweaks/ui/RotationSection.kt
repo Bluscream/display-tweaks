@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,10 +22,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bluscream.devicetweaks.R
 import io.github.bluscream.devicetweaks.display.Rotation
 import io.github.bluscream.devicetweaks.display.panelSize
+import io.github.bluscream.devicetweaks.help.HelpTopic
 import io.github.bluscream.devicetweaks.rotation.RotationMode
 
 @Composable
-fun RotationSection(rotation: Rotation, enabled: Boolean, serviceRunning: Boolean, model: MainViewModel) = Section(stringResource(R.string.rotation)) {
+fun RotationSection(rotation: Rotation, enabled: Boolean, serviceRunning: Boolean, model: MainViewModel) = Section(stringResource(R.string.rotation), HelpTopic.ROTATION, listOf(Right.SHELL)) {
     val context = LocalContext.current
     val isBuiltUpright = remember { panelSize(context).run { width <= height } }
     val current = RotationMode.of(rotation, isBuiltUpright)
@@ -36,9 +36,7 @@ fun RotationSection(rotation: Rotation, enabled: Boolean, serviceRunning: Boolea
     SwitchRow(stringResource(R.string.rotation_force), rotation.isGuarded, enabled && (rotation.degrees != null || serviceRunning)) {
         model.chooseRotation(RotationMode.GUARD)
     }
-    Text(stringResource(R.string.rotation_hint), style = MaterialTheme.typography.bodySmall)
     SwitchRow(stringResource(R.string.rotation_ignore), rotation.ignoringApps, enabled) { model.setRotation(rotation.copy(ignoringApps = it)) }
-    Text(stringResource(R.string.rotation_ignore_text), style = MaterialTheme.typography.bodySmall)
 
     val settings by model.rotationButtons.collectAsStateWithLifecycle()
     val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
@@ -56,7 +54,6 @@ fun RotationSection(rotation: Rotation, enabled: Boolean, serviceRunning: Boolea
             model.changeRotationButtons { copy(buttons = if (mode in buttons) buttons - mode else buttons + mode) }
         }
     }
-    Text(stringResource(R.string.rotation_notification_text), style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable

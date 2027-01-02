@@ -4,14 +4,13 @@ import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.bluscream.devicetweaks.R
+import io.github.bluscream.devicetweaks.help.HelpTopic
 import io.github.bluscream.devicetweaks.overlay.KeepAwakeTile
 import io.github.bluscream.devicetweaks.privacy.CameraTile
 import io.github.bluscream.devicetweaks.privacy.MicrophoneTile
@@ -30,15 +29,10 @@ import io.github.bluscream.devicetweaks.tweaks.Tweak
 
 @Composable
 fun PrivacyPage(state: UiState, model: MainViewModel, onOpenAccess: () -> Unit) {
-    AccessHint(state.access, onOpenAccess = onOpenAccess)
+    AccessHint(state.access, onOpenAccess)
     Needs(Right.SHELL, state.access) { QuickBlocks(state, model) }
     Needs(Right.OWNER, state.access) {
-        Section(stringResource(R.string.policies)) {
-            Text(stringResource(R.string.policies_text), style = MaterialTheme.typography.bodySmall)
-            if (!state.access.has(Right.OWNER)) {
-                Text(stringResource(R.string.policies_need_dhizuku), color = MaterialTheme.colorScheme.error)
-                Button(onClick = onOpenAccess) { Text(stringResource(R.string.open_access)) }
-            }
+        Section(stringResource(R.string.policies), HelpTopic.STRICT_BLOCKS, listOf(Right.OWNER)) {
             val policies = state.policies.orEmpty()
             // One that Home Assistant switched on can always be lifted here.
             Policy.supported.filter { it.inApp || it in policies }.forEach { policy ->
@@ -47,17 +41,16 @@ fun PrivacyPage(state: UiState, model: MainViewModel, onOpenAccess: () -> Unit) 
         }
     }
     AdbSection(state, model)
-    Needs(Right.SHELL, state.access) { Section(stringResource(R.string.privacy_more)) { Tweaks(PRIVACY_TWEAKS, state, model) } }
+    Needs(Right.SHELL, state.access) { Section(stringResource(R.string.privacy_more), HelpTopic.MORE_PRIVACY, listOf(Right.SHELL)) { Tweaks(PRIVACY_TWEAKS, state, model) } }
 }
 
 @Composable
-private fun QuickBlocks(state: UiState, model: MainViewModel) = Section(stringResource(R.string.privacy_block)) {
+private fun QuickBlocks(state: UiState, model: MainViewModel) = Section(stringResource(R.string.privacy_block), HelpTopic.QUICK_BLOCKS, listOf(Right.SHELL)) {
     val privacy = state.privacy
     BlockRow(R.string.privacy_sensors, privacy.sensors) { model.changePrivacy { setSensors(it) } }
     BlockRow(R.string.privacy_camera, privacy.camera) { model.changePrivacy { setCamera(it) } }
     BlockRow(R.string.privacy_microphone, privacy.microphone) { model.changePrivacy { setMicrophone(it) } }
     BlockRow(R.string.privacy_location, privacy.location) { model.changePrivacy { setLocation(it) } }
-    Text(stringResource(R.string.privacy_hint), style = MaterialTheme.typography.bodySmall)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         Part(stringResource(R.string.privacy_tiles))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -72,15 +65,22 @@ private fun QuickBlocks(state: UiState, model: MainViewModel) = Section(stringRe
 private fun BlockRow(label: Int, blocked: Boolean?, onChange: (Boolean) -> Unit) =
     SwitchRow(stringResource(label), blocked == true, enabled = blocked != null, onChange = onChange)
 
+private fun topicOf(title: Int) = when (title) {
+    R.string.tweaks_screen -> HelpTopic.SCREEN
+    R.string.tweaks_touch -> HelpTopic.TOUCH
+    R.string.tweaks_notifications -> HelpTopic.NOTIFICATIONS
+    R.string.tweaks_power -> HelpTopic.POWER
+    else -> HelpTopic.WINDOWS
+}
+
 @Composable
 fun TweaksPage(state: UiState, model: MainViewModel, onOpenAccess: () -> Unit) {
-    AccessHint(state.access, onOpenAccess = onOpenAccess)
+    AccessHint(state.access, onOpenAccess)
     TWEAK_SECTIONS.forEach { (title, tweaks) ->
         Needs(Right.SHELL, state.access) {
-            Section(stringResource(title)) {
+            Section(stringResource(title), topicOf(title), listOf(Right.SHELL)) {
                 Tweaks(tweaks, state, model)
                 if (title == R.string.tweaks_screen) {
-                    Text(stringResource(R.string.awake_text), style = MaterialTheme.typography.bodySmall)
                     TileButton(KeepAwakeTile::class.java, R.string.awake_tile, R.drawable.ic_awake)
                 }
                 if (title == R.string.tweaks_touch && state.tweaks[NAVIGATION_MODE] == GESTURES) {

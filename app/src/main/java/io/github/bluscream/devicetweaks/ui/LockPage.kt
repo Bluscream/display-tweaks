@@ -13,6 +13,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.bluscream.devicetweaks.R
+import io.github.bluscream.devicetweaks.help.HelpTopic
 import io.github.bluscream.devicetweaks.overlay.AtTimeout
 import io.github.bluscream.devicetweaks.overlay.Effects
 import io.github.bluscream.devicetweaks.overlay.EffectsService
@@ -24,8 +25,7 @@ fun keyName(keyCode: Int): String = KeyEvent.keyCodeToString(keyCode).removePref
 
 @Composable
 fun LockPage(effects: Effects, service: EffectsService.Status, model: MainViewModel) {
-    Section(stringResource(R.string.page_lock)) {
-        Text(stringResource(R.string.lock_text))
+    Section(stringResource(R.string.page_lock), HelpTopic.TOUCH_LOCK) {
         Button(onClick = { EffectsService.lockTouches() }, enabled = service.running) {
             Text(stringResource(R.string.lock_now))
         }

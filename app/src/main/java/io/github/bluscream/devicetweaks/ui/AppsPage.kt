@@ -57,8 +57,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bluscream.devicetweaks.R
 import io.github.bluscream.devicetweaks.apps.AppInfo
 import io.github.bluscream.devicetweaks.apps.AppKind
@@ -67,10 +67,11 @@ import io.github.bluscream.devicetweaks.apps.AppState
 import io.github.bluscream.devicetweaks.apps.GameLimits
 import io.github.bluscream.devicetweaks.apps.InstalledApp
 import io.github.bluscream.devicetweaks.apps.InstalledApps
+import io.github.bluscream.devicetweaks.help.HelpTopic
 import io.github.bluscream.devicetweaks.vr.Headset
+import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.Date
 
 private val SCALES = listOf(null, "0.9", "0.8", "0.7", "0.6", "0.5")
 private val FRAME_RATES = listOf(null, 30, 45, 60, 90, 120)
@@ -172,12 +173,11 @@ fun AppDetails(state: AppState, access: AccessState, model: MainViewModel, onOpe
     AppButtons(state, access, model)
     CardGrid {
         if (access.couldHave(Right.SHELL)) {
-            Section(stringResource(R.string.app_settings)) {
+            Section(stringResource(R.string.app_settings), HelpTopic.ONE_APP, listOf(Right.SHELL)) {
                 if (access.canRunCommands) {
                     AppControls(state, model)
                 } else {
                     Text(stringResource(R.string.app_needs_access))
-                    Button(onClick = onOpenAccess) { Text(stringResource(R.string.open_access)) }
                 }
             }
         }
@@ -207,7 +207,7 @@ private fun AppButtons(state: AppState, access: AccessState, model: MainViewMode
     var asking by remember { mutableStateOf(false) }
     // The shortcut works either way; the permission only shows what is thawed at the moment.
     val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { picking = Picking.SHORTCUT }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         if (state.info?.mayFreeze == true && (access.couldHave(Right.SHELL) || access.couldHave(Right.OWNER))) {
             Button(
                 onClick = { if (app.frozen || app.kind == AppKind.USER) model.freeze(app.packageName, !app.frozen) else asking = true },
@@ -236,10 +236,10 @@ private fun AppButtons(state: AppState, access: AccessState, model: MainViewMode
                 enabled = access.canStartServices, label = { Text(stringResource(R.string.app_button)) },
             )
         }
+        // Any of the two is enough for freezing.
+        if (!access.canFreeze) Locks(listOf(Right.SHELL, Right.OWNER))
+        HelpPill(HelpTopic.FREEZING, app.label)
     }
-    Text(stringResource(R.string.app_shortcut_text), style = MaterialTheme.typography.bodySmall)
-    Text(stringResource(R.string.app_button_text), style = MaterialTheme.typography.bodySmall)
-    if (firewall != null) Text(stringResource(R.string.app_firewall_text), style = MaterialTheme.typography.bodySmall)
     when (picking) {
         Picking.SHORTCUT -> TargetDialog(app, chosen = null, onPick = {
             picking = null
@@ -284,7 +284,6 @@ private fun AppControls(state: AppState, model: MainViewModel) {
     val name = state.app.packageName
     state.mayPauseOthers?.let { allowed ->
         SwitchRow(stringResource(R.string.app_focus), allowed) { on -> model.changeApp { allowPausingOthers(name, on) } }
-        Text(stringResource(R.string.app_focus_text), style = MaterialTheme.typography.bodySmall)
     }
     state.muted?.let { muted -> SwitchRow(stringResource(R.string.app_mute), muted) { on -> model.changeApp { mute(name, on) } } }
     state.game?.let { limits ->
@@ -292,7 +291,6 @@ private fun AppControls(state: AppState, model: MainViewModel) {
         val scales = SCALES.associateWith { it?.let { scale -> "${(scale.toFloat() * 100).toInt()}%" } }
         Chips(R.string.app_scale, scales, limits.scale) { set(limits.copy(scale = it)) }
         Chips(R.string.app_fps, FRAME_RATES.associateWith { it?.toString() }, limits.fps) { set(limits.copy(fps = it)) }
-        Text(stringResource(R.string.app_game_text), style = MaterialTheme.typography.bodySmall)
     }
     // Null on everything that isn't a Quest.
     state.notifications?.let { shown ->

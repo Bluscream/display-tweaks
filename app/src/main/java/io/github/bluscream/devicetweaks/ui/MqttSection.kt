@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bluscream.devicetweaks.R
+import io.github.bluscream.devicetweaks.help.HelpTopic
 import io.github.bluscream.devicetweaks.mqtt.MqttService
 import io.github.bluscream.devicetweaks.mqtt.MqttSettings
 import io.github.bluscream.devicetweaks.mqtt.MqttState
@@ -40,7 +41,7 @@ const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 
 /** Shows this device in Home Assistant, through an MQTT broker. */
 @Composable
-fun MqttSection(model: MainViewModel) = Section(stringResource(R.string.mqtt)) {
+fun MqttSection(model: MainViewModel) = Section(stringResource(R.string.mqtt), HelpTopic.MQTT) {
     val saved by model.mqtt.collectAsStateWithLifecycle()
     val state by MqttService.state.collectAsStateWithLifecycle()
     var draft by remember(saved) { mutableStateOf(saved) }
@@ -49,7 +50,6 @@ fun MqttSection(model: MainViewModel) = Section(stringResource(R.string.mqtt)) {
         draft = wanted
         if (wanted.enabled && Build.VERSION.SDK_INT >= LOCAL_NETWORK_SDK) askForNetwork.launch(LOCAL_NETWORK) else model.setMqtt(wanted)
     }
-    Text(stringResource(R.string.mqtt_text))
     Field(R.string.mqtt_host, draft.host) { draft = draft.copy(host = it.trim()) }
     Field(R.string.mqtt_port, if (draft.port == 0) "" else "${draft.port}", KeyboardType.Number) { text ->
         if (text.length <= 5 && text.all(Char::isDigit)) draft = draft.copy(port = text.toIntOrNull() ?: 0)

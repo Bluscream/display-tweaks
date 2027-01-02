@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.bluscream.devicetweaks.R
+import io.github.bluscream.devicetweaks.help.HelpTopic
 import io.github.bluscream.devicetweaks.night.NightModeTile
 import io.github.bluscream.devicetweaks.night.NightPart
 import io.github.bluscream.devicetweaks.night.NightState
@@ -23,7 +24,7 @@ private val NightPart.label
 
 @Composable
 fun NightSection(night: NightState, access: AccessState, serviceRunning: Boolean, model: MainViewModel) =
-    Section(stringResource(R.string.night_mode)) {
+    Section(stringResource(R.string.night_mode), HelpTopic.NIGHT_MODE, listOf(Right.SHELL, Right.ROOT)) {
         SwitchRow(stringResource(R.string.night_mode_on), night.active, access.canRunCommands || night.active) {
             model.setNightMode(it)
         }

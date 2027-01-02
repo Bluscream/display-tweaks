@@ -1,7 +1,7 @@
 ---
 title: Home Assistant
 description: MQTT, and windows from other devices
-order: 5
+order: 11
 permalink: /home-assistant/
 ---
 
@@ -11,6 +11,8 @@ Under **Settings → MQTT**, enter your broker. The device then appears in Home 
 
 - Whoever can write to the broker can control the device, including locking, restarting and lifting blocks. Use a login and TLS where you can.
 - The flashlight appears as a light. With root, so does the notification LED, in colour if it has red, green and blue.
+- It shows the blocks, brightness, overlays, tweaks, and buttons to wake, lock or restart the device. The screen size, answers to adb
+  prompts and headset updates can't be changed from there. While the device sleeps, it can show as unavailable.
 - What Home Assistant's own app already shows starts disabled there if that app is installed.
 - **Remove from Home Assistant** deletes the device there. It appears once the connection is off.
 

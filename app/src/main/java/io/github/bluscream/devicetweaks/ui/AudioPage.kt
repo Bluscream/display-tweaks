@@ -10,12 +10,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bluscream.devicetweaks.R
 import io.github.bluscream.devicetweaks.audio.LOUDEST_BOOST
 import io.github.bluscream.devicetweaks.audio.QUIETEST_GAIN
+import io.github.bluscream.devicetweaks.help.HelpTopic
 import io.github.bluscream.devicetweaks.tweaks.SOUND_TWEAKS
 import kotlin.math.roundToInt
 
 @Composable
 fun AudioPage(state: UiState, model: MainViewModel) {
-    Section(stringResource(R.string.gain_title)) {
+    Section(stringResource(R.string.gain_title), HelpTopic.VOLUME, listOf(Right.SHELL)) {
         val problem by model.boostProblem.collectAsStateWithLifecycle()
         val gain = state.gain ?: 0
         if (state.gain == null) Text(stringResource(R.string.gain_unknown), color = MaterialTheme.colorScheme.error)
@@ -29,7 +30,6 @@ fun AudioPage(state: UiState, model: MainViewModel) {
             )
         }
         problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Text(stringResource(R.string.gain_text), style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.gain_warning), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         if (state.access.couldHave(Right.SHELL)) {
             Part(stringResource(R.string.tweaks_sound))

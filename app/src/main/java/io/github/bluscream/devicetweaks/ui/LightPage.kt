@@ -23,6 +23,7 @@ import io.github.bluscream.devicetweaks.color.ColorAdjustment
 import io.github.bluscream.devicetweaks.color.SaturationMethod
 import io.github.bluscream.devicetweaks.color.currentSaturation
 import io.github.bluscream.devicetweaks.color.saturationMethod
+import io.github.bluscream.devicetweaks.help.HelpTopic
 import io.github.bluscream.devicetweaks.light.BRIGHTNESS_PRESETS
 import io.github.bluscream.devicetweaks.light.COOLEST_KELVIN
 import io.github.bluscream.devicetweaks.light.ChipColor
@@ -51,19 +52,19 @@ fun LightPage(state: UiState, effects: Effects, serviceRunning: Boolean, model: 
     val access = state.access
     // Without a shell the real values can't be read, so the grey controls show what Android starts with.
     val light = state.light ?: UNREAD
-    AccessHint(access, usesRoot = true, onOpenAccess)
-    Section(stringResource(R.string.brightness)) {
+    AccessHint(access, onOpenAccess)
+    Section(stringResource(R.string.brightness), HelpTopic.BRIGHTNESS, listOf(Right.SHELL)) {
         Needs(Right.SHELL, access) { Brightness(light, effects, access.hasRoot || serviceRunning, model) }
         Part(stringResource(R.string.darker))
         Needs(Right.SHELL, access) { ExtraDim(light, model) }
         DarkOverlay(effects, serviceRunning, model)
-        Part(stringResource(R.string.brighter))
+        Part(stringResource(R.string.brighter), listOf(Right.ROOT))
         Needs(Right.ROOT, access) { Boost(effects, model) }
         WhiteOverlay(effects, serviceRunning, model)
         ServiceHint(serviceRunning)
     }
     if (access.couldHave(Right.SHELL)) {
-        Section(stringResource(R.string.colors)) {
+        Section(stringResource(R.string.colors), HelpTopic.COLORS, listOf(Right.SHELL, Right.ROOT)) {
             Needs(Right.SHELL, access) {
                 light.chipColor?.let { ChipColors(it, access.hasRoot, model) }
                 if (!access.hasRoot) Saturation(light, effects, serviceRunning, model)
@@ -111,7 +112,6 @@ private fun Brightness(
             )
         }
     }
-    Text(stringResource(R.string.presets_hint), style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
@@ -139,7 +139,6 @@ private fun DarkOverlay(effects: Effects, serviceRunning: Boolean, model: MainVi
 @Composable
 private fun Boost(effects: Effects, model: MainViewModel) {
     ColorSlider(R.string.gain, effects.color.gain, 1f..2f, enabled = true) { model.changeColor { copy(gain = it) } }
-    Text(stringResource(R.string.gain_hint), style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
@@ -150,7 +149,6 @@ private fun WhiteOverlay(effects: Effects, serviceRunning: Boolean, model: MainV
         onDrag = { model.previewTint { copy(whitePercent = it.roundToInt(), darkPercent = 0) } },
         onDone = { model.setTint { copy(whitePercent = it.roundToInt(), darkPercent = 0) } },
     )
-    Text(stringResource(R.string.white_hint), style = MaterialTheme.typography.bodySmall)
 }
 
 /** Where the usual filters lie on the colour wheel. */
@@ -160,7 +158,7 @@ private val FILTER_HUES = listOf(
 )
 
 @Composable
-private fun ColorFilter(effects: Effects, serviceRunning: Boolean, model: MainViewModel) = Section(stringResource(R.string.filter)) {
+private fun ColorFilter(effects: Effects, serviceRunning: Boolean, model: MainViewModel) = Section(stringResource(R.string.filter), HelpTopic.FILTER) {
     LabelledSlider(
         percentLabel(R.string.intensity), effects.filterPercent.toFloat(), 0f..MAX_FILTER_PERCENT.toFloat(), default = 0f, enabled = serviceRunning,
         onDrag = { model.previewTint { copy(filterPercent = it.roundToInt()) } },
@@ -180,7 +178,6 @@ private fun ColorFilter(effects: Effects, serviceRunning: Boolean, model: MainVi
         onDrag = { model.previewTint { copy(filterHue = it.roundToInt()) } },
         onDone = { model.setTint { copy(filterHue = it.roundToInt()) } },
     )
-    Text(stringResource(R.string.filter_hint), style = MaterialTheme.typography.bodySmall)
     ServiceHint(serviceRunning)
 }
 
@@ -249,16 +246,7 @@ private fun ChipColors(color: ChipColor, hasRoot: Boolean, model: MainViewModel)
             )
         }
     }
-    Text(stringResource(R.string.chip_hint), style = MaterialTheme.typography.bodySmall)
 }
-
-private val SaturationMethod.label
-    @StringRes get() = when (this) {
-        SaturationMethod.NONE -> R.string.saturation_normal
-        SaturationMethod.CHIP -> R.string.saturation_chip
-        SaturationMethod.GRAYSCALE -> R.string.saturation_gray
-        SaturationMethod.MIRROR -> R.string.saturation_mirror
-    }
 
 /** For devices without root. */
 @Composable
@@ -267,7 +255,7 @@ private fun Saturation(light: LightState, effects: Effects, serviceRunning: Bool
     val saturation = currentSaturation(light, effects)
     ColorSlider(R.string.saturation, saturation, 0f..2f, serviceRunning, model::setSaturation)
     val method = saturationMethod(saturation, light.chipColor != null)
-    Text(stringResource(method.label), style = MaterialTheme.typography.bodySmall)
+    if (method == SaturationMethod.MIRROR) Text(stringResource(R.string.saturation_mirror), style = MaterialTheme.typography.bodySmall)
     status.mirrorError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     ServiceHint(serviceRunning)
 }
@@ -283,7 +271,7 @@ private val ColorCorrection.label
 
 @Composable
 private fun SystemColors(light: LightState, model: MainViewModel) {
-    Section(stringResource(R.string.night_light)) {
+    Section(stringResource(R.string.night_light), HelpTopic.NIGHT_LIGHT, listOf(Right.SHELL)) {
         SwitchRow(stringResource(R.string.night_light), light.nightLight) {
             model.changeLight { set(LightKeys.NIGHT_LIGHT, it) }
         }
@@ -296,7 +284,7 @@ private fun SystemColors(light: LightState, model: MainViewModel) {
             onDone = { model.changeLight { set(LightKeys.NIGHT_LIGHT_KELVIN, it.roundToInt()) } },
         )
     }
-    Section(stringResource(R.string.correction)) {
+    Section(stringResource(R.string.correction), HelpTopic.CORRECTION, listOf(Right.SHELL)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ColorCorrection.entries.forEach { correction ->
                 FilterChip(

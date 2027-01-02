@@ -28,7 +28,6 @@ import kotlin.math.roundToInt
 @Composable
 fun Underscan(borders: Borders, model: MainViewModel) {
     val mayChange = LocalMayChange.current
-    Text(stringResource(R.string.underscan_text), style = MaterialTheme.typography.bodySmall)
     // The mode keeps the panel's own size while the picture is shrunk.
     val mode = LocalContext.current.display.mode
     val panel = ScreenSize(mode.physicalWidth, mode.physicalHeight)
@@ -67,8 +66,6 @@ private fun Border(@StringRes label: Int, pixels: Int, most: Int, onChange: (Int
 @Composable
 fun Overscan(effects: Effects, hasRoot: Boolean, service: EffectsService.Status, model: MainViewModel) {
     Part(stringResource(R.string.overscan))
-    Text(stringResource(R.string.overscan_text), style = MaterialTheme.typography.bodySmall)
-    if (!hasRoot) Text(stringResource(R.string.overscan_frame), style = MaterialTheme.typography.bodySmall)
     LabelledSlider(
         label = { stringResource(R.string.zoom, it.roundToInt()) },
         value = effects.zoomPercent.toFloat(),

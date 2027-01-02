@@ -14,7 +14,6 @@
     <string name="height">Height</string>
     <string name="density">Density</string>
     <string name="density_value">DPI: %1$d · Smallest width (dp): %2$d</string>
-    <string name="density_hint">A higher density makes everything larger.</string>
     <string name="try_out">Try it</string>
     <string name="reset">Reset to default</string>
     <string name="refresh_rate">Refresh rate</string>
@@ -46,27 +45,20 @@
     <string name="service_needed">Allow the overlay service in Settings to use this.</string>
     <string name="brightness">Brightness</string>
     <string name="brightness_auto">Automatic</string>
-    <string name="presets_hint">The lowest step adds Extra Dim, the highest boosts the picture. A button also turns off automatic brightness and the overlays.</string>
     <string name="darker">Darker than minimum</string>
     <string name="extra_dim">Extra Dim</string>
     <string name="intensity">Intensity: %1$d%%</string>
     <string name="dark_overlay">Dark overlay: %1$d%%</string>
     <string name="brighter">Brighter than maximum</string>
     <string name="gain">Colour boost: %1$d%%</string>
-    <string name="gain_hint">Lifts everything but white, which can’t get brighter.</string>
     <string name="white_overlay">White overlay: %1$d%%</string>
-    <string name="white_hint">Works without root but washes the picture out.</string>
     <string name="chip_colors">Saturation preset</string>
     <string name="chip_muted">Muted</string>
     <string name="chip_normal">Normal</string>
     <string name="chip_vivid">Vivid</string>
-    <string name="chip_hint">Built into this device’s Unisoc display chip: no root and no extra battery use. Muted takes away about a quarter of the colour and is slightly warmer, Vivid adds a little.</string>
     <string name="colors">Colours</string>
     <string name="saturation">Saturation: %1$d%%</string>
-    <string name="saturation_normal">Normal colours.</string>
-    <string name="saturation_chip">Shown by the display chip, at no extra battery cost.</string>
-    <string name="saturation_gray">Shown by Android’s grayscale, at no extra battery cost.</string>
-    <string name="saturation_mirror">Shown by a coloured copy of the screen. It needs Shizuku, uses more battery and can slow down games.</string>
+    <string name="saturation_mirror">Uses more battery and can slow down games.</string>
     <string name="contrast">Contrast: %1$d%%</string>
     <string name="red">Red: %1$d%%</string>
     <string name="green">Green: %1$d%%</string>
@@ -82,7 +74,6 @@
     <string name="correction_green_red">Green-weak</string>
     <string name="correction_blue_yellow">Blue-weak</string>
 
-    <string name="lock_text">Keeps the screen on and ignores touches until you hold the unlock key or the floating button. The power button turns the screen off and ends the lock.</string>
     <string name="lock_now">Lock touches now</string>
     <string name="unlock_with">Unlock with</string>
     <string name="unlock_key">Key: %1$s</string>
@@ -113,8 +104,7 @@
     <string name="privacy_camera">Camera</string>
     <string name="privacy_microphone">Microphone</string>
     <string name="privacy_location">Location</string>
-    <string name="privacy_hint">Blocks every app until you switch it off. All sensors includes motion, light, camera and microphone, and needs Shizuku.</string>
-    <string name="privacy_more">More</string>
+    <string name="privacy_more">More privacy</string>
     <string name="tweak_private_notifications">Show private notifications on the lock screen</string>
     <string name="tweak_clipboard">Tell me when an app reads the clipboard</string>
     <string name="tweak_wifi_scan">Search for Wi-Fi while it is off</string>
@@ -142,9 +132,7 @@
     <string name="rotation">Rotation</string>
     <string name="rotation_auto">Auto</string>
     <string name="rotation_force">Guard: apps can’t turn the screen</string>
-    <string name="rotation_hint">The guard also turns apps that only support one direction, such as the home screen. Some look odd or get cut off. Sensor directions always have it and need the overlay service.</string>
     <string name="rotation_ignore">Don’t let apps turn the screen</string>
-    <string name="rotation_ignore_text">Apps that only support another direction get bars around them instead.</string>
     <string name="tweak_animations">Animation length</string>
     <string name="tweak_timeout">Display timeout</string>
     <string name="tweak_font">Font size</string>
@@ -156,7 +144,6 @@
     <string name="tweak_freeform">Freeform windows (after a restart)</string>
     <string name="tweak_phantom">Stop apps that start many background processes</string>
     <string name="mqtt">MQTT (Home Assistant)</string>
-    <string name="mqtt_text">Shows this device in Home Assistant with its blocks, brightness, overlays, tweaks, and buttons to wake, lock or restart it. It needs an MQTT broker, and MQTT set up in Home Assistant.</string>
     <string name="mqtt_enable">Connect</string>
     <string name="mqtt_host">Broker address</string>
     <string name="mqtt_port">Port</string>
@@ -172,7 +159,7 @@
     <string name="mqtt_connected">Connected</string>
     <string name="mqtt_failed">Not connected, trying again: %1$s</string>
     <string name="mqtt_lost">The connection was lost.</string>
-    <string name="mqtt_warning">Everyone who can use the broker can change these settings, including the blocks. Screen size, adb prompts and headset updates can’t be changed from there. While the device sleeps, it can show as unavailable.</string>
+    <string name="mqtt_warning">Whoever can use the broker can control this device.</string>
     <string name="mqtt_channel">Home Assistant connection</string>
     <string name="mqtt_notification">Connected to Home Assistant through MQTT</string>
     <string name="mqtt_block">Block: %1$s</string>
@@ -205,27 +192,21 @@
     <string name="power_launcher">Restart launcher</string>
     <string name="power_original">Android’s menu</string>
     <string name="power_replace">Replace the device’s power menu</string>
-    <string name="power_replace_text">Android’s own menu closes as soon as it opens, and this one appears. It still opens Android’s, for emergency calls and everything else there. On the lock screen it only offers to power off or reboot.</string>
     <string name="power_service">Device Tweaks: power menu</string>
     <string name="power_service_description">Shows the power menu of Device Tweaks in place of Android’s. It only hears that a window of the system UI opens, and can’t read what is in it.</string>
     <string name="restore">Restore everything</string>
-    <string name="restore_text">Puts every setting this app changed back to its original value, and the resolution and density to the panel’s own. Do this before uninstalling, because Android doesn’t let apps clean up after themselves.</string>
+    <string name="restore_text">Puts everything back to how it was. Do this before you uninstall the app.</string>
 
     <string name="automation">Automation</string>
-    <string name="automation_text">Tasker, MacroDroid and Automate can use Device Tweaks as a plugin. Other apps can send broadcasts.</string>
     <string name="automation_allow">Allow automation</string>
     <string name="automation_token_required">Require the token</string>
     <string name="automation_open">Every app on this device can now change the screen and unblock the camera, microphone, location and sensors.</string>
-    <string name="automation_always">Always work, even with automation off, because they only make the screen usable again: %1$s</string>
-    <string name="automation_others">Need automation, and the token if required: %1$s</string>
-    <string name="automation_example" translatable="false">am broadcast -n io.github.bluscream.devicetweaks/.automation.CommandReceiver -a io.github.bluscream.devicetweaks.action.NIGHT_MODE --ez on true --es token TOKEN</string>
     <string name="token_show">Show</string>
     <string name="token_hide">Hide</string>
     <string name="token_copy">Copy</string>
     <string name="token_new">New one</string>
 
     <string name="underscan">Shrink the picture (underscan)</string>
-    <string name="underscan_text">Leaves black borders, for example around a cracked or covered edge. The notch no longer counts, so leave a top border if something is hidden behind it.</string>
     <string name="all_sides">Same border on every side</string>
     <string name="border_all">Borders: %1$d px</string>
     <string name="border_left">Left: %1$d px</string>
@@ -233,8 +214,6 @@
     <string name="border_top">Top: %1$d px</string>
     <string name="border_bottom">Bottom: %1$d px</string>
     <string name="overscan">Enlarge the picture (overscan)</string>
-    <string name="overscan_text">Zooms past the edges of the screen, so the outermost part is cut off. The navigation buttons keep their size. A new zoom goes back by itself unless you keep it.</string>
-    <string name="overscan_frame">Without root, Android draws an orange frame around the picture.</string>
     <string name="zoom_pinned">Another full-screen effect, such as a battery ring around the camera, makes Android zoom from the top left corner. Turn that effect off to centre or move the picture.</string>
     <string name="zoom">Zoom: %1$d%%</string>
     <string name="shift_x">Left to right: %1$d%%</string>
@@ -244,8 +223,6 @@
     <string name="lock_tile">Add quick setting</string>
     <string name="night_tile">Add night mode quick setting</string>
     <string name="policies">Strict blocks</string>
-    <string name="policies_text">Set as device owner through Dhizuku. Apps and quick settings can’t lift these, only this page can. They stay on after a restart.</string>
-    <string name="policies_need_dhizuku">Allow Dhizuku in Settings to use these.</string>
     <string name="policy_camera">Disable every camera</string>
     <string name="policy_microphone">Mute the microphone, also in calls</string>
     <string name="policy_location">Keep location off</string>
@@ -281,7 +258,7 @@
     <string name="tile_microphone">Microphone off</string>
 
     <string name="adb">ADB requests</string>
-    <string name="adb_text">Answers Android’s prompts for USB and wireless debugging: accepts them for good on a trusted Wi-Fi, and rejects them everywhere else, also without Wi-Fi. On a trusted Wi-Fi this lets in every computer that asks, also over a cable.</string>
+    <string name="adb_text">On a trusted Wi-Fi, this lets in every computer that asks, also over a cable.</string>
     <string name="adb_answer">Answer automatically</string>
     <string name="adb_trusted">Trusted Wi-Fi</string>
     <string name="adb_none">None, so every request is rejected.</string>
@@ -315,9 +292,8 @@
     <string name="adb_service_description">Reads and answers Android’s prompts for USB and wireless debugging, and nothing else.</string>
 
     <string name="panic">Panic</string>
-    <string name="panic_text">Turns everything off and sets brightness to half: overlays, touch lock, night mode, colours, resolution and changed settings. It starts when:\n• the device restarts 3 times within 5 minutes\n• both volume keys, and any other hardware key pressed before, are held together for a second\n• an app sends the PANIC broadcast or opens the PANIC intent</string>
+    <string name="panic_text">Turns everything off and sets brightness to half.</string>
     <string name="panic_privacy">Any app’s panic also lifts privacy blocks</string>
-    <string name="panic_privacy_hint">Restarts, keys and requests with the token always lift them. While this is off, other apps can’t use a panic to unblock your camera or microphone.</string>
     <string name="panic_now">Turn everything off now</string>
     <string name="plugin_action">Device Tweaks action</string>
     <string name="plugin_condition">Device Tweaks condition</string>
@@ -337,25 +313,21 @@
     <string name="app_settings">Settings for this app</string>
     <string name="app_needs_access">Changing them needs Shizuku or root.</string>
     <string name="app_firewall">Open Shizuku’s firewall</string>
-    <string name="app_firewall_text">Opens Shizuku-Next’s firewall and searches for this app there. Blocked apps get a pill in the list here.</string>
     <string name="firewall_guide">Device Tweaks: firewall shortcut</string>
     <string name="firewall_guide_description">Opens the firewall page in Shizuku-Next and searches for the app you chose. It only sees Shizuku, and switches itself off after a few seconds.</string>
     <string name="firewall_guide_lost">The page wasn’t found. Go to Labs, then Firewall.</string>
     <string name="app_offline">Network blocked</string>
     <string name="app_focus">May pause other sound</string>
-    <string name="app_focus_text">Off lets its sound play along with your music. Some apps keep pausing it on newer versions of Android.</string>
     <string name="app_notifications">Show its notifications in the headset</string>
     <string name="app_scale">Render resolution</string>
     <string name="app_fps">Frames per second, at most</string>
     <string name="app_no_limit">Game decides</string>
-    <string name="app_game_text">Lower values save power and heat. Restart the game to be sure that they apply.</string>
     <string name="app_freeze">Freeze</string>
     <string name="app_unfreeze">Unfreeze</string>
     <string name="app_freeze_title">Freeze %1$s?</string>
     <string name="app_freeze_text">It came with the device. Other apps or the device itself may stop working without it, until you unfreeze it here. If the device no longer starts properly, only a computer with adb can undo it.</string>
     <string name="app_cancel">Cancel</string>
     <string name="app_shortcut">Create shortcut</string>
-    <string name="app_shortcut_text">A frozen app can\'t run and vanishes from the home screen. Its shortcut unfreezes it, opens it, and freezes it again when the screen turns off.</string>
     <string name="shortcut_gone">This app isn\'t installed any more.</string>
     <string name="shortcut_no_screen">%1$s has no screen to open.</string>
     <string name="refreeze_channel">Unfrozen by a shortcut</string>
@@ -370,17 +342,14 @@
     <string name="app_sdk">Made for Android API</string>
     <string name="app_uid">User ID</string>
     <string name="page_vr">VR</string>
-    <string name="vr_access_text">Everything here except the shortcuts needs Shizuku or root.</string>
     <string name="vr_headset">Headset</string>
     <string name="vr_sensor">Proximity sensor off</string>
-    <string name="vr_sensor_text">The headset thinks that you are wearing it and stays on, which drains the battery. A restart switches the sensor back on.</string>
+    <string name="vr_sensor_text">Drains the battery, because the headset stays on.</string>
     <string name="vr_boundary">Pause the boundary</string>
-    <string name="vr_boundary_text">Nothing warns you about walls and furniture any more. A restart brings the boundary back.</string>
+    <string name="vr_boundary_text">Nothing warns you about walls and furniture any more.</string>
     <string name="vr_stationary">Stationary</string>
     <string name="vr_roomscale">Roomscale</string>
-    <string name="vr_boundary_switch_text">Snaps your boundary between a small stand-still circle and your drawn room. It needs a boundary you set up already.</string>
     <string name="vr_updates">Allow Horizon OS updates</string>
-    <string name="vr_updates_text">Off stops Meta\'s updater until you switch it on again, also after a restart. Newer versions of Horizon OS protect the updater: there, this switch can\'t change anything. An update that is already downloaded can still install itself. Apps keep updating.</string>
     <string name="vr_sleep">Sleep now</string>
     <string name="vr_picture">Picture</string>
     <string name="vr_render">Render resolution per eye: %1$d%% (%2$d × %3$d)</string>
@@ -398,20 +367,20 @@
     <string name="vr_brightness">Brightness</string>
     <string name="vr_cast_bitrate">Casting and Link bitrate in Mbit/s</string>
     <string name="vr_charging_boost">No speed boost while charging, for less heat</string>
-    <string name="vr_heat">A fixed level overrides part of the heat protection. A low one makes games stutter.</string>
+    <string name="vr_heat">A fixed level overrides part of the heat protection.</string>
     <string name="vr_overlay">Performance overlay</string>
     <string name="vr_overlay_show">Show</string>
     <string name="vr_overlay_hide">Hide</string>
     <string name="vr_capture_size">Size</string>
     <string name="vr_capture_full">Record every frame instead of every second one</string>
     <string name="vr_governor">CPU governor, until the next restart</string>
-    <string name="vr_restart_game">Restart the game to be sure that it applies. A restart of the headset clears all of this.</string>
+    <string name="vr_restart_game">Restart the game to be sure that it applies.</string>
     <string name="vr_recording">Recording</string>
     <string name="vr_capture_fps">Frames per second</string>
     <string name="vr_capture_bitrate">Bitrate in Mbit/s</string>
     <string name="vr_firmware">Firmware</string>
     <string name="vr_firmware_installed">%1$s, installed build: %2$s</string>
-    <string name="vr_firmware_text">Installing firmware by hand needs a computer or phone with a USB cable. It can go wrong, and it may undo blocked updates. The firmware list is not from Meta.</string>
+    <string name="vr_firmware_text">This can go wrong. The firmware list is not from Meta.</string>
     <string name="vr_firmware_latest">Latest firmware</string>
     <string name="vr_firmware_tool">Meta\'s update tool</string>
     <string name="vr_shortcuts">Shortcuts</string>
@@ -433,12 +402,10 @@
     <string name="vr_open_metrics">OVR Metrics</string>
 
     <string name="dialogs">Windows from other devices</string>
-    <string name="dialogs_text">Home Assistant, adb and other apps can show a window with a message and buttons over any app. It needs the overlay service.</string>
     <string name="dialogs_allow">Allow windows</string>
     <string name="dialogs_hosts">May contact these addresses</string>
-    <string name="dialogs_hosts_text">It sends your answer to, and loads pictures from, only these addresses, for example 192.168.1.5 or home.example.org:8123. Separate several with commas.</string>
-    <string name="dialogs_warning">Whoever has the key can show windows here. The name of the sender is what it calls itself.</string>
-    <string name="dialogs_calls">With the phone permission, windows also wait for calls that ring silently. Calls in messengers can’t be recognised.</string>
+    <string name="dialogs_hosts_text">For your answers and for pictures. Separate several with commas.</string>
+    <string name="dialogs_warning">Whoever has the key can show windows here.</string>
     <string name="dialog_unlock">Unlock to answer</string>
     <string name="dialog_window">Message from another device</string>
     <string name="dialog_from">Sent by %1$s · shown by Device Tweaks</string>
@@ -447,7 +414,6 @@
     <string name="dialog_lost">Your answer didn’t arrive (%1$s).</string>
 
     <string name="app_button">Accessibility button</string>
-    <string name="app_button_text">Both can open the app, one of its shortcuts or a single page. “Accessibility button” uses Android’s button in the navigation bar; with several things on it, you choose each time, the last one first.</string>
     <string name="button_service">Device Tweaks: accessibility button</string>
     <string name="button_service_description">Opens the apps that you put on the accessibility button. It sees nothing of other apps.</string>
 
@@ -460,11 +426,9 @@
     <string name="filter_purple">Purple</string>
     <string name="filter_pink">Pink</string>
     <string name="filter_hue">Any colour: %1$d°</string>
-    <string name="filter_hint">Lays a coloured film over the screen, without root. Black gets coloured too, so it looks best at low intensity.</string>
 
     <string name="awake">Keep awake</string>
     <string name="awake_tile">Add the keep awake tile</string>
-    <string name="awake_text">A tile keeps the screen on for 5 minutes. More taps in a row make it 10, 30 or endless. A later tap or turning the screen off ends it.</string>
     <string name="awake_minutes">%1$d min</string>
     <string name="awake_endless">No end</string>
 
@@ -478,13 +442,11 @@
     <string name="rotation_lock">Lock as it is</string>
     <string name="rotation_notification">Rotation buttons</string>
     <string name="rotation_notification_show">Buttons as a notification</string>
-    <string name="rotation_notification_text">Turns the screen from the notification shade, at once and without a question. Choose the buttons above.</string>
     <string name="page_audio">Audio</string>
     <string name="gain_title">Beyond the volume</string>
     <string name="gain_value">%1$d dB</string>
     <string name="gain_unknown">The current value can’t be read without Shizuku or root.</string>
-    <string name="gain_text">Below 0 everything gets quieter than Android’s lowest step, alarms and ringtones too. Above 0 it gets louder than 100 %, mostly where it was quiet; some games don’t change. The boost ends with the app and whenever the sound moves to another device. The quiet side stays until you change it or restart the device.</string>
-    <string name="gain_warning">Loud sound can damage your hearing and small speakers. Start low, and don’t use a boost with headphones for long.</string>
+    <string name="gain_warning">Loud sound can damage your hearing and small speakers.</string>
     <string name="app_mute">Mute this app</string>
 
     <string name="target_title">What should it open?</string>
@@ -499,7 +461,7 @@
     <string name="about_version">Version %1$s (%2$d)</string>
 
     <string name="file">Settings as a file</string>
-    <string name="file_text">Save them before you move to another device or app. Keys and passwords are only in the file if you switch that on below; otherwise enter them again. Loading replaces the settings here and starts the app anew. Another model only takes over what fits it. The file also names your broker, trusted Wi-Fi networks and frozen apps, so don’t share it, and only load one that you saved yourself.</string>
+    <string name="file_text">Only load a file that you saved yourself, and don’t share yours.</string>
     <string name="file_name" translatable="false">tweaks-settings.json</string>
     <string name="file_save">Save…</string>
     <string name="file_load">Load…</string>
@@ -517,15 +479,12 @@
     <string name="consent_leave">Leave</string>
 
     <string name="access">Access</string>
-    <string name="access_not_allowed">Grey settings can only be looked at until you allow Shizuku or root. If Shizuku is allowed already, it may not be running.</string>
     <string name="access_missing">Most settings are hidden, because this device has neither Shizuku nor root. Shizuku works without root.</string>
-    <string name="root_not_allowed">Settings that need root are grey until you allow it.</string>
     <string name="size">Resolution, density and refresh rate</string>
     <string name="picture">Size of the picture</string>
     <string name="undo_all">Undo everything</string>
 
     <string name="network">Access from the network</string>
-    <string name="network_text">Lets other devices see and change what Home Assistant can: blocks, brightness, overlays, tweaks and buttons. Each switch works by itself and doesn’t need “Allow automation”, which is for apps on this device.</string>
     <string name="network_dashboard">Dashboard for browsers</string>
     <string name="network_api">API for scripts and other apps</string>
     <string name="network_mcp">MCP for AI assistants</string>
@@ -534,7 +493,7 @@
     <string name="network_failed">Can’t open port %1$d (%2$s).</string>
     <string name="network_blocked">Android keeps the home network away from this app. Allow “Nearby devices” or “Local network” in its permissions.</string>
     <string name="network_token">All of them always need the automation token, even if “Require the token” is off:</string>
-    <string name="network_warning">Whoever has the token can change these settings, lift blocks and switch the device off. Only use it in your home network or over a VPN such as Tailscale, and switch it off in other Wi-Fi.</string>
+    <string name="network_warning">Whoever has the token can control this device.</string>
     <string name="network_channel">Access from the network</string>
     <string name="network_notification">Other devices can reach Device Tweaks</string>
 
@@ -560,7 +519,8 @@
     <string name="file_ask_load">Load</string>
 
     <string name="network_http">Plain HTTP (not encrypted)</string>
-    <string name="network_tls_text">Encrypted with HTTPS. This device signs its own certificate, so browsers warn you once. The address only works with https://.</string>
+    <string name="network_tls_text">Browsers warn you once about the certificate. The address starts with https://.</string>
     <string name="network_plain">Anyone on the way can read along, the token too. Only use this over a VPN such as Tailscale, for programs that refuse the certificate.</string>
     <string name="network_fingerprint">SHA-256 fingerprint of the certificate, to compare when a browser warns you:</string>
+    <string name="help_about">Help: %1$s</string>
 </resources>

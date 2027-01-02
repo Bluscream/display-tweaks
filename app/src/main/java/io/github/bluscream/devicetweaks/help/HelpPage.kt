@@ -32,8 +32,8 @@ fun parseHelpPage(name: String, file: String): HelpPage {
     )
 }
 
-/** The page that a link inside of the help leads to, or null if it leads out. */
-fun linkedPage(link: String): String? = Regex("([a-z-]+)\\.md").matchEntire(link)?.groupValues?.get(1)
+/** Where a link inside of the help leads to, as "page" or "page#chapter", or null if it leads out. */
+fun linkedPage(link: String): String? = Regex("([a-z-]+)\\.md(#[a-z0-9-]+)?").matchEntire(link)?.destructured?.let { (page, chapter) -> page + chapter }
 
 fun helpPages(assets: AssetManager): List<HelpPage> = assets.list(FOLDER).orEmpty().map { file ->
     parseHelpPage(file.removeSuffix(".md"), assets.open("$FOLDER/$file").bufferedReader().use { it.readText() })

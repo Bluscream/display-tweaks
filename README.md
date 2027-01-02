@@ -116,6 +116,12 @@ The same pages are in the app, under **Help** and **About**.
 | [Getting started](docs/pages/help/index.md) | Installing, access and the first steps |
 | [Access](docs/pages/help/access.md) | What Shizuku, root, Dhizuku and each service are for |
 | [Safety](docs/pages/help/safety.md) | The question after a change, panic and restoring everything |
+| [Display](docs/pages/help/display.md) | Resolution, rotation, brightness, colours and night mode |
+| [Touch Lock](docs/pages/help/touch-lock.md) | Ignoring touches until you unlock |
+| [Privacy](docs/pages/help/privacy.md) | Blocks for camera, microphone, location and sensors |
+| [Tweaks](docs/pages/help/tweaks.md) | Settings that Android buries, and the power menu |
+| [Audio](docs/pages/help/audio.md) | Louder and quieter than Android allows |
+| [Apps](docs/pages/help/apps.md) | Freezing, shortcuts, the accessibility button and settings per app |
 | [Automation](docs/pages/help/automation.md) | Broadcasts, Tasker and other automation apps |
 | [Home Assistant](docs/pages/help/home-assistant.md) | MQTT, and windows from other devices |
 | [API and dashboard](docs/pages/help/api.md) | Access from the network, for browsers, scripts and AI assistants |

@@ -5,9 +5,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -18,25 +16,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bluscream.devicetweaks.R
 import io.github.bluscream.devicetweaks.dialog.parseHosts
+import io.github.bluscream.devicetweaks.help.HelpTopic
 
 /** Lets Home Assistant and others show windows on this device. A part of the automation card. */
 @Composable
 fun DialogSettings(serviceRunning: Boolean, model: MainViewModel) {
-    HorizontalDivider(Modifier.padding(vertical = 8.dp))
-    Text(stringResource(R.string.dialogs), style = MaterialTheme.typography.titleMedium)
+    Part(stringResource(R.string.dialogs), help = HelpTopic.DIALOGS)
     val saved by model.dialogs.collectAsStateWithLifecycle()
-    Text(stringResource(R.string.dialogs_text))
     ServiceHint(serviceRunning)
     // Before the switch, because the service looks for the permission when the settings change. It also works without.
     val askForCalls = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { model.changeDialogs { copy(enabled = true) } }
     SwitchRow(stringResource(R.string.dialogs_allow), saved.enabled) { on ->
         if (on) askForCalls.launch(Manifest.permission.READ_PHONE_STATE) else model.changeDialogs { copy(enabled = false) }
     }
-    Text(stringResource(R.string.dialogs_calls), style = MaterialTheme.typography.bodySmall)
     if (!saved.enabled) return
     SecretRow(saved.key, model::newDialogKey)
     var hosts by remember(saved.hosts) { mutableStateOf(saved.hosts.joinToString(", ")) }

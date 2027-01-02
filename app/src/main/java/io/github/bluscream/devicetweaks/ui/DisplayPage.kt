@@ -4,8 +4,6 @@ import android.content.Context
 import android.util.DisplayMetrics
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -49,6 +46,7 @@ import io.github.bluscream.devicetweaks.display.Overrides
 import io.github.bluscream.devicetweaks.display.ScreenSize
 import io.github.bluscream.devicetweaks.display.rejectionReason
 import io.github.bluscream.devicetweaks.display.smallestWidthDp
+import io.github.bluscream.devicetweaks.help.HelpTopic
 import io.github.bluscream.devicetweaks.night.NightState
 import io.github.bluscream.devicetweaks.overlay.Effects
 import io.github.bluscream.devicetweaks.overlay.EffectsService
@@ -89,7 +87,7 @@ fun DisplayTabs(
                 DisplayTab.SCREEN -> DisplayPage(state, effects, service, model, onOpenAccess)
                 DisplayTab.LIGHT -> LightPage(state, effects, service.running, model, onOpenAccess)
                 DisplayTab.NIGHT -> {
-                    AccessHint(state.access, usesRoot = true, onOpenAccess)
+                    AccessHint(state.access, onOpenAccess)
                     Needs(Right.SHELL, state.access) { NightSection(night, state.access, service.running, model) }
                 }
             }
@@ -105,8 +103,8 @@ private fun DisplayPage(
     model: MainViewModel,
     onOpenAccess: () -> Unit,
 ) {
-    AccessHint(state.access, usesRoot = true, onOpenAccess)
-    Section(stringResource(R.string.size)) {
+    AccessHint(state.access, onOpenAccess)
+    Section(stringResource(R.string.size), HelpTopic.SIZE, listOf(Right.SHELL)) {
         Needs(Right.SHELL, state.access) {
             val display = if (state.access.canRunCommands) state.display else displayWithoutShell(LocalContext.current)
             if (display == null) Text(stringResource(R.string.reading)) else SizeAndDensity(display, model)
@@ -118,10 +116,10 @@ private fun DisplayPage(
     }
     val zooms = state.vr == null
     if (zooms || state.access.couldHave(Right.ROOT)) {
-        Section(stringResource(R.string.picture)) {
+        Section(stringResource(R.string.picture), HelpTopic.PICTURE) {
             if (zooms) Overscan(effects, state.access.hasRoot, service, model)
             if (state.access.couldHave(Right.ROOT)) {
-                Part(stringResource(R.string.underscan))
+                Part(stringResource(R.string.underscan), listOf(Right.ROOT))
                 Needs(Right.ROOT, state.access) { Underscan(state.borders, model) }
             }
         }
@@ -188,7 +186,6 @@ private fun SizeAndDensity(display: DisplayState, model: MainViewModel) {
         )
         ResetButton(LocalMayChange.current && density != display.density.physical) { density = display.density.physical }
     }
-    Text(stringResource(R.string.density_hint), style = MaterialTheme.typography.bodySmall)
     if (problem != null) Text(problem, color = MaterialTheme.colorScheme.error)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { model.setScreen(wanted) }, enabled = LocalMayChange.current && problem == null && wanted != display.overrides) {
@@ -221,14 +218,6 @@ private fun NumberField(label: String, value: String, modifier: Modifier, onChan
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     )
-
-@Composable
-fun Section(title: String, content: @Composable ColumnScope.() -> Unit) = Card(Modifier.fillMaxWidth()) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        content()
-    }
-}
 
 @Composable
 fun ConfirmDialog(secondsLeft: Int, visible: PaddingValues, onKeep: () -> Unit, onUndo: () -> Unit) = AlertDialog(

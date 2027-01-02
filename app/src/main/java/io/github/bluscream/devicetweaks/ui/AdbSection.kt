@@ -33,9 +33,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bluscream.devicetweaks.R
 import io.github.bluscream.devicetweaks.adb.AdbPromptService
+import io.github.bluscream.devicetweaks.help.HelpTopic
 
 @Composable
-fun AdbSection(state: UiState, model: MainViewModel) = Section(stringResource(R.string.adb)) {
+fun AdbSection(state: UiState, model: MainViewModel) = Section(stringResource(R.string.adb), HelpTopic.ADB) {
     val guard by model.adbGuard.collectAsStateWithLifecycle()
     val running by AdbPromptService.running.collectAsStateWithLifecycle()
     val nearby by model.nearby.collectAsStateWithLifecycle()

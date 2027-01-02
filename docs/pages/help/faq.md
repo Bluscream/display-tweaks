@@ -1,7 +1,7 @@
 ---
 title: Questions
 description: Short answers to what comes up most
-order: 9
+order: 15
 permalink: /faq/
 ---
 

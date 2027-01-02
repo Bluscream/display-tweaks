@@ -20,11 +20,22 @@ class HelpPageTest {
         pages.forEach { assertEquals(if (it.name == "index") "/" else "/${it.name}/", it.path) }
     }
 
+    private fun exists(target: String): Boolean {
+        val page = pages.firstOrNull { it.name == target.substringBefore('#') } ?: return false
+        return '#' !in target || page.sections.any { it.title?.let(::anchorOf) == target.substringAfter('#') }
+    }
+
+    @Test
+    fun `every card leads to a chapter that exists`() = HelpTopic.entries.forEach { assertTrue("$it: ${it.target}", exists(it.target)) }
+
+    @Test
+    fun `chapters are named as on the website`() = assertEquals("as-a-device-through-mqtt", anchorOf("As a device, through MQTT"))
+
     @Test
     fun `links lead to a page that exists or to a secure address`() = pages.forEach { page ->
         links.findAll(page.text).map { it.groupValues[1] }.forEach { link ->
             val name = linkedPage(link)
-            assertTrue("${page.name}: $link", if (name == null) link.startsWith("https://") else pages.any { it.name == name })
+            assertTrue("${page.name}: $link", if (name == null) link.startsWith("https://") else exists(name))
         }
     }
 
@@ -48,6 +59,7 @@ class HelpPageTest {
     @Test
     fun `only links to pages stay in the app`() {
         assertEquals("home-assistant", linkedPage("home-assistant.md"))
+        assertEquals("safety#panic", linkedPage("safety.md#panic"))
         assertNull(linkedPage("https://example.org/readme.md"))
     }
 }
