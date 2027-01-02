@@ -15,6 +15,11 @@
 /* Chosen with the button. Without it, the browser decides. */
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
+/* Older browsers only follow their own setting. */
+@supports not (color: light-dark(#fff, #000)) {
+  :root { --bg: #fdf9ff; --card: #f2ebfa; --high: #e6dcf2; --text: #1d1726; --soft: #5d536d; --line: #85799a; --accent: #7a4a00; --on-accent: #fff; --chosen: #ffddb5; --on-chosen: #2a1700; --error: #ba1a1a; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #120d1e; --card: #1f1732; --high: #2f2448; --text: #efe8f8; --soft: #b6a9c9; --line: #7d6f95; --accent: #ffb95c; --on-accent: #452b00; --chosen: #5f3f0c; --on-chosen: #ffddb5; --error: #ffb4ab; } }
+}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.5 system-ui, Roboto, sans-serif; }

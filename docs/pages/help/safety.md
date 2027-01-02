@@ -42,7 +42,7 @@ broker, so delete it afterwards. The switch is off again after the app restarts.
 On the same model, the file also brings along what was set before the app changed it, so that **Restore everything** still works
 there. That only happens while the app on the receiving device hasn't changed anything itself.
 
-Only load a file that you saved yourself: it can switch on MQTT, network access and the answers to ADB requests. The app lists those
+Only load a file that you saved yourself: it can switch on MQTT, network access, automation, windows from other devices and the answers to ADB requests. The app lists those
 before it loads anything. Trusted Wi-Fi networks whose access
 point isn't known yet are left out. The file also names your broker, trusted Wi-Fi networks and frozen apps, so don't share it.
 

@@ -5,14 +5,17 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -22,8 +25,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,9 +83,12 @@ fun HelpContent(open: String?, onOpen: (String?) -> Unit, onBack: () -> Unit, on
         CardGrid {
             pages.filter { it.name != ABOUT }.forEach {
                 Card(onClick = { onOpen(it.name) }, Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), Arrangement.spacedBy(4.dp)) {
-                        Text(it.title, style = MaterialTheme.typography.titleMedium)
-                        Text(it.description)
+                    Row(Modifier.padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 16.dp)) {
+                        Column(Modifier.weight(1f).padding(top = 8.dp), Arrangement.spacedBy(4.dp)) {
+                            Text(it.title, style = MaterialTheme.typography.titleMedium)
+                            Text(it.description)
+                        }
+                        WebIcon(it.title) { onWeb(it.address) }
                     }
                 }
             }
@@ -87,10 +96,10 @@ fun HelpContent(open: String?, onOpen: (String?) -> Unit, onBack: () -> Unit, on
         return
     }
     BackHandler(onBack = onBack)
-    Text(page.title, style = MaterialTheme.typography.titleLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = { onOpen(null) }) { Text(stringResource(R.string.help_back)) }
-        OutlinedButton(onClick = { onWeb(page.address) }) { Text(stringResource(R.string.help_web)) }
+        Text(page.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        WebIcon(page.title) { onWeb(page.address) }
     }
     // One column, unlike everywhere else: a page is read from top to bottom, and its tables need the width.
     Links(onLink, onWeb) {
@@ -99,7 +108,7 @@ fun HelpContent(open: String?, onOpen: (String?) -> Unit, onBack: () -> Unit, on
                 val wanted = open?.substringAfter('#', "").orEmpty()
                 page.sections.forEach { section ->
                     val isWanted = wanted.isNotEmpty() && section.title?.let(::anchorOf) == wanted
-                    Box(if (isWanted) Modifier.broughtToTop() else Modifier) { Chapter(section) }
+                    Box(if (isWanted) Modifier.broughtToTop() else Modifier) { Chapter(section) { onWeb(page.addressOf(section)) } }
                 }
             }
         }
@@ -114,15 +123,14 @@ fun AboutContent(onLink: (String) -> Unit, onWeb: (String) -> Unit) {
     val icon = remember { context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap() }
     Links(onLink, onWeb) {
         CardGrid {
-            Section(stringResource(R.string.app_name)) {
+            Section(stringResource(R.string.app_name), action = { WebIcon(page.title) { onWeb(page.address) } }) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Image(icon, contentDescription = null, Modifier.size(64.dp))
                     Text(stringResource(R.string.about_version, info.versionName.orEmpty(), PackageInfoCompat.getLongVersionCode(info)))
                 }
                 page.sections.filter { it.title == null }.forEach { MarkdownText(it.text) }
-                OutlinedButton(onClick = { onWeb(page.address) }) { Text(stringResource(R.string.help_web)) }
             }
-            page.sections.filter { it.title != null }.forEach { Chapter(it) }
+            page.sections.filter { it.title != null }.forEach { Chapter(it) { onWeb(page.addressOf(it)) } }
         }
     }
 }
@@ -137,9 +145,18 @@ private fun Links(onPage: (String) -> Unit, onWeb: (String) -> Unit, content: @C
 }
 
 @Composable
-private fun Chapter(section: HelpSection) =
+private fun Chapter(section: HelpSection, onWeb: () -> Unit) =
     if (section.title == null) Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { MarkdownText(section.text) } }
-    else Section(section.title) { MarkdownText(section.text) }
+    else Section(section.title, action = { WebIcon(section.title, onWeb) }) { MarkdownText(section.text) }
+
+/** Opens the same place on the website. */
+@Composable
+private fun WebIcon(title: String, onClick: () -> Unit) = IconButton(onClick, Modifier.size(36.dp)) {
+    Icon(
+        Icons.AutoMirrored.Rounded.OpenInNew, stringResource(R.string.help_web, title), Modifier.size(20.dp),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
 
 @Composable
 private fun MarkdownText(text: String) = Markdown(
@@ -173,11 +190,15 @@ private fun MarkdownText(text: String) = Markdown(
 private fun Modifier.broughtToTop(): Modifier {
     val requester = remember { BringIntoViewRequester() }
     val height = LocalWindowInfo.current.containerSize.height.toFloat()
+    // Not again after the screen was turned: the position is kept then.
+    var isDone by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
+        if (isDone) return@LaunchedEffect
         // Once its place is known.
         withFrameNanos {}
         // As high as the window, because something smaller would only be moved to the lower edge.
         requester.bringIntoView(Rect(0f, 0f, 1f, height))
+        isDone = true
     }
     return bringIntoViewRequester(requester)
 }

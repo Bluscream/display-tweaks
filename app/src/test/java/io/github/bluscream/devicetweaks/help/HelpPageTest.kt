@@ -57,6 +57,13 @@ class HelpPageTest {
     }
 
     @Test
+    fun `a chapter has its own address on the website`() {
+        val page = pages.single { it.name == "safety" }
+        assertTrue(page.addressOf(page.sections.single { it.title == "Settings as a file" }).endsWith("/device-tweaks-app/safety/#settings-as-a-file"))
+        assertEquals(page.address, page.addressOf(HelpSection(null, "")))
+    }
+
+    @Test
     fun `wrapped lists are joined, and code isn't`() {
         val page = parseHelpPage("x", "---\ntitle: T\ndescription: D\norder: 3\npermalink: /x/\n---\n\n- one\n  more\n- two\n\n```sh\na \\\n  b\n```\n")
         assertEquals("- one more\n- two\n\n```sh\na \\\n  b\n```", page.text)

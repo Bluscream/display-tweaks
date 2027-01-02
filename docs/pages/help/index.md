@@ -11,6 +11,8 @@ Tweaks until version 0.2.
 If you still have **Display Tweaks**: Android sees the two as different apps. Press **Restore everything** there and uninstall it before you
 install Device Tweaks, because the new app can't undo what the old one changed.
 
+> Version 1.0 isn't released yet. Downloads still have Display Tweaks 0.2, without much of what these pages describe.
+
 ## First steps
 
 1. Install [Shizuku](https://shizuku.rikka.app/) and start it, or use root if your device has it.

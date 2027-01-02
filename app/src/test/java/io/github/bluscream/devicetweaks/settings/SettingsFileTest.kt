@@ -128,4 +128,10 @@ class SettingsFileTest {
     @Test
     fun `who had the button before stays`() =
         assertEquals(mapOf("owner" to "a/b", "links" to "x"), merged("app_button", mapOf("owner" to "a/b"), usable("app_button", mapOf("owner" to "c/d", "links" to "x"))))
+
+    @Test
+    fun `a file can't switch encryption off`() {
+        assertEquals(emptyMap<String, Any>(), readValue("network", "tls", """{"boolean":false}"""))
+        assertEquals(mapOf("tls" to true), readValue("network", "tls", """{"boolean":true}"""))
+    }
 }

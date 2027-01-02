@@ -20,7 +20,7 @@ Nothing here is required. Without any access, the app still offers what Android 
 | **Firewall guide** (accessibility) | Finds an app in Shizuku-Next's firewall. Reads only Shizuku, and switches itself off. |
 
 Settings that your device can't offer are hidden, for example everything that needs root on a device without it. Grey ones can only
-be looked at: the device has what they need, but you haven't allowed it yet.
+be looked at: the device has what they need, but you haven't allowed it yet. If you did, Shizuku may not be running, as after a restart.
 
 Some root managers, such as KernelSU, hide root from an app until you allow it in their own settings. Then the app shows those
 settings once you have done that.
@@ -28,7 +28,8 @@ settings once you have done that.
 ## Apps and network
 
 The app can also see which apps are installed, for the Apps page, and use the network, only for the broker and the hosts you
-enter, and for the [access from the network](api.md) that you switch on. Nothing else leaves the device. Notifications show a running connection and apps that a shortcut thawed.
+enter, and for the [access from the network](api.md) that you switch on. Nothing else leaves the device, unless you switch on
+[access from the network](api.md): whoever has the token can then also read the list of your apps. Notifications show a running connection and apps that a shortcut thawed.
 
 ## Which one to choose
 

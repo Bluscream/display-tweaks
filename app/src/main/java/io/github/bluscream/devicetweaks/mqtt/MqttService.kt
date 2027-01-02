@@ -124,12 +124,13 @@ class MqttService : Service() {
 
     /** Connects with these [settings], after the connection before has said goodbye. */
     private fun begin(settings: MqttSettings) = synchronized(this) {
+        // Before anything else, so that two messages about one change don't start it twice.
+        hadRoot = Privileges.hasRoot()
         current = settings
         val before = session
         before?.cancel()
         session = scope.launch {
             before?.join()
-            hadRoot = Privileges.hasRoot()
             Session(settings).run()
         }
     }

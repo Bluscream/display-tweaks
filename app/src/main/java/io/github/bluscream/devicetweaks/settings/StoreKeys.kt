@@ -8,6 +8,8 @@ private const val ANY_ACCESS_POINT = "? "
 private typealias Check = (Any) -> Boolean
 
 private val BOOL: Check = { it is Boolean }
+/** For what a file may switch on but not off: encryption, without which others could read the token. */
+private val ON: Check = { it == true }
 private val INT: Check = { it is Int }
 private val LONG: Check = { it is Long }
 private val FLOAT: Check = { it is Float && it.isFinite() }
@@ -28,7 +30,7 @@ private val KEYS: Map<String, Map<String, Check>> = mapOf(
     "mqtt" to mapOf(
         "enabled" to BOOL, "host" to TEXT, "port" to INT, "tls" to BOOL, "user" to TEXT, "password" to TEXT, "prefix" to TEXT, "id" to TEXT,
     ),
-    "network" to mapOf("api" to BOOL, "mcp" to BOOL, "dashboard" to BOOL, "port" to INT, "tls" to BOOL),
+    "network" to mapOf("api" to BOOL, "mcp" to BOOL, "dashboard" to BOOL, "port" to INT, "tls" to ON),
     "adb_guard" to mapOf("enabled" to BOOL, "trusted" to SET, "root" to BOOL, "last" to TEXT, "last_millis" to LONG),
     // Its other key is who had the button before, which only this device knows.
     "app_button" to mapOf("links" to TEXT),

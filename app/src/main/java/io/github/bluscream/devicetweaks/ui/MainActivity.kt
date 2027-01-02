@@ -148,6 +148,10 @@ private fun AppRoot(model: MainViewModel) {
     // Where a card's "?" was tapped, and how far down, so that Back leads there again.
     var cameFrom by rememberSaveable { mutableStateOf<Page?>(null) }
     var cameFromPosition by rememberSaveable { mutableIntStateOf(0) }
+    val openSettings = {
+        cameFrom = null
+        page = Page.SETTINGS
+    }
     // Every page starts at its own top.
     val scroll = key(page, app?.app?.packageName, helpPage) { rememberScrollState(if (page == cameFrom) cameFromPosition else 0) }
     val openHelp = { name: String ->
@@ -197,26 +201,26 @@ private fun AppRoot(model: MainViewModel) {
                             cameFrom = page
                             openHelp(it)
                         },
-                        openAccess = {
-                            cameFrom = null
-                            page = Page.SETTINGS
-                        },
+                        openAccess = openSettings,
                     )
                     CompositionLocalProvider(LocalCardLinks provides links) {
                         when (page) {
                             Page.DISPLAY -> DisplayTabs(
-                                displayTab, { displayTab = it }, state, effects, night, service, model,
-                            ) { page = Page.SETTINGS }
+                                displayTab, { displayTab = it }, state, effects, night, service, model, openSettings,
+                            )
                             Page.LOCK -> CardGrid { LockPage(effects, service, model) }
-                            Page.PRIVACY -> CardGrid { PrivacyPage(state, model) { page = Page.SETTINGS } }
-                            Page.TWEAKS -> CardGrid { TweaksPage(state, model) { page = Page.SETTINGS } }
+                            Page.PRIVACY -> CardGrid { PrivacyPage(state, model, openSettings) }
+                            Page.TWEAKS -> CardGrid { TweaksPage(state, model, openSettings) }
                             Page.AUDIO -> CardGrid { AudioPage(state, model) }
                             Page.APPS -> app?.let {
-                                AppDetails(it, state.access, model) { page = Page.SETTINGS }
+                                AppDetails(it, state.access, model, openSettings)
                             }
-                            Page.VR -> state.vr?.let { vr -> CardGrid { VrPage(vr, state, model) { page = Page.SETTINGS } } }
+                            Page.VR -> state.vr?.let { vr -> CardGrid { VrPage(vr, state, model, openSettings) } }
                             Page.SETTINGS -> CardGrid { SettingsPage(state.access, service.running, automation, model) }
-                            Page.HELP -> HelpContent(helpPage, { helpPage = it }, leaveHelp, openHelp, model::openPage)
+                            Page.HELP -> HelpContent(helpPage, {
+                            helpPage = it
+                            cameFrom = null
+                        }, leaveHelp, openHelp, model::openPage)
                             Page.ABOUT -> AboutContent(openHelp, model::openPage)
                         }
                     }

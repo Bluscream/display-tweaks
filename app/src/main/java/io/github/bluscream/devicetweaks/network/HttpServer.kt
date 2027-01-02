@@ -20,6 +20,8 @@ data class HttpLimits(
     val connections: Int = 8,
     /** Fewer than all, so that one device can't keep the others out. Browsers open up to six at once. */
     val perAddress: Int = 6,
+    /** New ones from one address within ten seconds, because each costs a signature before anyone is asked for the token. */
+    val perWindow: Int = 60,
     /** For the whole request to arrive, and once more for the answer to leave. */
     val millis: Long = 10_000,
 )
@@ -41,6 +43,8 @@ class HttpServer(
     private val workers = Executors.newCachedThreadPool(threads)
     private val timer = Executors.newSingleThreadScheduledExecutor(threads)
     private val server = ServerSocket()
+
+    private val pace = Pace(limits.perWindow)
 
     /** The open connections with their addresses. */
     private val open = ConcurrentHashMap<Socket, String>()
@@ -86,7 +90,7 @@ class HttpServer(
     /** Only the thread of [accept] adds connections, so the count can't be overtaken. */
     private fun admit(client: Socket) {
         val address = addressOf(client)
-        if (open.size >= limits.connections || open.values.count { it == address } >= limits.perAddress) {
+        if (open.size >= limits.connections || open.values.count { it == address } >= limits.perAddress || !pace.allows(address)) {
             // Without a word: an answer would have to wait for someone who may not read it.
             close(client)
             return
@@ -97,6 +101,9 @@ class HttpServer(
         workers.execute {
             try {
                 handle(client, address)
+            } catch (e: Exception) {
+                // Anything that encryption may throw: a stranger must not be able to end the app with it.
+                log("A connection failed", e)
             } finally {
                 close(client)
                 open.remove(client)
@@ -144,6 +151,8 @@ class HttpServer(
         client.soTimeout = limits.millis.toInt()
         return (sockets.createSocket(client, client.inetAddress.hostAddress, client.port, true) as SSLSocket).apply {
             useClientMode = false
+            // Android 12 and 13 may still offer older ones.
+            enabledProtocols = supportedProtocols.filter { it in PROTOCOLS }.toTypedArray()
             startHandshake()
         }
     }
@@ -164,6 +173,7 @@ class HttpServer(
 
     private companion object {
         const val ACCEPT_PAUSE_MILLIS = 200L
+        val PROTOCOLS = setOf("TLSv1.2", "TLSv1.3")
     }
 }
 

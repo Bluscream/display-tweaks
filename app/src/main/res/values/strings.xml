@@ -457,7 +457,7 @@
     <string name="page_help">Help</string>
     <string name="page_about">About</string>
     <string name="help_back">All pages</string>
-    <string name="help_web">Open on the website</string>
+    <string name="help_web">Open “%1$s” on the website</string>
     <string name="about_version">Version %1$s (%2$d)</string>
 
     <string name="file">Settings as a file</string>
@@ -493,7 +493,7 @@
     <string name="network_failed">Can’t open port %1$d (%2$s).</string>
     <string name="network_blocked">Android keeps the home network away from this app. Allow “Nearby devices” or “Local network” in its permissions.</string>
     <string name="network_token">All of them always need the automation token, even if “Require the token” is off:</string>
-    <string name="network_warning">Whoever has the token can control this device.</string>
+    <string name="network_warning">Whoever has the token can control this device. Switch it off in networks that aren’t yours.</string>
     <string name="network_channel">Access from the network</string>
     <string name="network_notification">Other devices can reach Device Tweaks</string>
 

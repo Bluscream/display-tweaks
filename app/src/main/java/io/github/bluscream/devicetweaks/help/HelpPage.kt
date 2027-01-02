@@ -15,6 +15,9 @@ data class HelpSection(val title: String?, val text: String)
 data class HelpPage(val name: String, val title: String, val description: String, val order: Int, val path: String, val text: String) {
     val address get() = WEBSITE + path
 
+    /** Where the website has this [section]. What comes before the first heading is at the top. */
+    fun addressOf(section: HelpSection) = address + section.title?.let { "#" + anchorOf(it) }.orEmpty()
+
     val sections: List<HelpSection>
         get() = text.split(Regex("^## ", RegexOption.MULTILINE)).mapIndexedNotNull { index, part ->
             if (index == 0) part.trim().takeIf(String::isNotEmpty)?.let { HelpSection(null, it) }

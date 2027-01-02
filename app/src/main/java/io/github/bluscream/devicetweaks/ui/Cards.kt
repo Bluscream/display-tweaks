@@ -35,14 +35,21 @@ val LocalCardLinks = compositionLocalOf { CardLinks() }
 /** Lower than Android's 48 dp, or the pills would push the text away from the heading. */
 private val PILL_TOUCH = 36.dp
 
-/** A card. [help] is its chapter, and [needs] what it can't be changed without. */
+/** A card. [help] is its chapter, [needs] what it can't be changed without, and [action] goes into its upper right corner. */
 @Composable
-fun Section(title: String, help: HelpTopic? = null, needs: List<Right> = emptyList(), content: @Composable ColumnScope.() -> Unit) = Card(Modifier.fillMaxWidth()) {
+fun Section(
+    title: String,
+    help: HelpTopic? = null,
+    needs: List<Right> = emptyList(),
+    action: @Composable () -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) = Card(Modifier.fillMaxWidth()) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             Locks(needs)
             if (help != null) HelpPill(help, title)
+            action()
         }
         content()
     }

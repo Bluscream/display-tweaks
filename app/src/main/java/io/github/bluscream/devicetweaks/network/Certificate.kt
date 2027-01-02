@@ -45,7 +45,8 @@ object Certificate {
             .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
             // NONE because TLS brings what it has hashed itself.
             .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)
-            .setCertificateSubject(X500Principal("CN=Device Tweaks"))
+            // Says nothing about the device or the app to strangers.
+            .setCertificateSubject(X500Principal("CN=localhost"))
             .setCertificateSerialNumber(BigInteger(SERIAL_BITS, SecureRandom()).add(BigInteger.ONE))
             // A day earlier, for other devices whose clock is behind.
             .setCertificateNotBefore(Date(now - Duration.ofDays(1).toMillis()))

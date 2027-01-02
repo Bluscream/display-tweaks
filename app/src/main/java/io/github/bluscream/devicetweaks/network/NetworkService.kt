@@ -32,7 +32,6 @@ import java.io.IOException
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.net.SocketException
-import java.security.GeneralSecurityException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,6 +45,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.json.JSONArray
 
 enum class NetworkStatus { OFF, RUNNING, FAILED }
 
@@ -55,6 +55,7 @@ data class NetworkState(val status: NetworkStatus = NetworkStatus.OFF, val error
 class NetworkService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val starting = Mutex()
+    private val appsLock = Any()
 
     @Volatile
     private var server: HttpServer? = null
@@ -92,14 +93,14 @@ class NetworkService : Service() {
                 next.stop()
                 mutableState.value = NetworkState()
             }
-        } catch (e: GeneralSecurityException) {
-            // Never without encryption instead: nobody would notice.
-            Log.w(TAG, "No certificate", e)
-            mutableState.value = NetworkState(NetworkStatus.FAILED, e.message)
-            stopSelf()
         } catch (e: IOException) {
             Log.w(TAG, "Port $port can't be opened", e)
             mutableState.value = NetworkState(NetworkStatus.FAILED, e.message)
+            stopSelf()
+        } catch (e: Exception) {
+            // Android's key store reports a failure as almost anything. Never without encryption instead: nobody would notice.
+            Log.w(TAG, "No certificate", e)
+            mutableState.value = NetworkState(NetworkStatus.FAILED, e.message ?: e.javaClass.simpleName)
             stopSelf()
         }
     }
@@ -134,9 +135,18 @@ class NetworkService : Service() {
             gate = gate,
             desk = desk,
             windows = Windows({ showWindow(context, it) }, { closeWindow(context, it) }),
-            apps = { InstalledApps(context).run { appTable(list(), ::info) } },
+            apps = ::appList,
             file = { name -> assets.open("dashboard/$name").use { it.readBytes() } },
         )
+    }
+
+    private var lastApps: Pair<Long, JSONArray>? = null
+
+    /** Reading hundreds of apps takes seconds, so requests that come together share one answer. */
+    private fun appList(): JSONArray = synchronized(appsLock) {
+        val now = SystemClock.elapsedRealtime()
+        lastApps?.takeIf { now - it.first < APPS_MILLIS }?.second
+            ?: InstalledApps(this).run { appTable(list(), ::info) }.also { lastApps = SystemClock.elapsedRealtime() to it }
     }
 
     private fun log(text: String, cause: Throwable?) {
@@ -164,6 +174,7 @@ class NetworkService : Service() {
     companion object {
         private const val TAG = "NetworkService"
         private const val CHANNEL = "network"
+        private const val APPS_MILLIS = 5000L
         private val ROOT_ONLY = setOf("contrast", "boost")
         private const val NOTIFICATION = 4
 

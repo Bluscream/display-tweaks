@@ -88,7 +88,7 @@ private fun Addresses(saved: NetworkSettings, state: NetworkState) {
     val paths = listOfNotNull(DASHBOARD_PATH.takeIf { saved.dashboard }, API_PATH.takeIf { saved.api }, MCP_PATH.takeIf { saved.mcp })
     if (addresses.isEmpty()) return Text(stringResource(R.string.network_none))
     val fingerprint by produceState<String?>(null, saved.tls, state) {
-        value = if (saved.tls && state.status == NetworkStatus.RUNNING) withContext(Dispatchers.IO) { Certificate.fingerprint() } else null
+        value = if (saved.tls && state.status == NetworkStatus.RUNNING) withContext(Dispatchers.IO) { runCatching { Certificate.fingerprint() }.getOrNull() } else null
     }
     SelectionContainer {
         Text(

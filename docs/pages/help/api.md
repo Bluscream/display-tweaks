@@ -25,10 +25,11 @@ leaves.
 - Everything needs the automation token, also while **Require the token** is off. Whoever has it can lift blocks and switch the
   device off. **New one** locks everybody out at once.
 - **The connection is encrypted with HTTPS.** The device signs its own certificate, because nobody else can confirm an address at home.
-  Browsers warn you once: compare the fingerprint with the one in the app, then go on. Addresses with `http://` don't work.
+  Browsers warn you for every new address, and some ask again after a while: compare the fingerprint with the one in the app, then go on. Addresses with `http://` don't work.
 - **Plain HTTP** is a switch of its own, off by default, for programs that refuse the certificate. Anyone on the way can then read along,
   the token too, so only use it over a VPN such as [Tailscale](https://tailscale.com/).
-- Even encrypted, switch it off in other Wi-Fi when you don't need it.
+- Even encrypted, switch it off in networks that aren't yours, also on mobile data: everyone who can reach the device sees that something
+  answers there, and can recognise it again by its certificate.
 - After five wrong tokens, an address has to wait, up to a minute each time.
 - Use the IP address of the device, or a name that only exists in private networks: one without a dot, or one that ends in `.local`, `.lan`,
   `.internal`, `.home.arpa` or `.ts.net`. Other names are refused, because websites could use them to get in.
@@ -86,7 +87,7 @@ claude mcp add --transport http device-tweaks https://192.168.1.5:10001/mcp --he
 ```
 
 Many assistants refuse a certificate that a device signed itself, and Claude Code is one of them. Over a VPN, use the switch for plain
-HTTP and an address with `http://` for those.
+HTTP and an address with `http://` for those. It then turns encryption off for the dashboard and the API too.
 
 It has four tools: `list_controls`, `read_controls`, `set_control` and `press_button`. The assistant can use every button, also the one
 that switches the device off, so let it ask you first.
