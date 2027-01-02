@@ -28,8 +28,19 @@ fun parseHelpPage(name: String, file: String): HelpPage {
     return HelpPage(
         name, values.getValue("title"), values.getValue("description"), values.getValue("order").toInt(), values.getValue("permalink"),
         // Only tells the website's template language to leave the text alone.
-        text.replace("{% raw %}", "").replace("{% endraw %}", "").trim(),
+        unwrapped(text.replace("{% raw %}", "").replace("{% endraw %}", "").trim()),
     )
+}
+
+/** Joins the wrapped lines of lists, because the app would show their indentation as extra spaces. Code stays as it is. */
+private fun unwrapped(text: String): String {
+    var isCode = false
+    return text.lines().fold(mutableListOf<String>()) { lines, line ->
+        if (line.startsWith("```")) isCode = !isCode
+        val goesOn = !isCode && line.startsWith("  ") && line.trim().let { it.isNotEmpty() && !it.startsWith("- ") }
+        if (goesOn && lines.lastOrNull().orEmpty().isNotBlank()) lines[lines.lastIndex] += " " + line.trim() else lines += line
+        lines
+    }.joinToString("\n")
 }
 
 /** Where a link inside of the help leads to, as "page" or "page#chapter", or null if it leads out. */

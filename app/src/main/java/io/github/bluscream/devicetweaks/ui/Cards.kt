@@ -63,7 +63,7 @@ fun Part(title: String, needs: List<Right> = emptyList(), help: HelpTopic? = nul
 fun HelpPill(topic: HelpTopic, title: String) {
     val links = LocalCardLinks.current
     val about = stringResource(R.string.help_about, title)
-    LinkPill("?", MaterialTheme.colorScheme.surfaceContainerHighest, Modifier.semantics { contentDescription = about }) { links.openHelp(topic.target) }
+    LinkPill("?", MaterialTheme.colorScheme.secondaryContainer, Modifier.semantics { contentDescription = about }) { links.openHelp(topic.target) }
 }
 
 /** One for each right that the device could give but the app doesn't have. They lead to where it can be allowed. */

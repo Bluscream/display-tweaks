@@ -57,6 +57,12 @@ class HelpPageTest {
     }
 
     @Test
+    fun `wrapped lists are joined, and code isn't`() {
+        val page = parseHelpPage("x", "---\ntitle: T\ndescription: D\norder: 3\npermalink: /x/\n---\n\n- one\n  more\n- two\n\n```sh\na \\\n  b\n```\n")
+        assertEquals("- one more\n- two\n\n```sh\na \\\n  b\n```", page.text)
+    }
+
+    @Test
     fun `only links to pages stay in the app`() {
         assertEquals("home-assistant", linkedPage("home-assistant.md"))
         assertEquals("safety#panic", linkedPage("safety.md#panic"))
