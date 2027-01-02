@@ -45,6 +45,8 @@ automation and Meta Quest headsets. It was called Display Tweaks until version 0
 > [!NOTE]
 > ## Install
 >
+> **Version 1.0 isn't released yet.** Until then, the downloads below still have Display Tweaks 0.2.
+>
 > <img align="right" width="150" src="docs/fdroid-qr.png" alt="QR code: add the F-Droid repository">
 >
 > ### [F-Droid](https://fdroid.link/#https://fdroid.minopia.de/fdroid/repo?fingerprint=6F9F2C2D1C3961C60CDD524F8C23538EE2D1455379D4BD7A6E6CF527E416C949) (recommended)
