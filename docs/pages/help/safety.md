@@ -1,0 +1,38 @@
+---
+title: Safety
+description: The question after a change, panic and restoring everything
+order: 3
+permalink: /safety/
+---
+
+## Changes that ask
+
+A change that could make the screen unusable asks *Keep this change?* and is undone after 15 seconds without an answer, also if the
+app crashes, the screen turns off or the device restarts.
+
+It asks for: resolution, density, borders, zoom, a fixed rotation, letting Android ignore the rotation apps ask for, inverted colours, strong
+colours and overlays, and anything that leaves the picture almost black. Everything else applies at once, and so does going
+back to normal.
+
+- Only **Keep** keeps a change. Changing the value again starts the time again and still goes back to what you kept last.
+- After a restart, screen size, density, inverted colours, Extra Dim and the app's own overlays go back by themselves. Rotation,
+  brightness and borders go back as soon as Shizuku or root is available again.
+- A touch lock that only opens with a key shows its button until that key has worked once.
+- Not covered: render resolution and refresh rate on a Quest, because they only affect the next game you start.
+
+## Panic
+
+Turns everything off and sets brightness to 50 %. It starts when:
+
+- the device restarts 3 times within 5 minutes
+- both volume keys, and any other hardware key pressed before, are held for a second (needs the overlay service;
+  Android never shows the power key to apps)
+- an app sends the `PANIC` broadcast or opens the activity intent `io.github.bluscream.displaytweaks.action.PANIC`
+
+Restarts and keys also lift privacy blocks. Broadcasts and intents only do that with the token, or if you allow it in
+Settings: otherwise any app could unblock the camera.
+
+## Restore everything
+
+**Settings → Restore everything** puts back every setting that the app changed. Use it before you uninstall, because Android
+doesn't let apps clean up after themselves.

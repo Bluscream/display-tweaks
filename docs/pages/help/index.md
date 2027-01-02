@@ -1,0 +1,30 @@
+---
+title: Getting started
+description: Access and the first steps
+order: 1
+permalink: /
+---
+
+Display Tweaks offers screen, sound and device settings that Android hides, limits or never had.
+
+## First steps
+
+1. Install [Shizuku](https://shizuku.rikka.app/) and start it, or use root if your device has it.
+2. In the app, open **Settings** and allow Shizuku or root. What else you can allow there is optional: [Access](access.md).
+3. Try something. A change that could make the screen unusable goes back by itself after 15 seconds unless you keep it:
+   [Safety](safety.md).
+
+## Where to find what
+
+| Tab | What is in it |
+| :-- | :-- |
+| **Display** | Resolution, density, rotation, zoom, brightness, colours and night mode |
+| **Touch Lock** | Ignores touches, for videos, cleaning the screen or small children |
+| **Privacy** | Blocks for camera, microphone, location and sensors, and [ADB requests](adb.md) |
+| **Tweaks** | Settings that Android buries or only offers over adb |
+| **Audio** | Louder than 100 % and quieter than the lowest step |
+| **Apps** | Freezing, shortcuts, the accessibility button and settings per app |
+| **VR** | Only on a [Meta Quest](vr.md) |
+| **Settings** | Access, panic, [automation](automation.md), [MQTT](home-assistant.md) and restoring everything |
+
+The circle next to a slider puts it back to normal. More switches are in Android's Quick Settings, where you can add the app's tiles.

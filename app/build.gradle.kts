@@ -45,6 +45,9 @@ android {
         }
     }
 
+    // The same pages as on the website, so that they also work offline.
+    sourceSets["main"].assets.directories.add("../docs/pages")
+
     buildFeatures {
         compose = true
     }
@@ -85,6 +88,7 @@ dependencies {
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
     implementation("io.github.iamr0s:Dhizuku-API:2.8.0")
+    implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.47.0")
     implementation("org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5")
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.2")
 

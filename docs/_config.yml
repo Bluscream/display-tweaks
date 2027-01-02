@@ -1,0 +1,11 @@
+# The website of the app, built by GitHub Pages from this folder. The app shows the same pages from pages/help.
+title: Display Tweaks
+description: Screen settings Android hides, limits or never had
+exclude: [PLAN.md]
+plugins:
+  - jekyll-relative-links
+relative_links:
+  enabled: true
+defaults:
+  - scope: { path: "pages/help" }
+    values: { layout: default }

@@ -499,4 +499,10 @@
     <string name="target_wizard">%1$s: let the app ask…</string>
     <string name="target_unnamed">Shortcut</string>
     <string name="target_done">Done</string>
+
+    <string name="page_help">Help</string>
+    <string name="page_about">About</string>
+    <string name="help_back">All pages</string>
+    <string name="help_web">Open on the website</string>
+    <string name="about_version">Version %1$s (%2$d)</string>
 </resources>
